@@ -1,0 +1,24 @@
+# Collaboration
+
+## Ownership
+
+| Developer | Files and decisions |
+| --- | --- |
+| Developer 1 | Gameplay code under `src/gameplay/` and `include/gameplay/`. Owns the player, character movement and collision response, enemies, barrel and hammer mechanics, character animation, visual effects, and gameplay sound. Owns character sprites and gameplay audio. |
+| Developer 2 | Level and UI code under `src/levels/`, `include/levels/`, `src/ui/`, and `include/ui/`. Owns level geometry, level data, environmental features, menus, HUD, score, high scores, lives, bonus, progression, and screen flow. Place the scoring and lives modules in an agreed game-systems directory when there is code to add. |
+| Both | Core integration, build configuration, public contracts, testing, reviews, documentation, and the final presentation. |
+
+## Feature branches and pull requests
+
+1. Switch to `main` and update it with `git pull --ff-only`.
+2. Create a branch with `git switch -c <feature-branch>`. Start with `feature/player-movement` for Developer 1 and `feature/level-layout` for Developer 2 once Phase 0 is on `main`.
+3. Implement the assigned feature. Keep commits focused and use [DESIGN.md](DESIGN.md) as the shared reference.
+4. Build and test locally using the commands in the README. Review `git status` and `git diff` before committing.
+5. Commit the relevant files and push with `git push -u origin <feature-branch>`. Open a pull request into `main` with what changed, how it was tested, and any interface decisions.
+6. Have the other developer review the changes and test the branch on the other platform. Address review notes, record results and OS/architecture, and merge after validation.
+
+## Interface changes and conflict avoidance
+
+Keep level geometry in the level module and consume it through the agreed read-only interface. Avoid parallel edits to `Application`, shared headers, and CMake source lists by coordinating those changes before starting. Agree on the affected API, its owner, and who will migrate callers. Update the contract and its callers in the same PR, or agree on the order of two small PRs when both owners are involved.
+
+Keep generated builds, local editor config, libraries, and executables out of commits. For build changes and shared-interface changes, both developers should configure and build with Ninja on their respective platforms and exercise affected behavior. On a fresh checkout, check launch, render, resize, keyboard input, and both clean exits using the README checklist.
