@@ -92,6 +92,7 @@ ALLEGRO_COLOR pixelColor(char symbol) {
 void drawPlayer(const Player& player) {
     const Frame* frame = &standingPose;
     bool flip = player.facing() == Facing::Left;
+    int quarterTurns = 0;
     switch (player.state()) {
     case PlayerState::Walking: {
         constexpr std::array<const Frame*, 4> walk{&stridePose, &standingPose, &stepPose, &standingPose};
@@ -110,16 +111,26 @@ void drawPlayer(const Player& player) {
         break;
     case PlayerState::Idle:
         break;
+    case PlayerState::Dying:
+    case PlayerState::Dead:
+        frame = &fallPose;
+        quarterTurns = player.deathProgress() >= 0.68 ? 1 :
+            static_cast<int>(player.deathProgress() * 16.0) % 4;
+        break;
     }
 
-    const float left = std::round(player.feet().x) - width / 2.0f;
-    const float top = std::round(player.feet().y) - height;
+    const bool sideways = quarterTurns % 2 != 0;
+    const float left = std::round(player.feet().x) - (sideways ? height : width) / 2.0f;
+    const float top = std::round(player.feet().y) - (sideways ? width : height);
     for (int row = 0; row < height; ++row) {
         for (int column = 0; column < width; ++column) {
             const char pixel = (*frame)[row][flip ? width - 1 - column : column];
             if (pixel != '.') {
-                al_draw_filled_rectangle(left + column, top + row, left + column + 1,
-                                         top + row + 1, pixelColor(pixel));
+                const int x = quarterTurns == 1 ? height - 1 - row : quarterTurns == 2 ?
+                              width - 1 - column : quarterTurns == 3 ? row : column;
+                const int y = quarterTurns == 1 ? column : quarterTurns == 2 ?
+                              height - 1 - row : quarterTurns == 3 ? width - 1 - column : row;
+                al_draw_filled_rectangle(left + x, top + y, left + x + 1, top + y + 1, pixelColor(pixel));
             }
         }
     }

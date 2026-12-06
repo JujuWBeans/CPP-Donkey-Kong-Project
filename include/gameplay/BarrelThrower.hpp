@@ -3,11 +3,13 @@
 #include "levels/LevelGeometry.hpp"
 
 #include <random>
+#include <optional>
 
 struct ThrowerPlacement {
     Point feet;
     Point releaseContact;  // Bottom center of the released barrel.
     int direction = 1;
+    std::optional<std::size_t> openingOilDrum = std::nullopt;
 };
 
 struct ThrowerConfig {

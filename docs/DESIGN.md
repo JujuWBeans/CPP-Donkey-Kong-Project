@@ -69,7 +69,7 @@ Teammate review should cover the new header, the feet anchor, endpoint matching,
 
 ## Barrel hazards
 
-`BarrelThrower` is a stationary, fixed-step state machine with idle, idle variation, preparation, hold, release, and recovery poses. It reports a release only on the transition from hold to release. Its original palette sprites are drawn around a fixed feet anchor. The held sprite sits near the supplied release contact, and the new barrel starts at that contact. `BarrelHazards` owns the seeded RNG, thrower, active barrel vector, and contact and clearance tracking. It waits for available capacity before starting the next preparation, erases barrels after they fully leave the side or bottom of the playfield, and pauses hazard simulation when disabled. The coordinator may pause or skip updates for an inactive gameplay state.
+`BarrelThrower` is a stationary, fixed-step state machine with idle, idle variation, preparation, hold, release, and recovery poses. It reports a release only on the transition from hold to release. Each stage-authored emitter has independent timing and an original sprite drawn around the supplied feet anchor. Its barrel starts at the supplied release contact. `BarrelHazards` owns seeded RNG, emitter state, active barrels, and contact and clearance tracking. Active capacity is shared by the emitters.
 
 ### Tuning
 
@@ -86,7 +86,7 @@ Teammate review should cover the new header, the feet anchor, endpoint matching,
 | Throws | 150 px/s down. Wooden wild drops choose −22, 0, or +22 px/s horizontal drift at release. |
 | Clearance limit and random seed | At most 10 px between the player's feet and barrel top at the crossing, seed 3150 |
 
-Set `HazardConfig` when constructing the system. Supply positive movement speeds and phase durations, ordered speed and interval bounds, and nonnegative tolerances. The default opening release is a blue drop when the course supplies an oil drum. Later automatic release 8 and its multiples are blue rollers; every 7th, 6th, or 5th release is a wooden wild drop at low, middle, or high difficulty, with blue taking precedence if both are due. Zero disables the corresponding periodic release. Difficulty leaves speeds and cadence unchanged. Separate seeded streams drive timing, steering, and wild drift, so individual ladder decisions cannot change the release cadence or wild paths. The same seed and tick inputs replay on the same standard library. The timing distribution can vary between libraries.
+Set `HazardConfig` when constructing the system. Supply positive movement speeds and phase durations, ordered speed and interval bounds, and nonnegative tolerances. An emitter opens with a blue drop when it names a valid target drum and blue releases are allowed. Later automatic release 8 and its multiples are blue rollers; every 7th, 6th, or 5th release is a wooden wild drop at low, middle, or high difficulty, with blue taking precedence if both are due. The counts are per emitter. Zero disables the corresponding periodic release. Difficulty leaves speeds and cadence unchanged. Separate seeded streams drive timing, steering, and wild drift, so individual ladder decisions cannot change the release cadence or wild paths. The same seed and tick inputs replay on the same standard library. The timing distribution can vary between libraries.
 
 ### Rolling, falling, and ladders
 
@@ -115,33 +115,86 @@ Hits test each barrel state with one swept rectangle calculation. The algorithm 
 
 A clearance starts with a grounded takeoff. During that jump, the two centers must pass one another while the barrel is rolling on the continuous takeoff surface and the player's feet clear its top. The system records candidate barrel IDs, then emits each ID once on a safe landing on that same route. A hit cancels pending clearance credit. Walking, other floors, unsupported edge falls by the player, and barrels transitioning through a fall or ladder at the crossing are outside this rule. A single jump can clear multiple barrels.
 
-The physics, ladder chances, and clearance rules are project approximations designed for this lab. They are not measured arcade algorithms. Phase 2 uses static platforms and a single thrower with a single fixed release point.
+The physics, ladder chances, and clearance rules are project approximations. This implementation uses static platforms and a fixed release point for each placed emitter.
 
 ### Level and scoring integration
 
-1. Supply `LevelGeometry` and the `BarrelCourse` with thrower feet, release contact, initial direction, routing, and an optional oil rectangle. Put the release contact on the launch surface. Fill `routing.eligibleLadders` with ladder indices and optionally fill `routing.landingDirections` by platform index with −1, +1, or 0. Use the same authored direction for segments of a girder. Keep indices stable.
-2. Per tick, capture the player before movement, update the player, then call `BarrelHazards::update(level, course, before, after, seconds, events, input)`. Provide the live horizontal axis, difficulty, oil state, and automatic release flag through `HazardInput`. Consume `BlueBarrelReachedOil` to set or maintain oil state and later request a fireball. The lab reports blue arrivals even when oil is already lit.
+1. Supply `LevelGeometry` and the `BarrelCourse` placement vectors. Put each rolling release contact on its launch surface. Fill `routing.eligibleLadders` with ladder indices and optionally fill `routing.landingDirections` by platform index with −1, +1, or 0. Use the same authored direction for segments of a girder. Keep indices stable.
+2. When using standalone barrel simulation, capture the player before and after movement and pass both to `BarrelHazards::update` with the live input, difficulty, oil state, and automatic-release flag. When using Phase 3 combat, call `StageCombat::update` instead. It updates the player and barrels and consumes `BlueBarrelReachedOil` for the same stage.
 3. Reset or disable hazards on stage changes as appropriate. Reset clears barrels, recent contacts, unfinished jump candidates, and the latest ladder decision, and restarts the seeded schedule. IDs stay unique within the hazard instance. The lab resets oil to unlit and retains selected difficulty and automatic-spawn settings. Production owns its own life-loss and oil persistence rules.
 
 For the demo, trace `Barrel::roll`, `BarrelHazards::update`, and the two-barrel clearance test. Try a different ladder chance and explain why one random decision per center crossing matters.
 
+## Stage combat
+
+`StageCombat` owns the `OilDrum`, pickups and active `Hammer`, seeded fireballs, and short-lived destruction flashes. It uses the existing `BarrelHazards` instance and the shared swept rectangle test. Gameplay logic is independent of Allegro. `CombatSprites.cpp` draws from its read-only state, including original blue oil art, animated fireballs, blue hammer vulnerability, and a pixel flash after a hit.
+
+### Oil and enemy population
+
+The barrel system already consumes a barrel at the drum. For blue arrivals it emits `BlueBarrelReachedOil` once with the barrel ID. The oil system deduplicates that ID, ignites on the first arrival, and reserves a spawn slot when capacity permits. The default barrel stage uses five total live or pending fireballs. At capacity, the scheduler substitutes wood for automatic blue releases. Blue barrels already in flight can still reach the drum, and their requests are discarded if capacity is full. When oil is lit, later accepted arrivals use the shorter spawn delay. Manual fireball spawning shares the same capacity budget.
+
+### Fireball decisions
+
+- **Fixed rules** use the player/barrel surface relay to walk connected segments. Fireballs turn at unsupported edges. A ladder needs a reachable entrance and a supported exit, with explicit course eligibility. Enemies finish a committed climb and resume walking at the endpoint. Emergence is briefly noninteractive.
+- **Seeded choices** apply at fixed decision intervals for horizontal turns and at ladder center crossings for floor changes. A turn opportunity requires the player to be behind the enemy beyond a horizontal dead zone. A ladder opportunity requires a vertical difference that favors its exit. Enemies can pass these opportunities and continue their current path. Difficulty increases decision odds while travel speeds stay fixed. There is no route search.
+
+### Hammer, fall damage, and collision order
+
+Pickup contact starts the timer immediately. The player keeps ordinary horizontal movement. New jumps and ladder entries are suppressed, and a jump, fall, or climb that already started continues. The hammer alternates raised and forward poses. The head drawn on screen matches the attacking rectangle, so rolling barrels can pass under the raised swing and hazards can approach from behind. Only the supported barrel and fireball interactions opt into destruction.
+
+Each fixed tick advances timers and moves the player. Out-of-bounds or long landing checks can start death immediately. Pickup contact then determines the live swing. Each hazard resolves its drum arrival if applicable, then its hammer collision, then body contact. A destroyed hazard is removed before it can damage the player and reports one event. If two different hazards hit in the same tick, the barrel cause takes precedence. A safe jump clearance is reported on landing. An eligible fireball must be walking on the same continuous surface when crossed. Pending jump credit is cleared on death.
+
+Fall distance is measured from takeoff or the last supported walking edge. An ordinary jump returning to its starting height has zero drop. A ladder dismount establishes new support. Landing beyond the safe threshold or passing the bottom boundary starts `Dying`, freezes ordinary motion and combat, and clears the hammer. The sprite rotates through quarter-turns, then holds the fallen pose. `Dead` persists after the completion event until the coordinator resets or changes state. The lab holds this state for 0.20 s and then resets everything.
+
+### Phase 3 tuning
+
+| Parameter | Lab default |
+| --- | --- |
+| Ignition, first spawn, later spawns | 0.30 s ignition, 0.85 s first request, 0.40 s subsequent requests |
+| Fireball capacity and seed | 5, seed 3153 |
+| Fireball walking and climbing | 35 and 32 logical px/s |
+| Emergence, turn pause, pursuit check | 0.35 s, 0.11 s, every 0.90 s |
+| Pursuit and ladder odds | 36% and 44% at difficulty 1, each +6 percentage points per level |
+| Horizontal and vertical dead zones | 12 and 9 logical px |
+| Hammer duration and time per pose | About 11 s and 0.23 s |
+| Safe drop, death animation, destruction flash | 20 logical px, 1.15 s, and 0.26 s |
+
+`CombatConfig` and `PlayerConfig` own these values. Use positive time and speed inputs. Fireball decision reproducibility assumes the same seed, tick inputs, and standard-library implementation.
+
+### International arcade reference and lab approximations
+
+The arcade references document the blue opener, fireballs from blue arrivals, the five-enemy Ramp Stage limit, and fireballs that use girders and ladders. They also describe the temporary automatic hammer, restrictions on starting jumps and climbs, vulnerability outside the swing, and fatal long drops. The annotated arcade listing shows a rotating sequence, a held final pose, and a separate life-loss step. [Ramp Stage walkthrough](https://strategywiki.org/wiki/Donkey_Kong/Walkthrough) · [Arcade gameplay guide](https://strategywiki.org/wiki/Donkey_Kong/Gameplay) · [Fireball reference](https://www.mariowiki.com/Fireball_(Donkey_Kong)) · [Annotated arcade listing](https://computerarcheology.com/Arcade/DonkeyKong/Code.html#runDeathAnimationSubstate)
+
+The lab uses original artwork and independently written C++. The roughly 11-second hammer is based on the gameplay guide and period reporting. Fireball pursuit odds, seed, ascent and descent choices, emergence delay, 20 px drop rule, swing boxes and timing, safe-landing scoring, and death timings are project choices. Some arcade fireballs can use incomplete ladders. Phase 3 requires complete routes for fireballs. [1982 Joystik arcade guide](https://vgpavilion.com/mags/1982/12/joystik/donkey-kong/) · [Fireball reference](https://www.mariowiki.com/Fireball_(Donkey_Kong))
+
+### Production coordinator handoff
+
+1. Supply `LevelGeometry`, `BarrelCourse`, and `CombatCourse` from the stage definition. Each drum's optional `oilFireballSpawns` entry determines whether blue arrivals reserve enemies and which spawn index they use. Stages can also spawn fireballs directly at configured points without any barrel emitters.
+2. Call `BarrelHazards::reset(barrelCourse)` and `StageCombat::reset(combatCourse, barrelCourse)` when setting up a stage. Per tick, pass the live input, difficulty, time step, models, and event vector to `StageCombat::update`. [Level placement guide and C++ example](LEVEL_INTEGRATION.md)
+3. Consume destruction and clearance events for scoring. Use `PlayerDeathStarted` for presentation and `PlayerDeathAnimationCompleted` to decide lives, respawn, or game over. The lab's policy restores all pickups, enemies, and oil. A production coordinator should apply its own policy. `StageCombat::kill` also accepts future contextual death causes.
+
+For the course demo, trace the slot reservation in `OilDrum::acceptBlue`, the two fireball decision locations in `Fireball::update`, and the swing-before-body tests in `CombatTests.cpp`.
+
 ## Gameplay events and coordination
 
-`GameplayEvent` contains a `GameplayEventType` and a barrel ID. The coordinator processes the current tick's events in order and clears the vector before the next tick. Gameplay emits three barrel facts. The lab coordinator emits reset after it resets the player and hazards.
+`GameplayEvent` carries its type and optional source data. `barrelId` identifies a barrel, `entityId` identifies a fireball or hammer pickup, and `hazard` and `deathCause` disambiguate combat events. Some events also supply a logical location. IDs for barrels and fireballs stay unique within the corresponding system instance, and pickup IDs are assigned from the stage's placement order. Clear the event vector before each tick. The lab emits a reset fact after it resets the stage.
 
 | Implemented event | When to consume it |
 | --- | --- |
 | `BarrelSpawned` | A barrel enters the active vector as the thrower releases it. The barrel starts moving on the next tick. |
-| `PlayerHitByBarrel` | The first hit in a continuous contact. The coordinator can apply its lives or recovery policy. |
+| `PlayerHitByBarrel` | Existing low-level hit fact. `StageCombat` translates this into a death start. Use the death event for lives rather than counting both. |
 | `PlayerJumpedOverBarrel` | The player lands safely after an eligible crossing. Use the ID for each separate scoring fact. |
 | `PlayerReset` | The lab records a completed reset. Its barrel ID is zero. A production coordinator can emit this event after its own reset. |
-| `BlueBarrelReachedOil` | The arriving blue barrel was consumed at the oil destination. The coordinator owns ignition and future fireball creation. |
+| `BlueBarrelReachedOil` | The arriving blue barrel was consumed. `StageCombat` uses this fact to ignite or request an enemy. |
+| `OilDrumIgnited` / `FireballSpawned` | First ignition and eventual spawn, respectively. A spawn event identifies the new enemy. |
+| `HammerCollected` / `HammerExpired` | Temporary attack begins and ends. Death also clears an active hammer. |
+| `HazardDestroyedByHammer` | A barrel or fireball was removed once. Read its hazard kind and source ID together. |
+| `PlayerJumpedOverFireball` | A valid fireball clearance was confirmed on landing. |
+| `PlayerDeathStarted` / `PlayerDeathAnimationCompleted` | One of each per death, with cause and source ID. The coordinator owns progress after completion. |
 
 | Future event | Reporting and consumption |
 | --- | --- |
-| `PlayerCollectedHammer` | Gameplay handles the pickup and attack mechanic. The coordinator can forward the event to feedback or scoring as needed. |
 | `PlayerDefeatedEnemy` / `PlayerCollectedItem` | Gameplay reports what was defeated or collected. The score system determines the points. |
-| `PlayerDied` | Gameplay reports the transition once. The coordinator routes it to the lives and respawn systems. |
 | `PlayerReachedGoal` | The level reports that the player entered the goal area. The level evaluates any additional objective prerequisites. |
 | `PlayerRemovedRivet` | The level updates its rivet objective after the qualifying interaction. The coordinator can pass the event to scoring. |
 | `LevelCompleted` | The level emits once when conditions are satisfied. The coordinator advances the stage and tells scoring to settle any bonus. |

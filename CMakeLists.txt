@@ -13,14 +13,21 @@ add_library(arcade_gameplay STATIC
     src/gameplay/BarrelHazards.cpp
     src/gameplay/BarrelSteering.cpp
     src/gameplay/BarrelThrower.cpp
+    src/gameplay/Fireball.cpp
+    src/gameplay/Hammer.cpp
+    src/gameplay/HitboxCollision.cpp
+    src/gameplay/MovementLabLayout.cpp
+    src/gameplay/OilDrum.cpp
     src/gameplay/Player.cpp
     src/gameplay/SurfaceCollision.cpp
+    src/gameplay/StageCombat.cpp
 )
 target_include_directories(arcade_gameplay PUBLIC include)
 
 add_executable(arcade_foundation
     src/main.cpp
     src/core/Application.cpp
+    src/gameplay/CombatSprites.cpp
     src/gameplay/HazardSprites.cpp
     src/gameplay/MovementLab.cpp
     src/gameplay/PlayerSprite.cpp
@@ -41,4 +48,7 @@ if(BUILD_TESTING)
     add_executable(barrel_tests tests/BarrelTests.cpp)
     target_link_libraries(barrel_tests PRIVATE arcade_gameplay)
     add_test(NAME barrel_hazards COMMAND barrel_tests)
+    add_executable(combat_tests tests/CombatTests.cpp)
+    target_link_libraries(combat_tests PRIVATE arcade_gameplay)
+    add_test(NAME stage_combat COMMAND combat_tests)
 endif()

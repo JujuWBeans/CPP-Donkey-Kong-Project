@@ -47,6 +47,16 @@ The student prompt requested later U.S. arcade-inspired barrel steering, predict
 
 Codex added contextual steering, release patterns and barrel variants, oil arrival events, route overrides, and lab diagnostics. It extended the geometry contract with defaulted ladder flags and added deterministic tests. Both Windows suites passed. A statistical test ran 50,000 trials per input case and difficulty. A Windows graphical harness verified the blue opener and rendered palette, ignition, manual release controls, committed descent, reset, and Escape. Native macOS and production-level integration remain pending.
 
+## Phase 3
+
+The student prompt requested an arcade-inspired oil drum, capped fireball spawning, contextual fireball movement, a temporary automatic hammer, and a death sequence that hands off to the coordinator. Codex read the supplied arcade references and consulted the [period Joystik guide](https://vgpavilion.com/mags/1982/12/joystik/donkey-kong/), [arcade gameplay guide](https://strategywiki.org/wiki/Donkey_Kong/Gameplay), [Ramp Stage walkthrough](https://strategywiki.org/wiki/Donkey_Kong/Walkthrough), [fireball reference](https://www.mariowiki.com/Fireball_(Donkey_Kong)), and [annotated arcade listing](https://computerarcheology.com/Arcade/DonkeyKong/Code.html) for death animation behavior. The artwork and C++ were created for the lab. The tuning approximations are recorded in DESIGN.md.
+
+Codex implemented and tested `OilDrum`, `Fireball`, `Hammer`, `StageCombat`, shared hitbox sweeps, and the combat artwork. The Windows baseline and final CTest suites passed. The graphical smoke harness used posted Windows key events, pixel sampling, and telemetry to check ignition, an emerging fireball, both hammer poses, death, and lab reset. Native macOS and production-stage testing remain pending.
+
+## Phase 3B
+
+The student requested an audit of object ownership, production placement contracts, and the purpose of the upper-right broken ladder. Codex traced that ladder to the Phase 2B barrel-steering change and preserved the fixture. Codex separated the lab layout from drawing, implemented stage-authored placement collections and optional oil-to-fireball links, added placement indices to relevant events, and documented team integration. Windows baseline and final regression suites covered absent and multiple objects, independent drum ignition, shared capacity, and the actual lab ladder. Pauline and future collectible and hazard records are placement metadata.
+
 ## Student contribution log
 
 Each student can record dated entries describing their own design decisions, code or documentation contributions, review findings, and tests they actually ran. Include files or commit IDs when available.

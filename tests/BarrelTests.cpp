@@ -227,7 +227,7 @@ std::size_t fill(BarrelHazards& hazards, Player& player, const LevelGeometry& le
 
 void spawnAndHit() {
     const LevelGeometry level{{0, 0, 224, 256}, {80, 120}, {{{8, 120}, {219, 120}}}, {}};
-    const BarrelCourse course{{{140, 120}, {105, 120}, -1}, {}};
+    const BarrelCourse course{{{{140, 120}, {105, 120}, -1}}, {}};
     Player player;
     player.reset(level);
     BarrelHazards hazards(quickHazards(2));
@@ -272,7 +272,7 @@ void spawnAndHit() {
 void jumpEvents() {
     const LevelGeometry level{{0, 0, 224, 256}, {80, 120},
                               {{{8, 120}, {219, 120}}, {{8, 146}, {219, 146}}}, {}};
-    BarrelCourse course{{{145, 120}, {108, 120}, -1}, {}};
+    BarrelCourse course{{{{145, 120}, {108, 120}, -1}}, {}};
     PlayerConfig playerConfig;
     playerConfig.jumpSpeed = 130.0;
     Player player(playerConfig);
@@ -299,7 +299,7 @@ void jumpEvents() {
     player.reset(level);
     hazards.reset();
     events.clear();
-    course.thrower.releaseContact.y = 146;
+    course.throwers.front().releaseContact.y = 146;
     fill(hazards, player, level, course, 2, events);
     step(hazards, player, level, course, {1, 0, true}, events);
     for (int i = 0; i < 45; ++i) {
@@ -311,7 +311,7 @@ void jumpEvents() {
     player.reset(level);
     hazards.reset();
     events.clear();
-    course.thrower.releaseContact = {92, 120};
+    course.throwers.front().releaseContact = {92, 120};
     fill(hazards, player, level, course, 1, events);
     step(hazards, player, level, course, {1, 0, true}, events);
     for (int i = 0; i < 45; ++i) {
@@ -331,7 +331,7 @@ void hitsOffTheGirders() {
     Player player;
     player.reset(level);
     for (const bool useLadder : {false, true}) {
-        const BarrelCourse course{{{40, 100}, {useLadder ? 68.0 : 54.0, 100}, 1},
+        const BarrelCourse course{{{{40, 100}, {useLadder ? 68.0 : 54.0, 100}, 1}},
                                  {useLadder ? std::vector<std::size_t>{0} : std::vector<std::size_t>{}, {}}};
         BarrelHazards hazards(config);
         std::vector<GameplayEvent> events;
@@ -387,7 +387,7 @@ void liveInputAndSpecials() {
     const LevelGeometry level{{0, 0, 224, 256}, {42, 200},
         {{{10, 200}, {210, 200}}, {{10, 120}, {210, 120}}, {{10, 152}, {46, 152}}},
         {{50, 10, 120, 200}, {42, 8, 152, 200}}};
-    BarrelCourse course{{{40, 120}, {49.5, 120}, 1}, {{0}, {}}};
+    BarrelCourse course{{{{40, 120}, {49.5, 120}, 1}}, {{0}, {}}};
     auto config = quickHazards();
     config.seed = 1;
     BarrelHazards hazards(config);
@@ -410,8 +410,9 @@ void liveInputAndSpecials() {
 
     hazards.reset();
     events.clear();
-    course.thrower.releaseContact.x = 70;
-    course.oilDrum = Rect{67, 188, 14, 12};
+    course.throwers.front().releaseContact.x = 70;
+    course.oilDrums = {{67, 188, 14, 12}};
+    course.throwers.front().openingOilDrum = 0;
     check(hazards.nextRelease(course, 1).color == BarrelColor::Blue &&
           hazards.nextRelease(course, 1).trajectory == BarrelTrajectory::Downward, "blue drop opens the stage");
     player.reset(level);
@@ -427,7 +428,7 @@ void liveInputAndSpecials() {
           "ordinary release follows the opening");
 
     events.clear();
-    course.thrower.releaseContact = {60, 200};
+    course.throwers.front().releaseContact = {60, 200};
     hazards.spawn(level, course, {BarrelColor::Blue, BarrelTrajectory::Rolling}, events);
     check(hazards.barrels().front().color() == BarrelColor::Blue &&
           hazards.barrels().front().state() == BarrelState::Rolling, "blue can use the rolling route");
@@ -436,7 +437,7 @@ void liveInputAndSpecials() {
     }
     check(count(events, GameplayEventType::BlueBarrelReachedOil) == 1, "rolling blue can also reach oil");
 
-    course.thrower.releaseContact = {150, 120};
+    course.throwers.front().releaseContact = {150, 120};
     hazards.spawn(level, course, {BarrelColor::Wood, BarrelTrajectory::Downward}, events);
     const auto first = hazards.barrels().front().contact();
     for (int i = 0; i < 22; ++i) {
@@ -451,7 +452,7 @@ void liveInputAndSpecials() {
 void structuredReleases() {
     const LevelGeometry level{{0, 0, 224, 256}, {20, 220},
                               {{{10, 220}, {210, 220}}, {{10, 120}, {210, 120}}}, {}};
-    const BarrelCourse course{{{110, 120}, {140, 120}, 1}, {}};
+    const BarrelCourse course{{{{110, 120}, {140, 120}, 1}}, {}};
     for (const int difficulty : {1, 3, 5}) {
         BarrelHazards hazards(quickHazards(12));
         Player player;

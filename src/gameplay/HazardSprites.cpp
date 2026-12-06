@@ -200,19 +200,3 @@ void drawBarrelDebug(const Barrel& barrel) {
     al_draw_filled_rectangle(foot.x - 1, foot.y, foot.x + 1, foot.y + 2, color);
     al_draw_line(foot.x, foot.y - 4, foot.x + 7 * barrel.direction(), foot.y - 4, color, 1);
 }
-
-void drawOilDrum(Rect drum, bool lit) {
-    const float x = static_cast<float>(drum.x);
-    const float y = static_cast<float>(drum.y);
-    const float right = x + drum.width;
-    const float bottom = y + drum.height;
-    al_draw_filled_rectangle(x, y + 2, right, bottom, al_map_rgb(93, 48, 105));
-    const auto rim = al_map_rgb(196, 131, 211);
-    al_draw_filled_rectangle(x + 1, y + 2, right - 1, y + 4, rim);
-    al_draw_filled_rectangle(x + 1, bottom - 3, right - 1, bottom - 1, rim);
-    al_draw_filled_rectangle(x + 4, y + 7, right - 4, y + 10, al_map_rgb(244, 208, 144));
-    if (lit) {
-        al_draw_filled_rectangle(x + 3, y - 1, right - 3, y + 2, al_map_rgb(246, 106, 64));
-        al_draw_filled_rectangle(x + 6, y - 4, right - 4, y + 1, al_map_rgb(255, 215, 106));
-    }
-}

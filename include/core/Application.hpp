@@ -2,6 +2,7 @@
 
 #include "gameplay/BarrelHazards.hpp"
 #include "gameplay/Player.hpp"
+#include "gameplay/StageCombat.hpp"
 
 #include <allegro5/allegro.h>
 
@@ -26,12 +27,15 @@ private:
     std::array<bool, ALLEGRO_KEY_MAX> keys_{};
     Player player_;
     BarrelHazards hazards_;
+    StageCombat combat_;
     std::vector<GameplayEvent> events_;
     std::optional<GameplayEvent> lastEvent_;
     std::optional<BarrelRelease> manualRelease_;
     HazardInput hazardInput_;
+    bool fireballPending_ = false;
     bool resetPending_ = false;
     bool jumpPending_ = false;
     bool showCollision_ = false;
     double nextDebugTitleUpdate_ = 0.0;
+    double labRespawnDelay_ = 0.0;
 };

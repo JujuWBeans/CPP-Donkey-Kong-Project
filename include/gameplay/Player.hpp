@@ -1,6 +1,7 @@
 #pragma once
 
 #include "levels/LevelGeometry.hpp"
+#include "gameplay/GameplayEvent.hpp"
 
 #include <cstddef>
 
@@ -18,9 +19,10 @@ struct PlayerConfig {
     double climbSpeed = 42.0;
     double ladderAlignSpeed = 48.0;
     double jumpHorizontalSpeed = 56.0;
+    double deathDuration = 1.15;
 };
 
-enum class PlayerState { Idle, Walking, Jumping, Falling, Climbing };
+enum class PlayerState { Idle, Walking, Jumping, Falling, Climbing, Dying, Dead };
 enum class Facing { Left, Right };
 
 class Player {
@@ -29,7 +31,9 @@ public:
 
     void reset(const LevelGeometry& level);
     // The coordinator supplies a positive fixed time step in seconds.
-    void update(const PlayerInput& input, const LevelGeometry& level, double seconds);
+    void update(const PlayerInput& input, const LevelGeometry& level, double seconds,
+                bool hammerActive = false);
+    bool beginDeath(DeathCause cause);
 
     Point feet() const { return feet_; }
     Point velocity() const { return velocity_; }
@@ -38,6 +42,9 @@ public:
     Facing facing() const { return facing_; }
     bool grounded() const;
     double animationTime() const { return animationTime_; }
+    double fallDistance() const { return fallDistance_; }
+    DeathCause deathCause() const { return deathCause_; }
+    double deathProgress() const;
 
 private:
     void move(const PlayerInput& input, const LevelGeometry& level, double seconds);
@@ -53,4 +60,7 @@ private:
     Facing facing_ = Facing::Right;
     std::size_t ladderIndex_ = 0;
     double animationTime_ = 0.0;
+    double fallOriginY_ = 0.0;
+    double fallDistance_ = 0.0;
+    DeathCause deathCause_ = DeathCause::None;
 };

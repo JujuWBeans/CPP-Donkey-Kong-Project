@@ -1,0 +1,60 @@
+#include "gameplay/Hammer.hpp"
+
+#include <algorithm>
+#include <cmath>
+
+Hammer::Hammer(HammerConfig config) : config_(config) {}
+
+void Hammer::reset(const std::vector<Point>& positions) {
+    clearAttack();
+    pickups_.clear();
+    for (const auto p : positions) {
+        pickups_.push_back({p});
+    }
+}
+
+void Hammer::clearAttack() {
+    remaining_ = 0.0;
+    elapsed_ = 0.0;
+}
+
+void Hammer::advance(double seconds, std::vector<GameplayEvent>& events) {
+    if (active()) {
+        elapsed_ += seconds;
+        remaining_ = std::max(0.0, remaining_ - seconds);
+        if (!active()) {
+            events.push_back({GameplayEventType::HammerExpired});
+        }
+    }
+}
+
+bool Hammer::collect(const Player& before, const Player& after, std::vector<GameplayEvent>& events) {
+    if (active()) {
+        return false;
+    }
+    for (std::size_t i = 0; i < pickups_.size(); ++i) {
+        auto& pickup = pickups_[i];
+        if (pickup.available && sweptOverlap(before.hitbox(), after.hitbox(), pickup.hitbox(),
+                                             pickup.hitbox())) {
+            pickup.available = false;
+            remaining_ = config_.duration;
+            elapsed_ = 0.0;
+            events.push_back({GameplayEventType::HammerCollected, 0, i + 1});
+            return true;
+        }
+    }
+    return false;
+}
+
+HammerPose Hammer::pose() const {
+    return std::fmod(elapsed_, config_.poseDuration * 2.0) < config_.poseDuration ?
+        HammerPose::Raised : HammerPose::Forward;
+}
+
+Rect Hammer::attackBox(Point feet, Facing facing) const {
+    const bool right = facing == Facing::Right;
+    if (pose() == HammerPose::Raised) {
+        return {feet.x + (right ? -1.0 : -8.0), feet.y - 25.0, 9.0, 7.0};
+    }
+    return {feet.x + (right ? 5.0 : -15.0), feet.y - 12.0, 10.0, 8.0};
+}

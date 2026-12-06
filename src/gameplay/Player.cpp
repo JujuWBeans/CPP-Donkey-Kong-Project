@@ -36,6 +36,9 @@ void Player::reset(const LevelGeometry& level) {
     facing_ = Facing::Right;
     ladderIndex_ = 0;
     animationTime_ = 0.0;
+    fallOriginY_ = feet_.y;
+    fallDistance_ = 0.0;
+    deathCause_ = DeathCause::None;
 }
 
 Rect Player::hitbox() const {
@@ -46,10 +49,52 @@ bool Player::grounded() const {
     return state_ == PlayerState::Idle || state_ == PlayerState::Walking;
 }
 
-void Player::update(const PlayerInput& input, const LevelGeometry& level, double seconds) {
+bool Player::beginDeath(DeathCause cause) {
+    if (state_ == PlayerState::Dying || state_ == PlayerState::Dead) {
+        return false;
+    }
+    deathCause_ = cause;
+    state_ = PlayerState::Dying;
+    animationTime_ = 0.0;
+    velocity_ = {};
+    return true;
+}
+
+double Player::deathProgress() const {
+    return std::clamp(animationTime_ / config_.deathDuration, 0.0, 1.0);
+}
+
+void Player::update(const PlayerInput& input, const LevelGeometry& level, double seconds, bool hammerActive) {
+    if (state_ == PlayerState::Dying) {
+        animationTime_ += seconds;
+        if (animationTime_ >= config_.deathDuration) {
+            state_ = PlayerState::Dead;
+        }
+        return;
+    }
+    if (state_ == PlayerState::Dead) {
+        return;
+    }
     const auto oldState = state_;
     const auto oldFeet = feet_;
-    move(input, level, seconds);
+    const bool wasGrounded = grounded();
+    if (wasGrounded || state_ == PlayerState::Climbing) {
+        fallOriginY_ = feet_.y;
+    }
+    PlayerInput permitted = input;
+    if (hammerActive) {
+        permitted.jumpPressed = false;
+        if (state_ != PlayerState::Climbing) {
+            permitted.vertical = 0;
+        }
+    }
+    fallDistance_ = 0.0;
+    move(permitted, level, seconds);
+    const bool inAir = state_ == PlayerState::Jumping || state_ == PlayerState::Falling;
+    const bool justLanded = !wasGrounded && oldState != PlayerState::Climbing && grounded();
+    if (inAir || justLanded) {
+        fallDistance_ = std::max(0.0, feet_.y - fallOriginY_);
+    }
     if (state_ != oldState) {
         animationTime_ = 0.0;
     }
@@ -97,9 +142,12 @@ void Player::walk(int direction, const LevelGeometry& level, double seconds) {
 
     if (feet_.x != targetX) {
         const double remaining = seconds - std::abs((feet_.x - start.x) / speed);
+        fallOriginY_ = feet_.y;
         velocity_ = {speed, 0.0};
         state_ = PlayerState::Falling;
         moveInAir(level, remaining);
+        // A very short ledge drop can land on another surface within the same tick.
+        fallDistance_ = std::max(0.0, feet_.y - fallOriginY_);
     }
 }
 

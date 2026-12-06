@@ -1,6 +1,6 @@
 # CPP-Donkey-Kong-Project
 
-A two-person CSE 3150 C++ project and an Allegro 5 foundation for an original arcade-style platformer inspired by 1981-era Donkey Kong. The current build opens a hazard lab with an original gorilla thrower, rolling barrels, and the movement lab's connected platforms and two ladders.
+A two-person CSE 3150 C++ project and an Allegro 5 foundation for an original arcade-style platformer inspired by 1981-era Donkey Kong. The hazard lab includes an original gorilla thrower, rolling barrels, an oil drum, fireballs, and hammer pickups.
 
 ## Requirements
 
@@ -44,22 +44,23 @@ cmake --build build
 | Left / A, Right / D | Walk left or right |
 | Up / W, Down / S | Enter or move along a ladder when aligned |
 | Space | Jump once per press from the ground |
-| B | Turn hazards on or off. Turning them off clears the barrels. |
-| R | Reset the player, oil, and seeded barrel schedule |
-| 1–5 | Set internal barrel difficulty |
+| B | Switch between combat and movement-only testing. Clears active hazards. |
+| R | Reset the player, oil, enemies, pickups, and seeded barrel schedule |
+| 1–5 | Set internal barrel and fireball difficulty |
 | T | Pause or resume automatic throws |
 | O | Toggle the lab oil state |
 | Z / X / C | Release a regular roller, wild drop, or blue drop |
+| F | Spawn a fireball at the lab oil drum, subject to capacity |
 | F3 | Toggle collision guides and window-title telemetry |
 | Escape | Exit |
 
 The left ladder connects the starting floor to the middle walkway. Follow that walkway uphill to the second ladder, which connects the two sloped surfaces. Walk to either end of the middle or top walkway to test falling. F3 shows pink platform lines and gold ladder bounds. The hitbox and feet marker are green when grounded and cyan when jumping, falling, or climbing. The title shows the exact state, grounded status, feet position, and velocity.
 
-The gorilla on the upper walkway cues each automatic release with a reach and a visible held barrel. The blue opener lights the lab oil drum. A hit resets the lab. Turn hazards off with **B** to run movement checks without barrels. Use **T** with hazards enabled to try manual throws in isolation. **F3** adds the latest ladder ID, outcome, reason, player offsets and input, and random byte (`-1` when the rule needed no draw). It also shows active barrel information and event IDs. Guides are amber while rolling or settling, coral in free fall or during a throw, and cyan on a ladder.
+The blue opener lights the oil drum and queues the first fireball. Hammer pickups are on the floor and the middle walkway. Contact starts an automatic two-pose swing. You can keep walking while powered up. Jumping and starting a ladder climb are unavailable until the hammer expires. The lab waits for the death animation to complete before resetting. Use **T** to pause automatic throws while you test individual hazards. **F3** shows fireball population and decisions, the current hammer attack box and timer, fall distance, death cause, and the earlier barrel diagnostics.
 
 ### Tests
 
-Run the deterministic controller and hazard tests after building:
+Run the deterministic movement, barrel, and stage combat tests after building:
 
 ```bash
 ctest --test-dir build --output-on-failure
@@ -67,10 +68,9 @@ ctest --test-dir build --output-on-failure
 
 Then launch the game and check the application and artwork:
 
-1. Press **F3**, then **R** with automatic throws enabled. Watch the blue barrel drop and the title report `Blue reached oil`. Press **T** to pause automatic throws.
-2. With oil lit, press **5**, then **Z**. Try holding toward the upper ladder as the barrel reaches it. Repeat with neither direction held or both held. Read the last decision in the title. Rows `L0`, `L1`, and `L2` identify the left, middle, and broken right ladders. Toggle oil off with **O** for a forced descent, then toggle it on after commitment and watch the barrel continue.
-3. Compare an **X** wild drop with a **C** blue drop. To test a clearance, meet a rolling barrel head-on where it has space on both sides. Jump toward it from about 25 logical pixels away and look for `Clear` after landing. Jump late to compare the hit response.
-4. Toggle hazards off with **B** for the movement checks below. Re-enable them and resume automatic throws with **T** if paused.
+1. Press **F3**, then **R** with automatic throws enabled. Watch the blue barrel land, the oil ignite, and the first fireball emerge after its delay. Press **T** to pause automatic throws and **C** to feed another blue barrel to the drum. Compare with **Z**, which releases a regular barrel.
+2. Walk right along the floor to collect the hammer. Compare the two F3 attack boxes, tap Space, then let the hammer expire and try jumping again. Use **F** to send a fireball toward a swing or allow an unprotected body hit. Observe the death animation and automatic reset.
+3. With combat enabled, walk off the bottom floor and check the out-of-bounds cause. Drop from the middle walkway to the bottom floor and check the excessive-fall cause. Toggle **B** for the movement checks below.
 
 #### Movement checks
 
@@ -81,7 +81,7 @@ Then launch the game and check the application and artwork:
 5. Hold a movement key, switch to another window, release the key there, and return. Confirm the player stays still. Check the default 672 × 768 viewport, resize the window, and confirm the canvas stays centered, proportional, and crisp at integer scales.
 6. Test Escape and the window close button on separate launches. Check for status 0 with `echo $?` immediately after each run.
 
-See [the movement walkthrough](docs/DESIGN.md#player-controller), [the barrel and thrower walkthrough](docs/DESIGN.md#barrel-hazards), and [the level integration contract](docs/DESIGN.md#connecting-a-production-level).
+See [the movement walkthrough](docs/DESIGN.md#player-controller), [the barrel and thrower walkthrough](docs/DESIGN.md#barrel-hazards), and [the level integration guide](docs/LEVEL_INTEGRATION.md).
 
 ### Troubleshooting
 
@@ -99,4 +99,4 @@ See [the movement walkthrough](docs/DESIGN.md#player-controller), [the barrel an
 | `include/levels/LevelGeometry.hpp` | Shared, read-only interface from level to gameplay. |
 | `src/levels/`, `src/ui/`, `include/ui/`, `assets/levels/` (planned) | Developer 2 owns level geometry, UI, scoring, lives, bonus, and progression. |
 | `docs/` | Shared design, collaboration, and AI use records. |
-| `tests/` | Deterministic player and barrel movement, collision, and event tests. |
+| `tests/` | Deterministic movement, barrel routing and steering, and combat tests. |
