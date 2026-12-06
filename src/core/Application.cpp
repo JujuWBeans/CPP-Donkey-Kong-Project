@@ -1,19 +1,34 @@
 #include "core/Application.hpp"
 
+#include "gameplay/MovementLab.hpp"
+#include "gameplay/PlayerSprite.hpp"
+
 #include <allegro5/allegro_primitives.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <memory>
 #include <stdexcept>
+#include <utility>
 
 namespace {
 constexpr int logicalWidth = 224;
 constexpr int logicalHeight = 256;
 constexpr int windowScale = 3;
 constexpr double secondsPerTick = 1.0 / 60.0;
-constexpr double markerSpeed = 72.0;
-constexpr int markerSize = 8;
+constexpr char windowTitle[] = "Movement Lab | Arrows/WASD | Space Jump | R Reset | F3 Collision";
+
+const char* stateName(PlayerState state) {
+    switch (state) {
+    case PlayerState::Idle: return "Idle";
+    case PlayerState::Walking: return "Walking";
+    case PlayerState::Jumping: return "Jumping";
+    case PlayerState::Falling: return "Falling";
+    case PlayerState::Climbing: return "Climbing";
+    }
+    return "";
+}
 
 class AllegroSystem {
 public:
@@ -48,7 +63,7 @@ void Application::run() {
     if (!display) {
         throw std::runtime_error("Could not create the display.");
     }
-    al_set_window_title(display.get(), "Arcade Foundation | Arrow keys move | Esc exits");
+    al_set_window_title(display.get(), windowTitle);
 
     // With neither linear filter flag set, Allegro samples the canvas with nearest-neighbor.
     al_set_new_bitmap_flags(ALLEGRO_VIDEO_BITMAP);
@@ -72,6 +87,7 @@ void Application::run() {
     al_register_event_source(queue.get(), al_get_keyboard_event_source());
     al_register_event_source(queue.get(), al_get_timer_event_source(timer.get()));
 
+    player_.reset(movementLab());
     render(display.get(), canvas.get());
     al_start_timer(timer.get());
 
@@ -79,7 +95,7 @@ void Application::run() {
     while (state_ != State::Exiting) {
         ALLEGRO_EVENT event{};
         al_wait_for_event(queue.get(), &event);
-        handleEvent(event);
+        handleEvent(event, display.get());
 
         if (event.type == ALLEGRO_EVENT_TIMER) {
             update(secondsPerTick);
@@ -92,13 +108,16 @@ void Application::run() {
         // Process pending updates before presenting another frame.
         if (state_ != State::Exiting && redraw && al_is_event_queue_empty(queue.get())) {
             render(display.get(), canvas.get());
+            if (showCollision_) {
+                refreshDebugTitle(display.get());
+            }
             redraw = false;
         }
     }
     al_stop_timer(timer.get());
 }
 
-void Application::handleEvent(const ALLEGRO_EVENT& event) {
+void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* display) {
     switch (event.type) {
     case ALLEGRO_EVENT_DISPLAY_CLOSE:
         state_ = State::Exiting;
@@ -108,13 +127,29 @@ void Application::handleEvent(const ALLEGRO_EVENT& event) {
         break;
     case ALLEGRO_EVENT_DISPLAY_SWITCH_OUT:
         keys_.fill(false);
+        jumpPending_ = false;
         break;
-    case ALLEGRO_EVENT_KEY_DOWN:
-        keys_[event.keyboard.keycode] = true;
-        if (event.keyboard.keycode == ALLEGRO_KEY_ESCAPE) {
+    case ALLEGRO_EVENT_KEY_DOWN: {
+        const int key = event.keyboard.keycode;
+        if (std::exchange(keys_[key], true)) {
+            break;
+        }
+        if (key == ALLEGRO_KEY_ESCAPE) {
             state_ = State::Exiting;
+        } else if (key == ALLEGRO_KEY_SPACE) {
+            jumpPending_ = true;
+        } else if (key == ALLEGRO_KEY_R) {
+            player_.reset(movementLab());
+            jumpPending_ = false;
+        } else if (key == ALLEGRO_KEY_F3) {
+            showCollision_ = !showCollision_;
+            nextDebugTitleUpdate_ = 0.0;
+            if (!showCollision_) {
+                al_set_window_title(display, windowTitle);
+            }
         }
         break;
+    }
     case ALLEGRO_EVENT_KEY_UP:
         keys_[event.keyboard.keycode] = false;
         break;
@@ -124,30 +159,43 @@ void Application::handleEvent(const ALLEGRO_EVENT& event) {
 }
 
 void Application::update(double seconds) {
-    const int horizontal = keys_[ALLEGRO_KEY_RIGHT] - keys_[ALLEGRO_KEY_LEFT];
-    const int vertical = keys_[ALLEGRO_KEY_DOWN] - keys_[ALLEGRO_KEY_UP];
-    markerX_ = std::clamp(markerX_ + horizontal * markerSpeed * seconds,
-                          0.0, double(logicalWidth - markerSize));
-    markerY_ = std::clamp(markerY_ + vertical * markerSpeed * seconds,
-                          0.0, double(logicalHeight - markerSize));
+    const bool left = keys_[ALLEGRO_KEY_LEFT] || keys_[ALLEGRO_KEY_A];
+    const bool right = keys_[ALLEGRO_KEY_RIGHT] || keys_[ALLEGRO_KEY_D];
+    const bool up = keys_[ALLEGRO_KEY_UP] || keys_[ALLEGRO_KEY_W];
+    const bool down = keys_[ALLEGRO_KEY_DOWN] || keys_[ALLEGRO_KEY_S];
+    const PlayerInput input{right - left, down - up, std::exchange(jumpPending_, false)};
+    const auto& level = movementLab();
+    player_.update(input, level, seconds);
+    if (player_.hitbox().y >= level.playfield.y + level.playfield.height) {
+        player_.reset(level);
+    }
+}
+
+void Application::refreshDebugTitle(ALLEGRO_DISPLAY* display) {
+    const double now = al_get_time();
+    if (now < nextDebugTitleUpdate_) {
+        return;
+    }
+    nextDebugTitleUpdate_ = now + 0.1;
+    const auto feet = player_.feet();
+    const auto velocity = player_.velocity();
+    char title[160];
+    std::snprintf(title, sizeof(title),
+                  "Movement Lab | %s | Grounded %s | Feet %.1f, %.1f | Velocity %.1f, %.1f",
+                  stateName(player_.state()), player_.grounded() ? "yes" : "no",
+                  feet.x, feet.y, velocity.x, velocity.y);
+    al_set_window_title(display, title);
 }
 
 void Application::render(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* canvas) const {
     al_set_target_bitmap(canvas);
     al_clear_to_color(al_map_rgb(20, 24, 38));
 
-    // Single-pixel stripes make filtering easy to spot at integer scales.
-    const auto mint = al_map_rgb(96, 224, 182);
-    for (int x = 16; x < 80; x += 2) {
-        al_draw_filled_rectangle(x, 20, x + 1, 44, mint);
+    drawMovementLab(movementLab());
+    drawPlayer(player_);
+    if (showCollision_) {
+        drawCollisionDebug(movementLab(), player_);
     }
-    al_draw_filled_rectangle(16, 48, 80, 52, mint);
-    al_draw_filled_rectangle(88, 20, 112, 44, al_map_rgb(97, 143, 255));
-    al_draw_filled_rectangle(120, 20, 144, 44, al_map_rgb(245, 132, 149));
-    al_draw_filled_rectangle(152, 20, 176, 44, al_map_rgb(251, 197, 85));
-    const auto x = static_cast<float>(std::round(markerX_));
-    const auto y = static_cast<float>(std::round(markerY_));
-    al_draw_filled_rectangle(x, y, x + markerSize, y + markerSize, al_map_rgb(255, 255, 255));
 
     al_set_target_backbuffer(display);
     al_clear_to_color(al_map_rgb(0, 0, 0));

@@ -1,0 +1,56 @@
+#pragma once
+
+#include "levels/LevelGeometry.hpp"
+
+#include <cstddef>
+
+struct PlayerInput {
+    int horizontal = 0;  // -1 left, 0 neutral, +1 right
+    int vertical = 0;    // -1 up, 0 neutral, +1 down
+    bool jumpPressed = false;
+};
+
+struct PlayerConfig {
+    double walkSpeed = 56.0;       // logical pixels/second
+    double jumpSpeed = 116.0;      // initial upward speed
+    double gravity = 480.0;        // logical pixels/second squared
+    double maxFallSpeed = 160.0;
+    double climbSpeed = 42.0;
+    double ladderAlignSpeed = 48.0;
+    double jumpHorizontalSpeed = 56.0;
+};
+
+enum class PlayerState { Idle, Walking, Jumping, Falling, Climbing };
+enum class Facing { Left, Right };
+
+class Player {
+public:
+    explicit Player(PlayerConfig config = {});
+
+    void reset(const LevelGeometry& level);
+    // The coordinator supplies a positive fixed time step in seconds.
+    void update(const PlayerInput& input, const LevelGeometry& level, double seconds);
+
+    Point feet() const { return feet_; }
+    Point velocity() const { return velocity_; }
+    Rect hitbox() const;
+    PlayerState state() const { return state_; }
+    Facing facing() const { return facing_; }
+    bool grounded() const;
+    double animationTime() const { return animationTime_; }
+
+private:
+    void move(const PlayerInput& input, const LevelGeometry& level, double seconds);
+    void walk(int direction, const LevelGeometry& level, double seconds);
+    void moveInAir(const LevelGeometry& level, double seconds);
+    bool enterLadder(int direction, const LevelGeometry& level);
+    void climb(int direction, const LevelGeometry& level, double seconds);
+
+    PlayerConfig config_;
+    Point feet_{};
+    Point velocity_{};
+    PlayerState state_ = PlayerState::Falling;
+    Facing facing_ = Facing::Right;
+    std::size_t ladderIndex_ = 0;
+    double animationTime_ = 0.0;
+};

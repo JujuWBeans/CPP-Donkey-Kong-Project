@@ -1,0 +1,39 @@
+#pragma once
+
+#include <vector>
+
+struct Point {
+    double x = 0.0;
+    double y = 0.0;
+};
+
+struct Rect {
+    double x;
+    double y;
+    double width;
+    double height;
+};
+
+struct PlatformSurface {
+    Point left;
+    Point right;  // Strictly to the right of left.
+
+    double heightAt(double x) const {
+        const double fraction = (x - left.x) / (right.x - left.x);
+        return left.y + fraction * (right.y - left.y);
+    }
+};
+
+struct Ladder {
+    double centerX;
+    double width;
+    double topY;
+    double bottomY;
+};
+
+struct LevelGeometry {
+    Rect playfield;
+    Point playerSpawn;  // Bottom center of the player hitbox.
+    std::vector<PlatformSurface> platforms;
+    std::vector<Ladder> ladders;
+};

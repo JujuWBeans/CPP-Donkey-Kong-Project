@@ -16,7 +16,22 @@ The prompt specified a fixed 60 Hz loop, a 224 × 256 logical canvas, a 3× defa
 
 ## Limitations
 
-The screen exercises the runtime with geometric placeholders. The shared development contracts are documented as Phase 1 interfaces and have yet to be exercised by gameplay code. Native macOS testing is pending and should be recorded by the teammate after a local build and smoke test.
+Phase 0 used geometric placeholders to exercise the runtime. Its proposed geometry conventions were first exercised by gameplay code in Phase 1. Native macOS testing is pending and should be recorded by the teammate after a local build and smoke test.
+
+## Phase 1
+
+The student-provided request was **CSE 3150 — Original Donkey Kong Arcade Recreation, Phase 1: Mario Movement, Physics, Collision and Character Rendering**. It asked Codex to preserve the Phase 0 loop, build walking and arcade-style jumping, implement slopes and ladders against shared geometry, add an isolated test scene and original placeholder animation, and leave all Git submission steps to the students.
+
+- Codex implemented geometry in `include/levels/LevelGeometry.hpp` and controller, lab, and sprite code in `include/gameplay/` and `src/gameplay/`.
+- Codex updated `CMakeLists.txt`, the Phase 0 `Application` code, the README, and the design walkthrough. It added deterministic tests in `tests/PlayerTests.cpp`.
+- Codex consulted the [Allegro event manual](https://liballeg.org/a5docs/trunk/events.html) for key events. The movement tuning is an approximation designed for this lab, and the character graphics are an original temporary palette sprite drawn in code.
+- The Windows UCRT64 build and CTest suite passed. A separate Win32 smoke harness sampled sprite pixels and posted keyboard, deactivation, and close events. It checked input, the floor ladder, F3, reset, resizing, and both exit paths. Native macOS execution, a physical keyboard focus handoff, and production-level integration remain pending.
+
+## Phase 1B
+
+The Phase 1B prompt asked for a targeted visual and movement validation pass and supplied an arcade reference image. Codex used the reference for visual direction and drew an original lamp-cap character directly in `PlayerSprite.cpp`. The attachment supplied no sprite or level data for the build.
+
+Codex updated the walking, jumping, falling, and climbing poses, fixed early climb animation during slope alignment, color-coded the F3 guides, and added deterministic checks for fall-speed capping, ladder seams, and climbing reset. The Windows UCRT64 build and CTest suite passed. The Windows smoke check used posted keys, window title telemetry, and pixel samples for the sprite, scaling, and F3 guides, and confirmed R reset and Escape. Native macOS and production-level testing remain pending.
 
 ## Student contribution log
 
