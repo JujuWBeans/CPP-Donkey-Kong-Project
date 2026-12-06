@@ -60,5 +60,3 @@ cmake --build build
 | `src/levels/`, `include/levels/`, `src/ui/`, `include/ui/`, `assets/levels/` (planned) | Developer 2 owns level geometry, UI, scoring, lives, bonus, and progression. |
 | `docs/` | Shared design, collaboration, and AI use records. |
 | `tests/` (planned) | Add automated tests as gameplay contracts gain implementations. |
-
-Both developers review shared contracts, test integration, and maintain cross-platform compatibility, documentation, and the final presentation. See [Design](docs/DESIGN.md), [Collaboration](docs/COLLABORATION.md), and [AI usage](docs/AI_USAGE.md).
