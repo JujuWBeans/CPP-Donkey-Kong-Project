@@ -1,6 +1,6 @@
 # CPP-Donkey-Kong-Project
 
-A two-person CSE 3150 C++ project and an Allegro 5 foundation for an original arcade-style platformer inspired by 1981-era Donkey Kong. The hazard lab includes an original gorilla thrower, rolling barrels, an oil drum, fireballs, and hammer pickups.
+A two-person CSE 3150 C++ project and an Allegro 5 foundation for an original arcade-style platformer inspired by 1981-era Donkey Kong. The gameplay lab includes configurable hazards, a rescue actor, collectible pickups, and a playable laboratory goal. The production stage and its game-state coordinator are awaiting the level team's integration.
 
 ## Requirements
 
@@ -37,7 +37,7 @@ cmake --build build
 ./build/arcade_foundation
 ```
 
-### Hazard lab
+### Gameplay lab
 
 | Control | Action |
 | --- | --- |
@@ -51,6 +51,8 @@ cmake --build build
 | O | Toggle the lab oil state |
 | Z / X / C | Release a regular roller, wild drop, or blue drop |
 | F | Spawn a fireball at the lab oil drum, subject to capacity |
+| P | Pause or resume the lab, including character sequences |
+| V | Preview the separate final-rescue sequence |
 | F3 | Toggle collision guides and window-title telemetry |
 | Escape | Exit |
 
@@ -58,9 +60,11 @@ The left ladder connects the starting floor to the middle walkway. Follow that w
 
 The blue opener lights the oil drum and queues the first fireball. Hammer pickups are on the floor and the middle walkway. Contact starts an automatic two-pose swing. You can keep walking while powered up. Jumping and starting a ladder climb are unavailable until the hammer expires. The lab waits for the death animation to complete before resetting. Use **T** to pause automatic throws while you test individual hazards. **F3** shows fireball population and decisions, the current hammer attack box and timer, fall distance, death cause, and the earlier barrel diagnostics.
 
+The purse, parasol, and hat are lab pickup fixtures. The rescue actor waves on the upper walkway. With F3 enabled, the gold box marks the separate completion region. Climb the first two complete ladders from the floor, then walk left across the upper slope to reach it. The lab pauses gameplay during the thrower's departure and holds the final pose until **R**. The **V** preview demonstrates the final-rescue reaction separately.
+
 ### Tests
 
-Run the deterministic movement, barrel, and stage combat tests after building:
+Run the deterministic movement, barrel, combat, and stage integration tests after building:
 
 ```bash
 ctest --test-dir build --output-on-failure
@@ -71,6 +75,7 @@ Then launch the game and check the application and artwork:
 1. Press **F3**, then **R** with automatic throws enabled. Watch the blue barrel land, the oil ignite, and the first fireball emerge after its delay. Press **T** to pause automatic throws and **C** to feed another blue barrel to the drum. Compare with **Z**, which releases a regular barrel.
 2. Walk right along the floor to collect the hammer. Compare the two F3 attack boxes, tap Space, then let the hammer expire and try jumping again. Use **F** to send a fireball toward a swing or allow an unprotected body hit. Observe the death animation and automatic reset.
 3. With combat enabled, walk off the bottom floor and check the out-of-bounds cause. Drop from the middle walkway to the bottom floor and check the excessive-fall cause. Toggle **B** for the movement checks below.
+4. Pick up an item and check that it disappears and the title reports one event. Press **P**, hold a movement key, and confirm time and movement stop. Resume, climb to the upper platform, and walk left into the F3 gold region. Pause midway through the departure, resume it, and confirm one sequence completion. Use **R** to restore the pickups and actor.
 
 #### Movement checks
 

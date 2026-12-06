@@ -5,11 +5,11 @@ The level author owns placements, counts, routing, and stage-specific settings. 
 | To author | Supply |
 | --- | --- |
 | Platforms and ladders | `LevelGeometry`. Platform endpoints run left to right. A slope uses the same geometry as a flat platform with different endpoint heights. Keep vector indices stable during a run. |
-| Mario starts and Pauline | `StageMarkers::playerStarts` and `paulineAnchors` in `include/levels/StageMarkers.hpp`. Select one active Mario start before `Player::reset`. With no selected start, the coordinator omits the playable actor. Pauline anchors are placement data for a future presenter or goal system. |
+| Mario starts, rescue actors, and goals | Choose a Mario start from `StageMarkers::playerStarts`. `paulineAnchors` places the original rescue actors. Each `StageGoal` supplies a feet region and optional support surface and top-of-ladder exit requirement. |
 | Throwers and barrel routes | `BarrelCourse::throwers` and `routing` in `include/gameplay/BarrelHazards.hpp`. Each thrower has a feet anchor, release contact, initial direction, and optional target oil drum for its blue opener. Use `spawnAt` for placed barrels that need no thrower. |
 | Oil drums | `BarrelCourse::oilDrums`. Each rectangle is a barrel destination and has independent ignition state. |
 | Fireball starts and hammer pickups | `CombatCourse::fireballSpawns` and `hammerCenters` in `include/gameplay/StageCombat.hpp`. Fireball starts use supported feet positions and initial directions. Hammer pickups use center coordinates. |
-| Future collectibles and hazards | Stage-owned `StageMarkers::collectibles` and `hazards` records carry a kind and an anchor. Future controllers decide what each kind does. These records are placement data. |
+| Collectibles and future hazards | `StageMarkers::collectibles` accepts typed purse, parasol, and hat placements with optional pickup boxes. Future hazard markers carry a kind and anchor for their eventual controllers. |
 
 Empty vectors are valid. Counts come from the vectors. The coordinator chooses when to spawn from any configured fireball start and tells the barrel scheduler whether automatic releases are active. Set `HazardConfig` and `CombatConfig` when constructing the systems for a stage. They set such values as cadence, maximum active barrels, fireball speed and population, hammer duration, and safe fall distance.
 
@@ -24,7 +24,7 @@ The upper-right lab ladder is index 2 at X = 160. Phase 2B added it to exercise 
 This small configuration shows two emitters, two drums, multiple starts, and an oil policy chosen by the stage. The second drum lights and consumes barrels without producing an enemy.
 
 ```cpp
-#include "gameplay/StageCombat.hpp"
+#include "gameplay/StageGameplay.hpp"
 #include "levels/StageMarkers.hpp"
 
 void configureExample() {
@@ -32,10 +32,11 @@ void configureExample() {
                         {{{12, 224}, {212, 224}}, {{12, 140}, {212, 140}}},
                         {{50, 10, 140, 224}, {160, 10, 140, 224, false, false, true}}};
 
-    const StageMarkers markers{{{30, 224}, {75, 224}}, {{195, 140}}, {}, {}};
-    Player player;
-    if (markers.selectPlayerStart(level, 0)) {
-        player.reset(level);
+    const StageMarkers markers{
+        {{30, 224}, {75, 224}}, {{195, 140}}, {}, {}, {{{44, 139, 14, 3}, 1, 0}}
+    };
+    if (!markers.selectPlayerStart(level, 0)) {
+        return;
     }
 
     const BarrelCourse barrelCourse{
@@ -54,16 +55,18 @@ void configureExample() {
     barrelConfig.maxActive = 6;
     CombatConfig combatConfig;
     combatConfig.maxFireballs = 3;
-    BarrelHazards barrels(barrelConfig);
-    StageCombat combat(combatConfig);
-    barrels.reset(barrelCourse);
-    combat.reset(combatCourse, barrelCourse);
-
+    StageGameplay game({}, barrelConfig, combatConfig);
     std::vector<GameplayEvent> events;
-    combat.spawnFireball(level, events, 1); // Coordinator-selected spawn, independent of oil.
-    // Tick loop: clear events, then update once and consume the resulting facts.
+    game.reset(level, barrelCourse, combatCourse, markers, events);
+    // Deliver the reset event to the coordinator before clearing the next batch.
     events.clear();
-    combat.update(player, barrels, level, barrelCourse, {}, {}, 1.0 / 60.0, events);
+    game.update(level, barrelCourse, {0, -1}, {}, 1.0 / 60.0, events);
+    for (const auto& event : events) {
+        if (event.type == GameplayEventType::StageGoalReached) {
+            game.startSequence({CharacterSequenceKind::KongDeparture, 1.5, 0,
+                                SequenceTravel{1, {185, 90}}}, barrelCourse);
+        }
+    }
 }
 ```
 
@@ -71,4 +74,12 @@ For a different stage, leave `oilFireballSpawns` empty or put `std::nullopt` at 
 
 ## Events and reset
 
-Call `barrels.reset(barrelCourse)` and `combat.reset(combatCourse, barrelCourse)` on stage load or when replacing placement data. Reset the player separately with the selected start. Emitters and drums use placement indices scoped to that stage. `GameplayEvent::placementIndex` identifies the emitter in `BarrelSpawned`, drum in `BlueBarrelReachedOil` or `OilDrumIgnited`, and configured start in `FireballSpawned`. `barrelId` and `entityId` identify runtime instances. Consume scoring facts and choose respawn or game over in the coordinator. [Event table](DESIGN.md#gameplay-events-and-coordination)
+Call `StageGameplay::reset` after the coordinator selects a start and whenever it reloads or replaces a stage. It restores placement-driven state and replaces the current event batch with `PlayerReset`. Emitters and drums use placement indices scoped to that stage. `GameplayEvent::placementIndex` identifies the emitter in `BarrelSpawned`, drum in `BlueBarrelReachedOil` or `OilDrumIgnited`, configured start in `FireballSpawned`, and placement in `ItemCollected` or `StageGoalReached`. `barrelId` and `entityId` identify runtime instances. [Event table](DESIGN.md#gameplay-events-and-coordination)
+
+## Production coordinator handoff
+
+1. Supply the production geometry, routes, markers, combat placements, internal difficulty, and environment art. For the Ramp Stage, leave ordinary collectibles empty. Use a grounded region and supporting surface or an explicit upward ladder exit for its goal.
+2. Feed the same `StageGameplay` object one fixed tick at a time. Use `Active` for play and death animation, `Paused` to freeze all timers, and `Presentation` for character-only updates. Rendering can read the state in any mode.
+3. Consume clearance, hammer destruction, and typed pickup events in scoring. Consume `PlayerDeathAnimationCompleted` once for the lives or respawn decision. Preserve score, remaining lives, and the selected stage in the coordinator while resetting attempt-local gameplay.
+4. Consume `StageGoalReached` as a gameplay fact. Select a departure or final-rescue cue according to stage rules. Other completion rules can initiate the same sequences directly. Advance the stage after `CharacterSequenceCompleted` when the stage policy calls for it.
+5. Route the normal application launch to the teammate stage provider and keep the lab as a developer entry point once production content is available. The current application exercises the same gameplay API with lab-authored metadata.

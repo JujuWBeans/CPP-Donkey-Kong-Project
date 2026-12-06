@@ -21,6 +21,8 @@ add_library(arcade_gameplay STATIC
     src/gameplay/Player.cpp
     src/gameplay/SurfaceCollision.cpp
     src/gameplay/StageCombat.cpp
+    src/gameplay/StageGameplay.cpp
+    src/gameplay/StageObjectives.cpp
 )
 target_include_directories(arcade_gameplay PUBLIC include)
 
@@ -29,6 +31,7 @@ add_executable(arcade_foundation
     src/core/Application.cpp
     src/gameplay/CombatSprites.cpp
     src/gameplay/HazardSprites.cpp
+    src/gameplay/ObjectiveSprites.cpp
     src/gameplay/MovementLab.cpp
     src/gameplay/PlayerSprite.cpp
 )
@@ -51,4 +54,7 @@ if(BUILD_TESTING)
     add_executable(combat_tests tests/CombatTests.cpp)
     target_link_libraries(combat_tests PRIVATE arcade_gameplay)
     add_test(NAME stage_combat COMMAND combat_tests)
+    add_executable(stage_integration_tests tests/StageIntegrationTests.cpp)
+    target_link_libraries(stage_integration_tests PRIVATE arcade_gameplay)
+    add_test(NAME stage_integration COMMAND stage_integration_tests)
 endif()

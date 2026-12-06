@@ -2,6 +2,7 @@
 
 #include "gameplay/BarrelHazards.hpp"
 #include "gameplay/StageCombat.hpp"
+#include "gameplay/StageObjectives.hpp"
 
 const LevelGeometry& movementLab() {
     constexpr PlatformSurface lowerSlope{{65, 177}, {119, 157}};
@@ -10,7 +11,7 @@ const LevelGeometry& movementLab() {
     constexpr PlatformSurface rightLowerSlope{{149, 157}, {192, 173}};
     static const LevelGeometry lab{
         {0, 0, 224, 256},
-        {30, 224},
+        movementLabMarkers().playerStarts.front(),
         {
             {{12, 224}, {212, 224}},
             {{18, 177}, {65, 177}}, lowerSlope, {{119, 157}, {149, 157}},
@@ -36,4 +37,21 @@ const BarrelCourse& movementLabBarrelCourse() {
 const CombatCourse& movementLabCombatCourse() {
     static const CombatCourse course{{{{85, 224}, 1}}, {0, 1}, {{122, 215}, {76, 161}}, {0}};
     return course;
+}
+
+const StageMarkers& movementLabMarkers() {
+    static const StageMarkers markers{
+        {{30, 224}}, {{68, 111}},
+        {{CollectibleKind::Purse, {105, 216}}, {CollectibleKind::Parasol, {151, 216}},
+         {CollectibleKind::Hat, {184, 216}}},
+        {},
+        {{{58, 110, 8, 3}, 6, std::nullopt}}
+    };
+    return markers;
+}
+
+const CharacterCue& movementLabDeparture() {
+    static const CharacterCue cue{CharacterSequenceKind::KongDeparture, 1.5, 0,
+                                  SequenceTravel{0, {51, 70}, {10, 0}}};
+    return cue;
 }

@@ -57,6 +57,12 @@ Codex implemented and tested `OilDrum`, `Fireball`, `Hammer`, `StageCombat`, sha
 
 The student requested an audit of object ownership, production placement contracts, and the purpose of the upper-right broken ladder. Codex traced that ladder to the Phase 2B barrel-steering change and preserved the fixture. Codex separated the lab layout from drawing, implemented stage-authored placement collections and optional oil-to-fireball links, added placement indices to relevant events, and documented team integration. Windows baseline and final regression suites covered absent and multiple objects, independent drum ignition, shared capacity, and the actual lab ladder. Pauline and future collectible and hazard records are placement metadata.
 
+## Phase 4
+
+The student brief requested production integration where teammate code was available, plus a rescue actor, collectible pickups, goal facts, and character sequences. Codex inspected the local history and the configured remote branch list. Neither supplied a production stage or the scoring, UI, and lives coordinator. Codex used the supplied screenshots as presentation context and consulted the [arcade gameplay guide](https://strategywiki.org/wiki/Donkey_Kong/Gameplay), [Ramp Stage walkthrough](https://strategywiki.org/wiki/Donkey_Kong/Walkthrough), and [annotated arcade listing](https://computerarcheology.com/Arcade/DonkeyKong/Code.html) for collectibles, completion, and restart behavior.
+
+Codex implemented original character and pickup artwork, `StageObjectives`, and the `StageGameplay` integration API. It extended placement and event contracts, added the lab goal and developer preview, and wrote integration tests and the teammate handoff. The Windows build and all four CTest suites passed. The Windows smoke harness used posted keyboard input, pixel samples, and telemetry to check a pickup, pause, both ladder dismounts, goal entry, departure, reset, and final-rescue preview. Native macOS and production gameplay remain pending.
+
 ## Student contribution log
 
 Each student can record dated entries describing their own design decisions, code or documentation contributions, review findings, and tests they actually ran. Include files or commit IDs when available.
