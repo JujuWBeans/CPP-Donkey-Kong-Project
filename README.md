@@ -1,6 +1,6 @@
 # CPP-Donkey-Kong-Project
 
-A two-person CSE 3150 C++ project and an Allegro 5 foundation for an original arcade-style platformer inspired by 1981-era Donkey Kong. Phase 0 opens a diagnostic window with original geometric graphics and a movable marker.
+A two-person CSE 3150 C++ project and an Allegro 5 foundation for an original arcade-style platformer inspired by 1981-era Donkey Kong. The current build opens a movement lab with an original pixel-art character, connected platforms, and two ladders.
 
 ## Requirements
 
@@ -37,12 +37,37 @@ cmake --build build
 ./build/arcade_foundation
 ```
 
-### Diagnostic controls and smoke test
+### Movement lab
 
-- Confirm the window opens at 672 × 768 (3× the 224 × 256 canvas) and the mint stripes have crisp edges.
-- Hold each arrow key to move the white marker. Release it and confirm the marker stops. Move it against an edge and confirm it stays in bounds.
-- Resize to a wider shape and check that the canvas stays centered and keeps its proportions with black bars.
-- Press **Escape** and confirm the process returns to the terminal. Launch it again and test the window close button. Both should return status 0 (`echo $?` immediately after exit).
+| Control | Action |
+| --- | --- |
+| Left / A, Right / D | Walk left or right |
+| Up / W, Down / S | Enter or move along a ladder when aligned |
+| Space | Jump once per press from the ground |
+| R | Reset to the lab spawn |
+| F3 | Toggle collision guides and window-title telemetry |
+| Escape | Exit |
+
+The left ladder connects the starting floor to the middle walkway. Follow that walkway uphill to the second ladder, which connects the two sloped surfaces. Walk to either end of the middle or top walkway to test falling. F3 shows pink platform lines and gold ladder bounds. The hitbox and feet marker are green when grounded and cyan when jumping, falling, or climbing. The title shows the exact state, grounded status, feet position, and velocity.
+
+### Tests
+
+Run the deterministic controller tests after building:
+
+```bash
+ctest --test-dir build --output-on-failure
+```
+
+Then launch the game and check the application and artwork:
+
+1. Hold and release both movement directions and try both together. Check that the player stops on release, opposite directions cancel, and left/right poses mirror. Try the arrow keys and letter aliases.
+2. On the floor, hold Space through landing, then release and press it again. Confirm one jump per press. Try a second press midair, then try a directional jump and press the opposite direction while airborne.
+3. Climb the first ladder from the floor. Release the climb key partway up, try Space, then continue to the top and walk away. Descend from the top. Repeat in both directions on the sloped ladder. Check that foot contact follows the seams uphill and downhill, and that walking off an edge drops the player onto a lower surface when one is beneath them.
+4. Toggle F3 and compare the facing directions, walking cycle, tucked jump, braced fall, and rear-facing ladder poses. At the sloped ladder, check that the reach cycle begins after centering and freezes when the climb key is released. Press R during a paused climb and check that the character returns to the spawn in Idle. Walk off the bottom floor and check the automatic lab reset.
+5. Hold a movement key, switch to another window, release the key there, and return. Confirm the player stays still. Check the default 672 × 768 viewport, resize the window, and confirm the canvas stays centered, proportional, and crisp at integer scales.
+6. Test Escape and the window close button on separate launches. Check for status 0 with `echo $?` immediately after each run.
+
+See [the movement walkthrough](docs/DESIGN.md#player-controller) for tuning defaults and [the level integration contract](docs/DESIGN.md#connecting-a-production-level) for geometry requirements.
 
 ### Troubleshooting
 
@@ -56,7 +81,8 @@ cmake --build build
 | Path | Purpose and owner |
 | --- | --- |
 | `CMakeLists.txt`, `src/main.cpp`, `src/core/`, `include/core/` | Build, entry point, and game coordination. Shared. |
-| `src/gameplay/`, `include/gameplay/`, `assets/sprites/characters/`, `assets/sounds/gameplay/` (planned) | Developer 1 owns character movement, collision response, enemies, barrels, hammer, animation, and effects. |
-| `src/levels/`, `include/levels/`, `src/ui/`, `include/ui/`, `assets/levels/` (planned) | Developer 2 owns level geometry, UI, scoring, lives, bonus, and progression. |
+| `src/gameplay/`, `include/gameplay/` | Developer 1 owns character movement, collision response, enemies, barrels, hammer, animation, and effects. |
+| `include/levels/LevelGeometry.hpp` | Shared, read-only interface from level to gameplay. |
+| `src/levels/`, `src/ui/`, `include/ui/`, `assets/levels/` (planned) | Developer 2 owns level geometry, UI, scoring, lives, bonus, and progression. |
 | `docs/` | Shared design, collaboration, and AI use records. |
-| `tests/` (planned) | Add automated tests as gameplay contracts gain implementations. |
+| `tests/` | Deterministic player movement and collision tests. |
