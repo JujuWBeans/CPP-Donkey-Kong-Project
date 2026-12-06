@@ -33,6 +33,20 @@ The Phase 1B prompt asked for a targeted visual and movement validation pass and
 
 Codex updated the walking, jumping, falling, and climbing poses, fixed early climb animation during slope alignment, color-coded the F3 guides, and added deterministic checks for fall-speed capping, ladder seams, and climbing reset. The Windows UCRT64 build and CTest suite passed. The Windows smoke check used posted keys, window title telemetry, and pixel samples for the sprite, scaling, and F3 guides, and confirmed R reset and Escape. Native macOS and production-level testing remain pending.
 
+## Phase 2
+
+The student-provided brief asked for a stationary animated gorilla, timed barrel releases, slope and ladder routing, player hits and jump-over events, and an isolated test environment. The supplied image provided visual direction. Codex drew original code-native gorilla and barrel sprites for the lab.
+
+Codex extracted the existing surface-following and landing queries for reuse, implemented the thrower, barrel, and hazard event modules, extended the coordinator and lab diagnostics, and added `BarrelTests.cpp`. It updated the README and design contracts for integration and tuning.
+
+The original Windows movement suite passed before and after the change. The new deterministic hazard suite passed. A Windows smoke harness sampled idle, held, and released sprites, checked pose telemetry and concurrent barrels, observed a hit and reset, and checked hazard toggling, movement with hazards off, resizing, Escape, and window close. Clearance events were verified in deterministic tests. Native macOS and production-stage integration remain pending.
+
+## Phase 2B
+
+The student prompt requested later U.S. arcade-inspired barrel steering, predictable routes, an opening blue throw, special releases, deterministic tests, and collaboration notes. Codex consulted [Hodges’ routine analysis as reproduced in the Arcade Museum forum](https://forums.arcade-museum.com/threads/are-the-barrels-in-donkey-kong-programmed-to-try-and-kill-you.521894/page-2), [Atari Compendium](https://www.ataricompendium.com/game_library/easter_eggs/arcade/arcadedonkeykong.html), [StrategyWiki](https://strategywiki.org/wiki/Donkey_Kong/Walkthrough), [Arcade-History](https://www.arcade-history.com/game/666/donkey-kong), and the [Free80sArcade reference page](https://www.free80sarcade.com/donkeykong.php). The original Hodges page was unavailable during this pass. The implementation uses independently written C++ and original sprite palette changes.
+
+Codex added contextual steering, release patterns and barrel variants, oil arrival events, route overrides, and lab diagnostics. It extended the geometry contract with defaulted ladder flags and added deterministic tests. Both Windows suites passed. A statistical test ran 50,000 trials per input case and difficulty. A Windows graphical harness verified the blue opener and rendered palette, ignition, manual release controls, committed descent, reset, and Escape. Native macOS and production-level integration remain pending.
+
 ## Student contribution log
 
 Each student can record dated entries describing their own design decisions, code or documentation contributions, review findings, and tests they actually ran. Include files or commit IDs when available.
