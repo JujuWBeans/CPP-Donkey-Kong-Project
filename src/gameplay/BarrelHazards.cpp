@@ -6,52 +6,13 @@
 #include <algorithm>
 
 namespace {
-bool overlaps(Rect a, Rect b) {
-    return a.x < b.x + b.width && a.x + a.width > b.x &&
-           a.y < b.y + b.height && a.y + a.height > b.y;
-}
-
-bool sweepAxis(double start, double end, double low, double high, double& entry, double& exit) {
-    const double change = end - start;
-    if (change == 0.0) {
-        return low < start && start < high;
-    }
-    const double t1 = (low - start) / change;
-    const double t2 = (high - start) / change;
-    entry = std::max(entry, std::min(t1, t2));
-    exit = std::min(exit, std::max(t1, t2));
-    return entry < exit;
-}
-
-bool sweptOverlap(Rect a, Rect nextA, Rect b, Rect nextB) {
-    // Work in the barrel's frame. Both axes must overlap during the same time interval.
-    double entry = 0.0;
-    double exit = 1.0;
-    return sweepAxis(a.x - b.x, nextA.x - nextB.x, -a.width, b.width, entry, exit) &&
-           sweepAxis(a.y - b.y, nextA.y - nextB.y, -a.height, b.height, entry, exit);
-}
-
-bool onTakeoffRoute(const LevelGeometry& level, Point takeoff, Point contact, double tolerance) {
-    const auto reached = surface_collision::followSurface(level, takeoff, contact.x, tolerance);
-    return reached.x == contact.x && surface_collision::near(reached.y, contact.y, tolerance);
-}
-
 bool clearsBarrel(const LevelGeometry& level, Point takeoff, Point playerBefore, Point playerAfter,
                   const Barrel& before, const Barrel& after, const HazardConfig& config) {
     if (before.state() != BarrelState::Rolling || after.state() != BarrelState::Rolling) {
         return false;
     }
-    const double start = playerBefore.x - before.contact().x;
-    const double end = playerAfter.x - after.contact().x;
-    if (!((start < 0 && end >= 0) || (start > 0 && end <= 0))) {
-        return false;
-    }
-    const double t = -start / (end - start);
-    const double oldClearance = before.hitbox().y - playerBefore.y;
-    const double newClearance = after.hitbox().y - playerAfter.y;
-    const double clearance = oldClearance + t * (newClearance - oldClearance);
     const double tolerance = config.barrel.contactTolerance;
-    return clearance >= 0.0 && clearance <= config.maxJumpClearance &&
+    return crossesAbove(playerBefore, playerAfter, before.hitbox(), after.hitbox(), config.maxJumpClearance) &&
            onTakeoffRoute(level, takeoff, before.contact(), tolerance) &&
            onTakeoffRoute(level, takeoff, after.contact(), tolerance);
 }
@@ -72,22 +33,34 @@ void BarrelHazards::reset() {
     random_.seed(config_.seed);
     timingRandom_.seed(config_.seed ^ 0x51e341u);
     throwRandom_.seed(config_.seed ^ 0x719a2du);
-    thrower_.reset(config_.thrower);
+    for (auto& emitter : emitters_) {
+        emitter.thrower.reset(config_.thrower);
+        emitter.releases = 0;
+    }
     barrels_.clear();
     clearedBarrels_.clear();
     jumpStart_.reset();
     touching_ = false;
-    automaticReleases_ = 0;
     lastDecision_.reset();
 }
 
-BarrelRelease BarrelHazards::nextRelease(const BarrelCourse& course, int difficulty) const {
-    const auto ordinal = automaticReleases_ + 1;
-    if (ordinal == 1 && course.oilDrum) {
+void BarrelHazards::reset(const BarrelCourse& course) {
+    emitters_.resize(course.throwers.size());
+    reset();
+}
+
+BarrelRelease BarrelHazards::nextRelease(const BarrelCourse& course, int difficulty, bool allowBlue,
+                                         std::size_t index) const {
+    if (index >= course.throwers.size()) {
+        return {};
+    }
+    const auto ordinal = index < emitters_.size() ? emitters_[index].releases + 1 : 1;
+    const auto target = course.throwers[index].openingOilDrum;
+    if (allowBlue && ordinal == 1 && target && *target < course.oilDrums.size()) {
         return {BarrelColor::Blue, BarrelTrajectory::Downward};
     }
     if (config_.blueEvery != 0 && ordinal % config_.blueEvery == 0) {
-        return {BarrelColor::Blue, BarrelTrajectory::Rolling};
+        return allowBlue ? BarrelRelease{BarrelColor::Blue, BarrelTrajectory::Rolling} : BarrelRelease{};
     }
     const auto period = difficulty >= 4 ? config_.wildEveryHigh :
                         difficulty >= 2 ? config_.wildEveryMid : config_.wildEveryLow;
@@ -98,27 +71,43 @@ BarrelRelease BarrelHazards::nextRelease(const BarrelCourse& course, int difficu
 }
 
 bool BarrelHazards::spawn(const LevelGeometry& level, const BarrelCourse& course, BarrelRelease release,
-                          std::vector<GameplayEvent>& events) {
+                          std::vector<GameplayEvent>& events, std::size_t index) {
+    if (index >= course.throwers.size()) {
+        return false;
+    }
+    const auto& placement = course.throwers[index];
+    const auto target = placement.openingOilDrum;
+    const Rect* oil = target && *target < course.oilDrums.size() ? &course.oilDrums[*target] : nullptr;
+    return releaseAt(level, placement.releaseContact, placement.direction, release, oil, index, events);
+}
+
+bool BarrelHazards::spawnAt(const LevelGeometry& level, Point contact, int direction, BarrelRelease release,
+                            std::vector<GameplayEvent>& events) {
+    return releaseAt(level, contact, direction, release, nullptr, std::nullopt, events);
+}
+
+bool BarrelHazards::releaseAt(const LevelGeometry& level, Point contact, int direction, BarrelRelease release,
+                              const Rect* oil, std::optional<std::size_t> emitter,
+                              std::vector<GameplayEvent>& events) {
     if (!enabled_ || barrels_.size() >= config_.maxActive) {
         return false;
     }
-    const auto& placement = course.thrower;
     double drift = 0.0;
     if (release.trajectory == BarrelTrajectory::Downward) {
-        const double targetY = course.oilDrum ? course.oilDrum->y + course.oilDrum->height / 2.0 : 0.0;
-        if (release.color == BarrelColor::Blue && course.oilDrum && targetY > placement.releaseContact.y) {
-            const double targetX = course.oilDrum->x + course.oilDrum->width / 2.0;
-            const double duration = (targetY - placement.releaseContact.y) / config_.barrel.throwSpeed;
-            drift = (targetX - placement.releaseContact.x) / duration;
+        const double targetY = oil ? oil->y + oil->height / 2.0 : 0.0;
+        if (release.color == BarrelColor::Blue && oil && targetY > contact.y) {
+            const double targetX = oil->x + oil->width / 2.0;
+            const double duration = (targetY - contact.y) / config_.barrel.throwSpeed;
+            drift = (targetX - contact.x) / duration;
         } else {
             // Choose the entire path at release. Player position cannot alter it.
             const int variation = static_cast<int>(throwRandom_() % 3) - 1;
             drift = variation * config_.barrel.wildDrift;
         }
     }
-    barrels_.emplace_back(nextId_, placement.releaseContact, placement.direction, level,
-                          config_.barrel, release, drift);
-    events.push_back({GameplayEventType::BarrelSpawned, nextId_++});
+    barrels_.emplace_back(nextId_, contact, direction, level, config_.barrel, release, drift);
+    events.push_back({GameplayEventType::BarrelSpawned, nextId_++, 0, HazardKind::Barrel,
+                      DeathCause::None, contact, emitter});
     return true;
 }
 
@@ -127,6 +116,12 @@ void BarrelHazards::update(const LevelGeometry& level, const BarrelCourse& cours
                            std::vector<GameplayEvent>& events, const HazardInput& input) {
     if (!enabled_) {
         return;
+    }
+    // First use is allowed without a reset for callers simulating a single course.
+    const auto previouslyPlaced = emitters_.size();
+    emitters_.resize(course.throwers.size());
+    for (std::size_t i = previouslyPlaced; i < emitters_.size(); ++i) {
+        emitters_[i].thrower.reset(config_.thrower);
     }
     if (before.grounded() && after.state() == PlayerState::Jumping) {
         jumpStart_ = before.feet();
@@ -142,10 +137,22 @@ void BarrelHazards::update(const LevelGeometry& level, const BarrelCourse& cours
                                                 seconds, steering)) {
             lastDecision_ = BarrelDecisionTrace{barrel.id(), *decision};
         }
-        if (course.oilDrum && sweptOverlap(old.hitbox(), barrel.hitbox(), *course.oilDrum, *course.oilDrum)) {
+        const auto drum = std::find_if(course.oilDrums.begin(), course.oilDrums.end(), [&](Rect box) {
+            return sweptOverlap(old.hitbox(), barrel.hitbox(), box, box);
+        });
+        if (drum != course.oilDrums.end()) {
             if (barrel.color() == BarrelColor::Blue) {
-                events.push_back({GameplayEventType::BlueBarrelReachedOil, barrel.id()});
+                events.push_back({GameplayEventType::BlueBarrelReachedOil, barrel.id(), 0, HazardKind::Barrel,
+                                  DeathCause::None, barrel.contact(),
+                                  static_cast<std::size_t>(drum - course.oilDrums.begin())});
             }
+            barrel.consume();
+            continue;
+        }
+        if (input.hammer && sweptOverlap(input.hammer->before, input.hammer->after,
+                                         old.hitbox(), barrel.hitbox())) {
+            events.push_back({GameplayEventType::HazardDestroyedByHammer, barrel.id(), 0,
+                              HazardKind::Barrel, DeathCause::None, barrel.contact()});
             barrel.consume();
             continue;
         }
@@ -183,10 +190,13 @@ void BarrelHazards::update(const LevelGeometry& level, const BarrelCourse& cours
         return barrel.state() == BarrelState::Inactive;
     }), barrels_.end());
 
-    if (input.automaticSpawn &&
-        thrower_.update(barrels_.size() < config_.maxActive, config_.thrower, timingRandom_, seconds)) {
-        if (spawn(level, course, nextRelease(course, input.difficulty), events)) {
-            ++automaticReleases_;
+    if (input.automaticSpawn) {
+        for (std::size_t i = 0; i < emitters_.size(); ++i) {
+            auto& emitter = emitters_[i];
+            if (emitter.thrower.update(barrels_.size() < config_.maxActive, config_.thrower, timingRandom_, seconds) &&
+                spawn(level, course, nextRelease(course, input.difficulty, input.allowBlue, i), events, i)) {
+                ++emitter.releases;
+            }
         }
     }
 }

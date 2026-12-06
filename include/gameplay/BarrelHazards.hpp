@@ -3,6 +3,7 @@
 #include "gameplay/Barrel.hpp"
 #include "gameplay/BarrelThrower.hpp"
 #include "gameplay/GameplayEvent.hpp"
+#include "gameplay/HitboxCollision.hpp"
 
 #include <cstdint>
 #include <optional>
@@ -10,9 +11,14 @@
 class Player;
 
 struct BarrelCourse {
-    ThrowerPlacement thrower;
+    std::vector<ThrowerPlacement> throwers;
     BarrelRouting routing;
-    std::optional<Rect> oilDrum;
+    std::vector<Rect> oilDrums;
+};
+
+struct BarrelEmitter {
+    BarrelThrower thrower;
+    std::size_t releases = 0;
 };
 
 struct HazardInput {
@@ -20,6 +26,8 @@ struct HazardInput {
     int difficulty = 1;
     bool oilLit = false;
     bool automaticSpawn = true;
+    bool allowBlue = true;
+    std::optional<HitboxSweep> hammer = std::nullopt;
 };
 
 struct BarrelDecisionTrace {
@@ -44,30 +52,36 @@ public:
     explicit BarrelHazards(HazardConfig config = {});
     void setEnabled(bool enabled);
     void reset();
+    void reset(const BarrelCourse& course);
     void update(const LevelGeometry& level, const BarrelCourse& course,
                 const Player& before, const Player& after, double seconds,
                 std::vector<GameplayEvent>& events, const HazardInput& input = {});
     bool spawn(const LevelGeometry& level, const BarrelCourse& course, BarrelRelease release,
-               std::vector<GameplayEvent>& events);
+               std::vector<GameplayEvent>& events, std::size_t throwerIndex = 0);
+    bool spawnAt(const LevelGeometry& level, Point contact, int direction, BarrelRelease release,
+                 std::vector<GameplayEvent>& events);
 
     bool enabled() const { return enabled_; }
     std::uint32_t seed() const { return config_.seed; }
-    BarrelRelease nextRelease(const BarrelCourse& course, int difficulty) const;
+    BarrelRelease nextRelease(const BarrelCourse& course, int difficulty, bool allowBlue = true,
+                              std::size_t throwerIndex = 0) const;
     const std::optional<BarrelDecisionTrace>& lastDecision() const { return lastDecision_; }
-    const BarrelThrower& thrower() const { return thrower_; }
+    const std::vector<BarrelEmitter>& emitters() const { return emitters_; }
     const std::vector<Barrel>& barrels() const { return barrels_; }
 
 private:
+    bool releaseAt(const LevelGeometry& level, Point contact, int direction, BarrelRelease release,
+                   const Rect* oilTarget, std::optional<std::size_t> emitter,
+                   std::vector<GameplayEvent>& events);
     HazardConfig config_;
     std::mt19937 random_;
     std::mt19937 timingRandom_;
     std::mt19937 throwRandom_;
-    BarrelThrower thrower_;
+    std::vector<BarrelEmitter> emitters_;
     std::vector<Barrel> barrels_;
     std::vector<std::size_t> clearedBarrels_;
     std::optional<Point> jumpStart_;
     std::size_t nextId_ = 1;
-    std::size_t automaticReleases_ = 0;
     std::optional<BarrelDecisionTrace> lastDecision_;
     bool touching_ = false;
     bool enabled_ = true;

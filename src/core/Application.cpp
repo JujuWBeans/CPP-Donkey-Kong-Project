@@ -1,5 +1,6 @@
 #include "core/Application.hpp"
 
+#include "gameplay/CombatSprites.hpp"
 #include "gameplay/HazardSprites.hpp"
 #include "gameplay/MovementLab.hpp"
 #include "gameplay/PlayerSprite.hpp"
@@ -27,6 +28,8 @@ const char* stateName(PlayerState state) {
     case PlayerState::Jumping: return "Jumping";
     case PlayerState::Falling: return "Falling";
     case PlayerState::Climbing: return "Climbing";
+    case PlayerState::Dying: return "Dying";
+    case PlayerState::Dead: return "Dead";
     }
     return "";
 }
@@ -50,6 +53,49 @@ const char* eventName(GameplayEventType event) {
     case GameplayEventType::PlayerJumpedOverBarrel: return "Clear";
     case GameplayEventType::PlayerReset: return "Reset";
     case GameplayEventType::BlueBarrelReachedOil: return "Blue reached oil";
+    case GameplayEventType::OilDrumIgnited: return "Oil ignited";
+    case GameplayEventType::FireballSpawned: return "Fireball spawned";
+    case GameplayEventType::HammerCollected: return "Hammer collected";
+    case GameplayEventType::HammerExpired: return "Hammer expired";
+    case GameplayEventType::HazardDestroyedByHammer: return "Hammer strike";
+    case GameplayEventType::PlayerJumpedOverFireball: return "Fireball cleared";
+    case GameplayEventType::PlayerDeathStarted: return "Death started";
+    case GameplayEventType::PlayerDeathAnimationCompleted: return "Death complete";
+    }
+    return "";
+}
+
+const char* deathName(DeathCause cause) {
+    switch (cause) {
+    case DeathCause::None: return "-";
+    case DeathCause::Barrel: return "barrel";
+    case DeathCause::Fireball: return "fireball";
+    case DeathCause::Fall: return "fall";
+    case DeathCause::OutOfBounds: return "out of bounds";
+    case DeathCause::Other: return "other";
+    }
+    return "";
+}
+
+const char* fireballStateName(FireballState state) {
+    switch (state) {
+    case FireballState::Emerging: return "emerging";
+    case FireballState::Walking: return "walking";
+    case FireballState::Turning: return "turning";
+    case FireballState::ClimbingUp: return "climbing up";
+    case FireballState::ClimbingDown: return "climbing down";
+    }
+    return "";
+}
+
+const char* fireballDecisionName(FireballDecision decision) {
+    switch (decision) {
+    case FireballDecision::Spawned: return "spawn";
+    case FireballDecision::EdgeTurn: return "edge";
+    case FireballDecision::PursuitTurn: return "pursuit";
+    case FireballDecision::KeptCourse: return "continued";
+    case FireballDecision::LadderTaken: return "ladder taken";
+    case FireballDecision::LadderPassed: return "ladder passed";
     }
     return "";
 }
@@ -123,7 +169,7 @@ void Application::run() {
     al_register_event_source(queue.get(), al_get_keyboard_event_source());
     al_register_event_source(queue.get(), al_get_timer_event_source(timer.get()));
 
-    player_.reset(movementLab());
+    resetLab();
     render(display.get(), canvas.get());
     al_start_timer(timer.get());
 
@@ -165,6 +211,7 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
         keys_.fill(false);
         jumpPending_ = false;
         manualRelease_.reset();
+        fireballPending_ = false;
         break;
     case ALLEGRO_EVENT_KEY_DOWN: {
         const int key = event.keyboard.keycode;
@@ -180,15 +227,20 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
             jumpPending_ = false;
         } else if (key == ALLEGRO_KEY_B) {
             hazards_.setEnabled(!hazards_.enabled());
-            hazardInput_.oilLit = false;
+            combat_.reset(movementLabCombatCourse(), movementLabBarrelCourse());
             manualRelease_.reset();
+            fireballPending_ = false;
             lastEvent_.reset();
         } else if (key >= ALLEGRO_KEY_1 && key <= ALLEGRO_KEY_5) {
             hazardInput_.difficulty = key - ALLEGRO_KEY_1 + 1;
         } else if (key == ALLEGRO_KEY_T) {
             hazardInput_.automaticSpawn = !hazardInput_.automaticSpawn;
         } else if (key == ALLEGRO_KEY_O) {
-            hazardInput_.oilLit = !hazardInput_.oilLit;
+            if (!combat_.oilDrums().empty()) {
+                combat_.setOilLit(!combat_.oilDrums().front().lit());
+            }
+        } else if (key == ALLEGRO_KEY_F) {
+            fireballPending_ = true;
         } else if (key == ALLEGRO_KEY_Z) {
             manualRelease_ = BarrelRelease{};
         } else if (key == ALLEGRO_KEY_X) {
@@ -218,6 +270,13 @@ void Application::update(double seconds) {
         resetLab();
         return;
     }
+    if (labRespawnDelay_ > 0.0) {
+        labRespawnDelay_ -= seconds;
+        if (labRespawnDelay_ <= 0.0) {
+            resetLab();
+        }
+        return;
+    }
     const bool left = keys_[ALLEGRO_KEY_LEFT] || keys_[ALLEGRO_KEY_A];
     const bool right = keys_[ALLEGRO_KEY_RIGHT] || keys_[ALLEGRO_KEY_D];
     const bool up = keys_[ALLEGRO_KEY_UP] || keys_[ALLEGRO_KEY_W];
@@ -225,42 +284,41 @@ void Application::update(double seconds) {
     const PlayerInput input{right - left, down - up, std::exchange(jumpPending_, false)};
     hazardInput_.horizontal = input.horizontal;
     const auto& level = movementLab();
-    const Player previous = player_;
-    player_.update(input, level, seconds);
-    if (player_.hitbox().y >= level.playfield.y + level.playfield.height) {
+    const auto& course = movementLabBarrelCourse();
+    combat_.update(player_, hazards_, level, course, input, hazardInput_, seconds, events_, hazards_.enabled());
+    if (!hazards_.enabled() && player_.hitbox().y >= level.playfield.y + level.playfield.height) {
         resetLab();
         return;
     }
-    const auto& course = movementLabBarrelCourse();
-    hazards_.update(level, course, previous, player_, seconds, events_, hazardInput_);
-    if (const auto release = std::exchange(manualRelease_, std::nullopt)) {
-        hazards_.spawn(level, course, *release, events_);
+    const auto release = std::exchange(manualRelease_, std::nullopt);
+    const bool spawnFireball = std::exchange(fireballPending_, false);
+    if (hazards_.enabled() && player_.deathCause() == DeathCause::None) {
+        if (release) {
+            hazards_.spawn(level, course, *release, events_);
+        }
+        if (spawnFireball) {
+            combat_.spawnFireball(level, events_);
+        }
     }
-    std::size_t hitId = 0;
     for (const auto& event : events_) {
-        // Keep a hit or clearance visible across subsequent routine releases.
         if (event.type != GameplayEventType::BarrelSpawned ||
             !lastEvent_ || lastEvent_->type == GameplayEventType::PlayerReset ||
             lastEvent_->type == GameplayEventType::BarrelSpawned) {
             lastEvent_ = event;
         }
-        if (event.type == GameplayEventType::PlayerHitByBarrel) {
-            hitId = event.barrelId;
-        } else if (event.type == GameplayEventType::BlueBarrelReachedOil) {
-            hazardInput_.oilLit = true;
+        if (event.type == GameplayEventType::PlayerDeathAnimationCompleted) {
+            labRespawnDelay_ = 0.20;
         }
-    }
-    if (hitId != 0) {
-        resetLab();
-        lastEvent_ = GameplayEvent{GameplayEventType::PlayerHitByBarrel, hitId};
     }
 }
 
 void Application::resetLab() {
     player_.reset(movementLab());
-    hazards_.reset();
-    hazardInput_.oilLit = false;
+    hazards_.reset(movementLabBarrelCourse());
+    combat_.reset(movementLabCombatCourse(), movementLabBarrelCourse());
+    labRespawnDelay_ = 0.0;
     manualRelease_.reset();
+    fireballPending_ = false;
     jumpPending_ = false;
     lastEvent_ = GameplayEvent{GameplayEventType::PlayerReset};
     events_.push_back(*lastEvent_);
@@ -277,7 +335,8 @@ void Application::refreshDebugTitle(ALLEGRO_DISPLAY* display) {
     char eventLabel[48] = "No event";
     if (lastEvent_) {
         std::snprintf(eventLabel, sizeof(eventLabel), "%s %zu",
-                      eventName(lastEvent_->type), lastEvent_->barrelId);
+                      eventName(lastEvent_->type),
+                      lastEvent_->barrelId ? lastEvent_->barrelId : lastEvent_->entityId);
     }
     char decisionLabel[124] = "No ladder decision";
     if (const auto& trace = hazards_.lastDecision()) {
@@ -296,17 +355,32 @@ void Application::refreshDebugTitle(ALLEGRO_DISPLAY* display) {
                       barrel.trajectory() == BarrelTrajectory::Downward ? "drop" : "regular",
                       barrelStateName(barrel.state()));
     }
-    char title[400];
+    char fireballLabel[72] = "-";
+    if (!combat_.fireballs().empty()) {
+        const auto& f = combat_.fireballs().front();
+        std::snprintf(fireballLabel, sizeof(fireballLabel), "#%zu %s %c %s", f.id(),
+                      fireballStateName(f.state()), f.direction() < 0 ? 'L' : 'R',
+                      fireballDecisionName(f.lastDecision()));
+    }
+    const auto oil = combat_.oilDrums().empty() ? OilState::Unlit : combat_.oilDrums().front().state();
+    const auto& emitters = hazards_.emitters();
+    const char* oilLabel = oil == OilState::Burning ? "on" : oil == OilState::Igniting ? "igniting" : "off";
+    const auto& hammer = combat_.hammer();
+    char title[620];
     std::snprintf(title, sizeof(title),
-                  "D%d oil %s auto %s seed %lu | %s | %s | %s"
+                  "D%d oil %s | Fireballs %zu +%zu %s | Hammer %s %.1fs | %s | Fall %.1f death %s"
+                  " | auto %s seed %lu | %s | %s"
                   " | %s Grounded %s Feet %.1f, %.1f Velocity %.1f, %.1f | %s %.1fs | Barrels %zu",
-                  hazardInput_.difficulty, hazardInput_.oilLit ? "on" : "off",
+                  hazardInput_.difficulty, oilLabel, combat_.fireballs().size(), combat_.pendingFireballs(),
+                  fireballLabel, !hammer.active() ? "off" :
+                      hammer.pose() == HammerPose::Raised ? "raised" : "forward", hammer.remaining(),
+                  eventLabel, player_.fallDistance(), deathName(player_.deathCause()),
                   hazardInput_.automaticSpawn ? "on" : "off", static_cast<unsigned long>(hazards_.seed()),
-                  decisionLabel, barrelLabel, eventLabel,
+                  decisionLabel, barrelLabel,
                   stateName(player_.state()), player_.grounded() ? "yes" : "no",
                   feet.x, feet.y, velocity.x, velocity.y,
-                  hazards_.enabled() ? poseName(hazards_.thrower().pose()) : "Hazards off",
-                  hazards_.enabled() ? hazards_.thrower().timeRemaining() : 0.0,
+                  hazards_.enabled() && !emitters.empty() ? poseName(emitters.front().thrower.pose()) : "No active thrower",
+                  hazards_.enabled() && !emitters.empty() ? emitters.front().thrower.timeRemaining() : 0.0,
                   hazards_.barrels().size());
     al_set_window_title(display, title);
 }
@@ -317,11 +391,13 @@ void Application::render(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* canvas) const
 
     drawMovementLab(movementLab());
     const auto& course = movementLabBarrelCourse();
-    if (course.oilDrum) {
-        drawOilDrum(*course.oilDrum, hazardInput_.oilLit);
+    for (std::size_t i = 0; i < course.oilDrums.size(); ++i) {
+        drawOilDrum(course.oilDrums[i], combat_.oilDrums()[i]);
     }
-    drawThrower(course.thrower, hazards_.thrower().pose(),
-                hazards_.nextRelease(course, hazardInput_.difficulty).color);
+    for (std::size_t i = 0; i < course.throwers.size(); ++i) {
+        drawThrower(course.throwers[i], hazards_.emitters()[i].thrower.pose(),
+                    hazards_.nextRelease(course, hazardInput_.difficulty, combat_.allowsBlueRelease(), i).color);
+    }
     for (const auto& barrel : hazards_.barrels()) {
         drawBarrel(barrel);
         if (showCollision_) {
@@ -329,6 +405,9 @@ void Application::render(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* canvas) const
         }
     }
     drawPlayer(player_);
+    if (hazards_.enabled()) {
+        drawStageCombat(combat_, player_, showCollision_);
+    }
     if (showCollision_) {
         drawCollisionDebug(movementLab(), player_);
     }

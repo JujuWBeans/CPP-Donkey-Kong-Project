@@ -1,0 +1,83 @@
+#pragma once
+
+#include "gameplay/BarrelHazards.hpp"
+#include "gameplay/Fireball.hpp"
+#include "gameplay/Hammer.hpp"
+#include "gameplay/OilDrum.hpp"
+
+#include <cstdint>
+#include <optional>
+#include <random>
+#include <vector>
+
+struct FireballSpawn {
+    Point feet;
+    int direction = 1;
+};
+
+struct CombatCourse {
+    std::vector<FireballSpawn> fireballSpawns;
+    std::vector<std::size_t> fireballLadders;
+    std::vector<Point> hammerCenters;
+    std::vector<std::optional<std::size_t>> oilFireballSpawns; // Drum index -> spawn index.
+    bool steerUsingOilState = true;
+};
+
+struct CombatConfig {
+    OilConfig oil;
+    FireballConfig fireball;
+    HammerConfig hammer;
+    std::size_t maxFireballs = 5;
+    double safeFallDistance = 20.0;
+    double maxFireballClearance = 10.0;
+    double flashDuration = 0.26;
+    std::uint32_t seed = 3153;
+};
+
+struct DestructionFlash {
+    Point contact;
+    double remaining;
+};
+
+class StageCombat {
+public:
+    explicit StageCombat(CombatConfig config = {});
+    void reset(const CombatCourse& course, const BarrelCourse& barrels);
+    void update(Player& player, BarrelHazards& barrels, const LevelGeometry& level,
+                const BarrelCourse& barrelCourse, const PlayerInput& playerInput,
+                HazardInput hazards, double seconds, std::vector<GameplayEvent>& events,
+                bool combatEnabled = true);
+    bool spawnFireball(const LevelGeometry& level, std::vector<GameplayEvent>& events,
+                       std::size_t spawnIndex = 0);
+    bool kill(Player& player, DeathCause cause, std::vector<GameplayEvent>& events,
+              std::size_t sourceId = 0);
+    void setOilLit(bool lit, std::size_t drumIndex = 0);
+
+    const std::vector<OilDrum>& oilDrums() const { return oilDrums_; }
+    const Hammer& hammer() const { return hammer_; }
+    const std::vector<Fireball>& fireballs() const { return fireballs_; }
+    const std::vector<DestructionFlash>& flashes() const { return flashes_; }
+    bool hasFireballCapacity() const;
+    bool allowsBlueRelease() const;
+    std::size_t pendingFireballs() const;
+
+private:
+    std::size_t updateFireballs(const LevelGeometry& level, const Player& before, const Player& after,
+                               const HazardInput& hazards, double seconds, std::vector<GameplayEvent>& events);
+    void finishJump(const LevelGeometry& level, const Player& player, std::vector<GameplayEvent>& events);
+    bool spawnReadyFireball(const LevelGeometry& level, std::vector<GameplayEvent>& events,
+                            std::size_t spawnIndex);
+    std::optional<std::size_t> linkedSpawn(std::size_t drumIndex) const;
+
+    CombatConfig config_;
+    CombatCourse course_;
+    std::vector<OilDrum> oilDrums_;
+    Hammer hammer_;
+    std::mt19937 random_;
+    std::vector<Fireball> fireballs_;
+    std::vector<DestructionFlash> flashes_;
+    std::optional<Point> jumpStart_;
+    std::vector<std::size_t> clearedFireballs_;
+    std::size_t nextFireballId_ = 1;
+    std::size_t deathSource_ = 0;
+};
