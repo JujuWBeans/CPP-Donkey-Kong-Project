@@ -175,6 +175,20 @@ The lab uses original artwork and independently written C++. The roughly 11-seco
 
 For the course demo, trace the slot reservation in `OilDrum::acceptBlue`, the two fireball decision locations in `Fireball::update`, and the swing-before-body tests in `CombatTests.cpp`.
 
+## Stage goals and presentation
+
+`StageGameplay` owns the player, barrel, combat, and objective state for a single attempt. The caller owns the level and the tick mode. Active ticks resolve movement and combat, then report pickups, then a goal. A lethal hit takes priority over both a pickup and a goal on that tick. A goal can require grounded feet in an authored rectangle, support from a particular platform, and an upward dismount from a specific ladder. Multiple regions are allowed, and the first valid goal latches for the attempt.
+
+`StageObjectives` owns rescue actors and collectible instances. Rescue actors alternate idle and help poses on fixed-step time. Their art and anchors have no goal collision. A purse, parasol, or hat has a typed placement, a default 8 × 8 pickup region or an authored override, a one-shot pickup event, and a short pixel flash. The event carries the item kind and placement index for scoring.
+
+`CharacterSequence` is a presentation timer started by the coordinator. The departure cue holds a reaction, interpolates the thrower to the selected rescue actor, then carries the actor toward the authored destination. The final-rescue cue shows the player's and rescue actor's reactions and can optionally move the thrower along a supplied path. Neither cue evaluates a stage objective or requests stage advancement by itself. While a cue is active, gameplay is held and the presentation advances. The final pose is held after the one completion event until reset or transition. Pausing also freezes the sequence, the death animation, and the hammer timer.
+
+### Arcade fidelity and attempt reset
+
+The arcade references distinguish the climb to a rescue row on non-rivet boards from the last-rivet condition and final reunion. They also describe belongings on boards other than the Ramp Stage. The lab's collectibles are optional fixtures, and the simplified character paths, reaction poses, help timing, and pause control are project choices. Existing movement and hazards retain their previous approximations, including the 60 Hz update, 56 px/s walking, roughly 13 px jump, and 11-second hammer. A production geometry pass is needed to judge these against the authored stage. [Annotated arcade board completion](https://computerarcheology.com/Arcade/DonkeyKong/Code.html#enterBoardAdvanceAndUnwind) · [Arcade gameplay guide](https://strategywiki.org/wiki/Donkey_Kong/Gameplay) · [Arcade ramp and rivet walkthrough](https://strategywiki.org/wiki/Donkey_Kong/Walkthrough)
+
+The arcade restart path rebuilds the board and may skip the opening intro on a retry. The lab reloads all attempt-local state, including player motion and ladder attachment, actors, pickups, goals, oil, enemies, emitters, effects, and seeded timers. Reviewed evidence supports separating the board retry from the run-level score and life state; exact item and RNG persistence across arcade revisions was not established. The coordinator retains production score, lives, and stage selection and owns any variation in retry policy. [Annotated arcade restart path](https://computerarcheology.com/Arcade/DonkeyKong/Code.html#clearScreenAndSelectIntro)
+
 ## Gameplay events and coordination
 
 `GameplayEvent` carries its type and optional source data. `barrelId` identifies a barrel, `entityId` identifies a fireball or hammer pickup, and `hazard` and `deathCause` disambiguate combat events. Some events also supply a logical location. IDs for barrels and fireballs stay unique within the corresponding system instance, and pickup IDs are assigned from the stage's placement order. Clear the event vector before each tick. The lab emits a reset fact after it resets the stage.
@@ -191,11 +205,13 @@ For the course demo, trace the slot reservation in `OilDrum::acceptBlue`, the tw
 | `HazardDestroyedByHammer` | A barrel or fireball was removed once. Read its hazard kind and source ID together. |
 | `PlayerJumpedOverFireball` | A valid fireball clearance was confirmed on landing. |
 | `PlayerDeathStarted` / `PlayerDeathAnimationCompleted` | One of each per death, with cause and source ID. The coordinator owns progress after completion. |
+| `ItemCollected` | One event per collected placement. Carries `collectibleKind` and `placementIndex`. |
+| `StageGoalReached` | A valid authored region was reached. Carries its placement index. The coordinator selects any presentation and progression policy. |
+| `CharacterSequenceCompleted` | A departure or final rescue finished. Carries `sequenceKind`. |
 
 | Future event | Reporting and consumption |
 | --- | --- |
-| `PlayerDefeatedEnemy` / `PlayerCollectedItem` | Gameplay reports what was defeated or collected. The score system determines the points. |
-| `PlayerReachedGoal` | The level reports that the player entered the goal area. The level evaluates any additional objective prerequisites. |
+| `PlayerDefeatedEnemy` | A future non-hammer defeat can carry the enemy ID for the scoring system. |
 | `PlayerRemovedRivet` | The level updates its rivet objective after the qualifying interaction. The coordinator can pass the event to scoring. |
 | `LevelCompleted` | The level emits once when conditions are satisfied. The coordinator advances the stage and tells scoring to settle any bonus. |
 

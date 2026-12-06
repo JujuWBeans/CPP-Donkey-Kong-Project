@@ -50,7 +50,7 @@ bool Player::grounded() const {
 }
 
 bool Player::beginDeath(DeathCause cause) {
-    if (state_ == PlayerState::Dying || state_ == PlayerState::Dead) {
+    if (cause == DeathCause::None || state_ == PlayerState::Dying || state_ == PlayerState::Dead) {
         return false;
     }
     deathCause_ = cause;

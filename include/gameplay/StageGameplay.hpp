@@ -1,0 +1,31 @@
+#pragma once
+
+#include "gameplay/StageCombat.hpp"
+#include "gameplay/StageObjectives.hpp"
+
+enum class StageTickMode { Active, Paused, Presentation };
+
+class StageGameplay {
+public:
+    StageGameplay(PlayerConfig player = {}, HazardConfig barrels = {}, CombatConfig combat = {});
+    void reset(const LevelGeometry& level, const BarrelCourse& barrels, const CombatCourse& combat,
+               const StageMarkers& markers, std::vector<GameplayEvent>& events);
+    void update(const LevelGeometry& level, const BarrelCourse& course, const PlayerInput& input,
+                HazardInput hazards, double seconds, std::vector<GameplayEvent>& events,
+                StageTickMode mode = StageTickMode::Active, bool combatEnabled = true);
+    bool startSequence(CharacterCue cue, const BarrelCourse& course);
+    bool killPlayer(DeathCause cause, std::vector<GameplayEvent>& events, std::size_t sourceId = 0);
+
+    const Player& player() const { return player_; }
+    const BarrelHazards& barrels() const { return barrels_; }
+    BarrelHazards& barrels() { return barrels_; }
+    const StageCombat& combat() const { return combat_; }
+    StageCombat& combat() { return combat_; }
+    const StageObjectives& objectives() const { return objectives_; }
+
+private:
+    Player player_;
+    BarrelHazards barrels_;
+    StageCombat combat_;
+    StageObjectives objectives_;
+};

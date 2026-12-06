@@ -1,6 +1,6 @@
 #pragma once
 
-#include "levels/LevelGeometry.hpp"
+#include "levels/StageMarkers.hpp"
 
 #include <cstddef>
 #include <optional>
@@ -8,11 +8,13 @@
 enum class GameplayEventType {
     BarrelSpawned, PlayerHitByBarrel, PlayerJumpedOverBarrel, PlayerReset, BlueBarrelReachedOil,
     OilDrumIgnited, FireballSpawned, HammerCollected, HammerExpired, HazardDestroyedByHammer,
-    PlayerJumpedOverFireball, PlayerDeathStarted, PlayerDeathAnimationCompleted
+    PlayerJumpedOverFireball, PlayerDeathStarted, PlayerDeathAnimationCompleted,
+    ItemCollected, StageGoalReached, CharacterSequenceCompleted
 };
 
 enum class HazardKind { None, Barrel, Fireball };
 enum class DeathCause { None, Barrel, Fireball, Fall, OutOfBounds, Other };
+enum class CharacterSequenceKind { KongDeparture, FinalRescue };
 
 struct GameplayEvent {
     GameplayEventType type;
@@ -22,4 +24,6 @@ struct GameplayEvent {
     DeathCause deathCause = DeathCause::None;
     Point location{};
     std::optional<std::size_t> placementIndex = std::nullopt;
+    std::optional<CollectibleKind> collectibleKind = std::nullopt;
+    std::optional<CharacterSequenceKind> sequenceKind = std::nullopt;
 };

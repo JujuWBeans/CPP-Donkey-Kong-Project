@@ -4,6 +4,7 @@
 #include "gameplay/GameplayEvent.hpp"
 
 #include <cstddef>
+#include <optional>
 
 struct PlayerInput {
     int horizontal = 0;  // -1 left, 0 neutral, +1 right
@@ -43,6 +44,9 @@ public:
     bool grounded() const;
     double animationTime() const { return animationTime_; }
     double fallDistance() const { return fallDistance_; }
+    std::optional<std::size_t> activeLadder() const {
+        return state_ == PlayerState::Climbing ? std::optional<std::size_t>(ladderIndex_) : std::nullopt;
+    }
     DeathCause deathCause() const { return deathCause_; }
     double deathProgress() const;
 

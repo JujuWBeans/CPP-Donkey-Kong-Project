@@ -21,6 +21,8 @@
 
 Developer 2 supplies production object placement, counts, and stage presets through `LevelGeometry`, `StageMarkers`, `BarrelCourse`, and `CombatCourse`. Developer 1 owns object functionality, physics, interactions, graphics, and animation. Keep production object definitions in the level module and lab placements in `MovementLabLayout.cpp`. Review changes to placement indices and event payloads jointly. [Level integration guide](LEVEL_INTEGRATION.md)
 
+For Phase 4 integration, Developer 2 supplies the production provider and renderer, the 25m completion region and traversal constraints, and the scoring, lives, and progression consumers. Both developers review the `StageGameplay` calls in the application coordinator and test the first production route on Windows and macOS. The lab route stays available for isolating gameplay defects.
+
 Keep level geometry in the level module and consume it through the agreed read-only interface. Avoid parallel edits to `Application`, shared headers, and CMake source lists by coordinating those changes before starting. Agree on the affected API, its owner, and who will migrate callers. Update the contract and its callers in the same PR, or agree on the order of two small PRs when both owners are involved.
 
 Keep generated builds, local editor config, libraries, and executables out of commits. For build changes and shared-interface changes, both developers should configure and build with Ninja on their respective platforms and exercise affected behavior. On a fresh checkout, check launch, render, resize, keyboard input, and both clean exits using the README checklist.

@@ -61,6 +61,12 @@ constexpr auto stridePose = sidePose(stride);
 constexpr auto stepPose = sidePose(step);
 constexpr auto jumpPose = sidePose(jump);
 constexpr auto fallPose = sidePose(fall);
+constexpr Frame victoryPose{
+    "ss..rrrr...ss.", "ss.rrRRrr..ss.", "jj.rrrRarrrjj.", "jj..kkkkkkkkj.",
+    "jj..kssees.jj.", "jj..ksseessjj.", ".jj..sskkkkj..", "..jj.ssssjj...",
+    "...jjbbjj.....", "....jbgbj.....", "....jbbbj.....", "....bbbbbb....",
+    "....bbb.bb....", "....bb..bb....", "...kkk..kkk...", "...kkkk.kkkk.."
+};
 
 constexpr bool hasCorrectWidth(const Frame& frame) {
     for (const auto row : frame) {
@@ -72,7 +78,7 @@ constexpr bool hasCorrectWidth(const Frame& frame) {
 }
 static_assert(hasCorrectWidth(standingPose) && hasCorrectWidth(stridePose) &&
               hasCorrectWidth(stepPose) && hasCorrectWidth(jumpPose) &&
-              hasCorrectWidth(fallPose) && hasCorrectWidth(climbReach));
+              hasCorrectWidth(fallPose) && hasCorrectWidth(climbReach) && hasCorrectWidth(victoryPose));
 
 ALLEGRO_COLOR pixelColor(char symbol) {
     switch (symbol) {
@@ -89,7 +95,7 @@ ALLEGRO_COLOR pixelColor(char symbol) {
 }
 }  // namespace
 
-void drawPlayer(const Player& player) {
+void drawPlayer(const Player& player, bool celebrating) {
     const Frame* frame = &standingPose;
     bool flip = player.facing() == Facing::Left;
     int quarterTurns = 0;
@@ -119,6 +125,10 @@ void drawPlayer(const Player& player) {
         break;
     }
 
+    if (celebrating) {
+        frame = &victoryPose;
+        quarterTurns = 0;
+    }
     const bool sideways = quarterTurns % 2 != 0;
     const float left = std::round(player.feet().x) - (sideways ? height : width) / 2.0f;
     const float top = std::round(player.feet().y) - (sideways ? width : height);

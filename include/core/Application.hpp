@@ -1,8 +1,6 @@
 #pragma once
 
-#include "gameplay/BarrelHazards.hpp"
-#include "gameplay/Player.hpp"
-#include "gameplay/StageCombat.hpp"
+#include "gameplay/StageGameplay.hpp"
 
 #include <allegro5/allegro.h>
 
@@ -25,15 +23,15 @@ private:
 
     State state_ = State::MovementLab;
     std::array<bool, ALLEGRO_KEY_MAX> keys_{};
-    Player player_;
-    BarrelHazards hazards_;
-    StageCombat combat_;
+    StageGameplay gameplay_;
     std::vector<GameplayEvent> events_;
     std::optional<GameplayEvent> lastEvent_;
     std::optional<BarrelRelease> manualRelease_;
     HazardInput hazardInput_;
     bool fireballPending_ = false;
     bool resetPending_ = false;
+    bool labPaused_ = false;
+    bool rescuePreviewPending_ = false;
     bool jumpPending_ = false;
     bool showCollision_ = false;
     double nextDebugTitleUpdate_ = 0.0;

@@ -3,6 +3,7 @@
 #include "gameplay/CombatSprites.hpp"
 #include "gameplay/HazardSprites.hpp"
 #include "gameplay/MovementLab.hpp"
+#include "gameplay/ObjectiveSprites.hpp"
 #include "gameplay/PlayerSprite.hpp"
 
 #include <allegro5/allegro_primitives.h>
@@ -19,7 +20,7 @@ constexpr int logicalWidth = 224;
 constexpr int logicalHeight = 256;
 constexpr int windowScale = 3;
 constexpr double secondsPerTick = 1.0 / 60.0;
-constexpr char windowTitle[] = "Hazard Lab | Arrows/WASD | Space Jump | B Hazards | R Reset | F3 Diagnostics";
+constexpr char windowTitle[] = "Gameplay Lab | Arrows/WASD | Space Jump | P Pause | R Reset | F3 Diagnostics";
 
 const char* stateName(PlayerState state) {
     switch (state) {
@@ -61,6 +62,9 @@ const char* eventName(GameplayEventType event) {
     case GameplayEventType::PlayerJumpedOverFireball: return "Fireball cleared";
     case GameplayEventType::PlayerDeathStarted: return "Death started";
     case GameplayEventType::PlayerDeathAnimationCompleted: return "Death complete";
+    case GameplayEventType::ItemCollected: return "Item collected";
+    case GameplayEventType::StageGoalReached: return "Goal reached";
+    case GameplayEventType::CharacterSequenceCompleted: return "Sequence complete";
     }
     return "";
 }
@@ -212,10 +216,16 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
         jumpPending_ = false;
         manualRelease_.reset();
         fireballPending_ = false;
+        rescuePreviewPending_ = false;
         break;
     case ALLEGRO_EVENT_KEY_DOWN: {
         const int key = event.keyboard.keycode;
         if (std::exchange(keys_[key], true)) {
+            break;
+        }
+        if ((labPaused_ || gameplay_.objectives().sequence().started()) &&
+            key != ALLEGRO_KEY_ESCAPE && key != ALLEGRO_KEY_P &&
+            key != ALLEGRO_KEY_R && key != ALLEGRO_KEY_F3) {
             break;
         }
         if (key == ALLEGRO_KEY_ESCAPE) {
@@ -225,9 +235,17 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
         } else if (key == ALLEGRO_KEY_R) {
             resetPending_ = true;
             jumpPending_ = false;
+        } else if (key == ALLEGRO_KEY_P) {
+            labPaused_ = !labPaused_;
+            jumpPending_ = false;
+            manualRelease_.reset();
+            fireballPending_ = false;
+            rescuePreviewPending_ = false;
+        } else if (key == ALLEGRO_KEY_V) {
+            rescuePreviewPending_ = true;
         } else if (key == ALLEGRO_KEY_B) {
-            hazards_.setEnabled(!hazards_.enabled());
-            combat_.reset(movementLabCombatCourse(), movementLabBarrelCourse());
+            gameplay_.barrels().setEnabled(!gameplay_.barrels().enabled());
+            gameplay_.combat().reset(movementLabCombatCourse(), movementLabBarrelCourse());
             manualRelease_.reset();
             fireballPending_ = false;
             lastEvent_.reset();
@@ -236,8 +254,8 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
         } else if (key == ALLEGRO_KEY_T) {
             hazardInput_.automaticSpawn = !hazardInput_.automaticSpawn;
         } else if (key == ALLEGRO_KEY_O) {
-            if (!combat_.oilDrums().empty()) {
-                combat_.setOilLit(!combat_.oilDrums().front().lit());
+            if (!gameplay_.combat().oilDrums().empty()) {
+                gameplay_.combat().setOilLit(!gameplay_.combat().oilDrums().front().lit());
             }
         } else if (key == ALLEGRO_KEY_F) {
             fireballPending_ = true;
@@ -270,6 +288,9 @@ void Application::update(double seconds) {
         resetLab();
         return;
     }
+    if (labPaused_) {
+        return;
+    }
     if (labRespawnDelay_ > 0.0) {
         labRespawnDelay_ -= seconds;
         if (labRespawnDelay_ <= 0.0) {
@@ -282,24 +303,19 @@ void Application::update(double seconds) {
     const bool up = keys_[ALLEGRO_KEY_UP] || keys_[ALLEGRO_KEY_W];
     const bool down = keys_[ALLEGRO_KEY_DOWN] || keys_[ALLEGRO_KEY_S];
     const PlayerInput input{right - left, down - up, std::exchange(jumpPending_, false)};
-    hazardInput_.horizontal = input.horizontal;
     const auto& level = movementLab();
     const auto& course = movementLabBarrelCourse();
-    combat_.update(player_, hazards_, level, course, input, hazardInput_, seconds, events_, hazards_.enabled());
-    if (!hazards_.enabled() && player_.hitbox().y >= level.playfield.y + level.playfield.height) {
+    if (std::exchange(rescuePreviewPending_, false)) {
+        gameplay_.startSequence({CharacterSequenceKind::FinalRescue, 1.1, 0, std::nullopt}, course);
+    }
+    gameplay_.update(level, course, input, hazardInput_, seconds, events_,
+                     StageTickMode::Active, gameplay_.barrels().enabled());
+    if (!gameplay_.barrels().enabled() && gameplay_.player().hitbox().y >= level.playfield.y + level.playfield.height) {
         resetLab();
         return;
     }
     const auto release = std::exchange(manualRelease_, std::nullopt);
     const bool spawnFireball = std::exchange(fireballPending_, false);
-    if (hazards_.enabled() && player_.deathCause() == DeathCause::None) {
-        if (release) {
-            hazards_.spawn(level, course, *release, events_);
-        }
-        if (spawnFireball) {
-            combat_.spawnFireball(level, events_);
-        }
-    }
     for (const auto& event : events_) {
         if (event.type != GameplayEventType::BarrelSpawned ||
             !lastEvent_ || lastEvent_->type == GameplayEventType::PlayerReset ||
@@ -308,20 +324,32 @@ void Application::update(double seconds) {
         }
         if (event.type == GameplayEventType::PlayerDeathAnimationCompleted) {
             labRespawnDelay_ = 0.20;
+        } else if (event.type == GameplayEventType::StageGoalReached) {
+            gameplay_.startSequence(movementLabDeparture(), course);
+        }
+    }
+    if (gameplay_.barrels().enabled() && gameplay_.player().deathCause() == DeathCause::None &&
+        !gameplay_.objectives().sequence().started()) {
+        if (release && gameplay_.barrels().spawn(level, course, *release, events_) &&
+            (!lastEvent_ || lastEvent_->type == GameplayEventType::PlayerReset)) {
+            lastEvent_ = events_.back();
+        }
+        if (spawnFireball && gameplay_.combat().spawnFireball(level, events_)) {
+            lastEvent_ = events_.back();
         }
     }
 }
 
 void Application::resetLab() {
-    player_.reset(movementLab());
-    hazards_.reset(movementLabBarrelCourse());
-    combat_.reset(movementLabCombatCourse(), movementLabBarrelCourse());
+    gameplay_.reset(movementLab(), movementLabBarrelCourse(), movementLabCombatCourse(),
+                    movementLabMarkers(), events_);
     labRespawnDelay_ = 0.0;
+    labPaused_ = false;
+    rescuePreviewPending_ = false;
     manualRelease_.reset();
     fireballPending_ = false;
     jumpPending_ = false;
-    lastEvent_ = GameplayEvent{GameplayEventType::PlayerReset};
-    events_.push_back(*lastEvent_);
+    lastEvent_ = events_.back();
 }
 
 void Application::refreshDebugTitle(ALLEGRO_DISPLAY* display) {
@@ -330,16 +358,17 @@ void Application::refreshDebugTitle(ALLEGRO_DISPLAY* display) {
         return;
     }
     nextDebugTitleUpdate_ = now + 0.1;
-    const auto feet = player_.feet();
-    const auto velocity = player_.velocity();
+    const auto feet = gameplay_.player().feet();
+    const auto velocity = gameplay_.player().velocity();
     char eventLabel[48] = "No event";
     if (lastEvent_) {
         std::snprintf(eventLabel, sizeof(eventLabel), "%s %zu",
                       eventName(lastEvent_->type),
-                      lastEvent_->barrelId ? lastEvent_->barrelId : lastEvent_->entityId);
+                      lastEvent_->barrelId ? lastEvent_->barrelId :
+                          lastEvent_->placementIndex.value_or(lastEvent_->entityId));
     }
     char decisionLabel[124] = "No ladder decision";
-    if (const auto& trace = hazards_.lastDecision()) {
+    if (const auto& trace = gameplay_.barrels().lastDecision()) {
         const auto& d = trace->decision;
         std::snprintf(decisionLabel, sizeof(decisionLabel),
                       "#%zu L%zu %s: %s dx%+.0f dy%+.0f in%+d d%d rng%d",
@@ -348,40 +377,43 @@ void Application::refreshDebugTitle(ALLEGRO_DISPLAY* display) {
                       d.horizontal, d.difficulty, d.randomByte);
     }
     char barrelLabel[48] = "No active barrel";
-    if (!hazards_.barrels().empty()) {
-        const auto& barrel = hazards_.barrels().front();
+    if (!gameplay_.barrels().barrels().empty()) {
+        const auto& barrel = gameplay_.barrels().barrels().front();
         std::snprintf(barrelLabel, sizeof(barrelLabel), "#%zu %s %s %s", barrel.id(),
                       barrel.color() == BarrelColor::Blue ? "blue" : "wood",
                       barrel.trajectory() == BarrelTrajectory::Downward ? "drop" : "regular",
                       barrelStateName(barrel.state()));
     }
     char fireballLabel[72] = "-";
-    if (!combat_.fireballs().empty()) {
-        const auto& f = combat_.fireballs().front();
+    if (!gameplay_.combat().fireballs().empty()) {
+        const auto& f = gameplay_.combat().fireballs().front();
         std::snprintf(fireballLabel, sizeof(fireballLabel), "#%zu %s %c %s", f.id(),
                       fireballStateName(f.state()), f.direction() < 0 ? 'L' : 'R',
                       fireballDecisionName(f.lastDecision()));
     }
-    const auto oil = combat_.oilDrums().empty() ? OilState::Unlit : combat_.oilDrums().front().state();
-    const auto& emitters = hazards_.emitters();
+    const auto oil = gameplay_.combat().oilDrums().empty() ? OilState::Unlit : gameplay_.combat().oilDrums().front().state();
+    const auto& emitters = gameplay_.barrels().emitters();
     const char* oilLabel = oil == OilState::Burning ? "on" : oil == OilState::Igniting ? "igniting" : "off";
-    const auto& hammer = combat_.hammer();
+    const auto& hammer = gameplay_.combat().hammer();
+    const auto& sequence = gameplay_.objectives().sequence();
+    const char* labMode = labPaused_ ? "PAUSED" : sequence.completed() ? "COMPLETE" :
+                          sequence.started() ? "SEQUENCE" : "PLAYING";
     char title[620];
     std::snprintf(title, sizeof(title),
-                  "D%d oil %s | Fireballs %zu +%zu %s | Hammer %s %.1fs | %s | Fall %.1f death %s"
+                  "%s | D%d oil %s | Fireballs %zu +%zu %s | Hammer %s %.1fs | %s | Fall %.1f death %s"
                   " | auto %s seed %lu | %s | %s"
                   " | %s Grounded %s Feet %.1f, %.1f Velocity %.1f, %.1f | %s %.1fs | Barrels %zu",
-                  hazardInput_.difficulty, oilLabel, combat_.fireballs().size(), combat_.pendingFireballs(),
+                  labMode, hazardInput_.difficulty, oilLabel, gameplay_.combat().fireballs().size(), gameplay_.combat().pendingFireballs(),
                   fireballLabel, !hammer.active() ? "off" :
                       hammer.pose() == HammerPose::Raised ? "raised" : "forward", hammer.remaining(),
-                  eventLabel, player_.fallDistance(), deathName(player_.deathCause()),
-                  hazardInput_.automaticSpawn ? "on" : "off", static_cast<unsigned long>(hazards_.seed()),
+                  eventLabel, gameplay_.player().fallDistance(), deathName(gameplay_.player().deathCause()),
+                  hazardInput_.automaticSpawn ? "on" : "off", static_cast<unsigned long>(gameplay_.barrels().seed()),
                   decisionLabel, barrelLabel,
-                  stateName(player_.state()), player_.grounded() ? "yes" : "no",
+                  stateName(gameplay_.player().state()), gameplay_.player().grounded() ? "yes" : "no",
                   feet.x, feet.y, velocity.x, velocity.y,
-                  hazards_.enabled() && !emitters.empty() ? poseName(emitters.front().thrower.pose()) : "No active thrower",
-                  hazards_.enabled() && !emitters.empty() ? emitters.front().thrower.timeRemaining() : 0.0,
-                  hazards_.barrels().size());
+                  gameplay_.barrels().enabled() && !emitters.empty() ? poseName(emitters.front().thrower.pose()) : "No active thrower",
+                  gameplay_.barrels().enabled() && !emitters.empty() ? emitters.front().thrower.timeRemaining() : 0.0,
+                  gameplay_.barrels().barrels().size());
     al_set_window_title(display, title);
 }
 
@@ -391,25 +423,32 @@ void Application::render(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* canvas) const
 
     drawMovementLab(movementLab());
     const auto& course = movementLabBarrelCourse();
+    const auto& sequence = gameplay_.objectives().sequence();
     for (std::size_t i = 0; i < course.oilDrums.size(); ++i) {
-        drawOilDrum(course.oilDrums[i], combat_.oilDrums()[i]);
+        drawOilDrum(course.oilDrums[i], gameplay_.combat().oilDrums()[i]);
     }
     for (std::size_t i = 0; i < course.throwers.size(); ++i) {
-        drawThrower(course.throwers[i], hazards_.emitters()[i].thrower.pose(),
-                    hazards_.nextRelease(course, hazardInput_.difficulty, combat_.allowsBlueRelease(), i).color);
+        auto placement = course.throwers[i];
+        if (const auto moved = sequence.throwerFeet(i)) {
+            placement.feet = *moved;
+        }
+        drawThrower(placement, sequence.started() ? ThrowerPose::IdleVariation :
+                    gameplay_.barrels().emitters()[i].thrower.pose(),
+                    gameplay_.barrels().nextRelease(course, hazardInput_.difficulty, gameplay_.combat().allowsBlueRelease(), i).color);
     }
-    for (const auto& barrel : hazards_.barrels()) {
+    for (const auto& barrel : gameplay_.barrels().barrels()) {
         drawBarrel(barrel);
         if (showCollision_) {
             drawBarrelDebug(barrel);
         }
     }
-    drawPlayer(player_);
-    if (hazards_.enabled()) {
-        drawStageCombat(combat_, player_, showCollision_);
+    drawStageObjectives(gameplay_.objectives(), showCollision_);
+    drawPlayer(gameplay_.player(), sequence.started());
+    if (gameplay_.barrels().enabled()) {
+        drawStageCombat(gameplay_.combat(), gameplay_.player(), showCollision_);
     }
     if (showCollision_) {
-        drawCollisionDebug(movementLab(), player_);
+        drawCollisionDebug(movementLab(), gameplay_.player());
     }
 
     al_set_target_backbuffer(display);
