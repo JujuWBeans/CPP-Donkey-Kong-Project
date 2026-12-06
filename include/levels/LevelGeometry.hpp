@@ -29,6 +29,9 @@ struct Ladder {
     double width;
     double topY;
     double bottomY;
+    bool playerClimbable = true;
+    bool complete = true;
+    bool barrelPathOnIncomplete = false;
 };
 
 struct LevelGeometry {

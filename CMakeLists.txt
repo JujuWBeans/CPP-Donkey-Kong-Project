@@ -8,12 +8,20 @@ set(CMAKE_CXX_EXTENSIONS NO)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(ALLEGRO REQUIRED IMPORTED_TARGET allegro-5>=5.2 allegro_primitives-5)
 
-add_library(player_controller STATIC src/gameplay/Player.cpp)
-target_include_directories(player_controller PUBLIC include)
+add_library(arcade_gameplay STATIC
+    src/gameplay/Barrel.cpp
+    src/gameplay/BarrelHazards.cpp
+    src/gameplay/BarrelSteering.cpp
+    src/gameplay/BarrelThrower.cpp
+    src/gameplay/Player.cpp
+    src/gameplay/SurfaceCollision.cpp
+)
+target_include_directories(arcade_gameplay PUBLIC include)
 
 add_executable(arcade_foundation
     src/main.cpp
     src/core/Application.cpp
+    src/gameplay/HazardSprites.cpp
     src/gameplay/MovementLab.cpp
     src/gameplay/PlayerSprite.cpp
 )
@@ -23,11 +31,14 @@ if(APPLE)
     pkg_check_modules(ALLEGRO_MAIN REQUIRED IMPORTED_TARGET allegro_main-5)
     target_link_libraries(arcade_foundation PRIVATE PkgConfig::ALLEGRO_MAIN)
 endif()
-target_link_libraries(arcade_foundation PRIVATE player_controller PkgConfig::ALLEGRO)
+target_link_libraries(arcade_foundation PRIVATE arcade_gameplay PkgConfig::ALLEGRO)
 
 include(CTest)
 if(BUILD_TESTING)
     add_executable(player_tests tests/PlayerTests.cpp)
-    target_link_libraries(player_tests PRIVATE player_controller)
+    target_link_libraries(player_tests PRIVATE arcade_gameplay)
     add_test(NAME player_movement COMMAND player_tests)
+    add_executable(barrel_tests tests/BarrelTests.cpp)
+    target_link_libraries(barrel_tests PRIVATE arcade_gameplay)
+    add_test(NAME barrel_hazards COMMAND barrel_tests)
 endif()
