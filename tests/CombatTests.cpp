@@ -155,6 +155,27 @@ void fireballTraversal() {
     check(low > 0 && high > low + 75 && high < 600, "difficulty raises pursuit without forcing it");
 }
 
+void defaultHammerSwing() {
+    Hammer hammer;
+    Player player;
+    player.reset(floorLevel);
+    hammer.reset({{50, 170}});
+    std::vector<GameplayEvent> events;
+    check(hammer.collect(player, player, events), "collect the default hammer");
+
+    hammer.advance(0.17, events);
+    check(hammer.pose() == HammerPose::Raised, "default hammer starts with the raised pose");
+    hammer.advance(0.03, events);
+    check(hammer.pose() == HammerPose::Forward &&
+          hammer.attackBox(player.feet(), Facing::Right).x > player.feet().x,
+          "default hammer swings forward by 0.20 seconds with the matching attack box");
+    hammer.advance(0.17, events);
+    check(hammer.pose() == HammerPose::Raised &&
+          std::abs(hammer.remaining() - 10.63) < 1e-9 &&
+          count(events, GameplayEventType::HammerExpired) == 0,
+          "default swing repeats by 0.37 seconds and retains the eleven-second power-up");
+}
+
 void hammerAndDeath() {
     const LevelGeometry level{{0, 0, 224, 256}, {50, 180},
                               {{{10, 180}, {210, 180}}, {{10, 138}, {210, 138}}},
@@ -377,6 +398,7 @@ int main() {
     try {
         oilAndPopulation();
         fireballTraversal();
+        defaultHammerSwing();
         hammerAndDeath();
         fallsAndClearance();
         stagePlacements();

@@ -34,6 +34,7 @@ add_executable(arcade_foundation
     src/gameplay/ObjectiveSprites.cpp
     src/gameplay/MovementLab.cpp
     src/gameplay/PlayerSprite.cpp
+    src/ui/PlatformRenderer.cpp
 )
 
 # On macOS Allegro's main addon starts the platform event loop before calling our main.

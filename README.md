@@ -37,6 +37,15 @@ cmake --build build
 ./build/arcade_foundation
 ```
 
+### Platform styling
+
+`src/ui/PlatformRenderer.cpp` owns the red girder palette, rails, and diagonal braces.
+Its interface is in `include/ui/PlatformRenderer.hpp`. Edit the three palette colors
+in the renderer to restyle the platforms. It reads the existing level surfaces;
+platform positions, slopes, and collision rules remain in their existing modules.
+The hammer changes pose every 0.18 seconds, with its visible head and attack box
+using the same timing. Its power-up still lasts 11 seconds.
+
 ### Gameplay lab
 
 | Control | Action |
