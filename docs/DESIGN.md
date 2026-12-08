@@ -156,7 +156,7 @@ Fall distance is measured from takeoff or the last supported walking edge. An or
 | Emergence, turn pause, pursuit check | 0.35 s, 0.11 s, every 0.90 s |
 | Pursuit and ladder odds | 36% and 44% at difficulty 1, each +6 percentage points per level |
 | Horizontal and vertical dead zones | 12 and 9 logical px |
-| Hammer duration and time per pose | About 11 s and 0.18 s (0.36 s per full swing) |
+| Hammer duration and time per pose | About 11 s and 0.23 s |
 | Safe drop, death animation, destruction flash | 20 logical px, 1.15 s, and 0.26 s |
 
 `CombatConfig` and `PlayerConfig` own these values. Use positive time and speed inputs. Fireball decision reproducibility assumes the same seed, tick inputs, and standard-library implementation.

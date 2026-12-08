@@ -163,17 +163,17 @@ void defaultHammerSwing() {
     std::vector<GameplayEvent> events;
     check(hammer.collect(player, player, events), "collect the default hammer");
 
-    hammer.advance(0.17, events);
+    hammer.advance(0.14, events);
     check(hammer.pose() == HammerPose::Raised, "default hammer starts with the raised pose");
-    hammer.advance(0.03, events);
+    hammer.advance(0.02, events);
     check(hammer.pose() == HammerPose::Forward &&
           hammer.attackBox(player.feet(), Facing::Right).x > player.feet().x,
-          "default hammer swings forward by 0.20 seconds with the matching attack box");
-    hammer.advance(0.17, events);
+          "default hammer swings forward by 0.16 seconds with the matching attack box");
+    hammer.advance(0.15, events);
     check(hammer.pose() == HammerPose::Raised &&
-          std::abs(hammer.remaining() - 10.63) < 1e-9 &&
+          std::abs(hammer.remaining() - 10.69) < 1e-9 &&
           count(events, GameplayEventType::HammerExpired) == 0,
-          "default swing repeats by 0.37 seconds and retains the eleven-second power-up");
+          "default swing repeats by 0.31 seconds and retains the eleven-second power-up");
 }
 
 void hammerAndDeath() {
