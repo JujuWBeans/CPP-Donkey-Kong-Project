@@ -1,6 +1,7 @@
 #include "gameplay/MovementLab.hpp"
 
 #include "gameplay/Player.hpp"
+#include "ui/PlatformRenderer.hpp"
 
 #include <allegro5/allegro_primitives.h>
 
@@ -16,14 +17,7 @@ void drawMovementLab(const LevelGeometry& level) {
             al_draw_filled_rectangle(left, y, right, y + 1, rail);
         }
     }
-    const auto surfaceColor = al_map_rgb(111, 187, 222);
-    const auto underside = al_map_rgb(48, 86, 127);
-    for (const auto& surface : level.platforms) {
-        al_draw_line(surface.left.x, surface.left.y + 3.0, surface.right.x,
-                     surface.right.y + 3.0, underside, 4.0);
-        al_draw_line(surface.left.x, surface.left.y + 0.5, surface.right.x,
-                     surface.right.y + 0.5, surfaceColor, 1.0);
-    }
+    ui::drawPlatforms(level);
 }
 
 void drawCollisionDebug(const LevelGeometry& level, const Player& player) {

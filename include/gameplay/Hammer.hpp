@@ -7,7 +7,7 @@
 
 struct HammerConfig {
     double duration = 11.0;
-    double poseDuration = 0.23;
+    double poseDuration = 0.15;
 };
 
 struct HammerPickup {
