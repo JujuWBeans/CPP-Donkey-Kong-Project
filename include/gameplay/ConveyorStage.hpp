@@ -2,6 +2,7 @@
 
 #include "gameplay/GameplayEvent.hpp"
 #include "gameplay/HitboxCollision.hpp"
+#include "gameplay/StageKong.hpp"
 
 #include <optional>
 #include <vector>
@@ -75,12 +76,7 @@ struct CementTub {
     Rect hitbox() const;
 };
 
-struct ConveyorKong {
-    Point feet;
-    int direction = 1;
-    bool beating = false;
-    bool alternateFist = false;
-};
+using ConveyorKong = StageKong;
 
 class ConveyorStage {
 public:

@@ -6,9 +6,11 @@
 #include <cmath>
 
 namespace {
-using surface_collision::firstLanding;
+using surface_collision::elevatorById;
+using surface_collision::firstPlayerLanding;
 using surface_collision::followSurface;
 using surface_collision::near;
+using surface_collision::playerSupportAt;
 using surface_collision::supportAt;
 
 constexpr double hitboxWidth = 12.0;
@@ -18,6 +20,10 @@ double clampX(const LevelGeometry& level, double x) {
     const double halfWidth = hitboxWidth / 2.0;
     return std::clamp(x, level.playfield.x + halfWidth,
                       level.playfield.x + level.playfield.width - halfWidth);
+}
+
+std::optional<std::size_t> elevatorId(const PlatformSurface& surface) {
+    return surface.elevator ? std::optional<std::size_t>{surface.elevator->id} : std::nullopt;
 }
 }  // namespace
 
@@ -30,7 +36,9 @@ void Player::reset(const LevelGeometry& level) {
     velocity_ = {};
     walkingVelocity_ = 0.0;
     state_ = PlayerState::Falling;
-    if (const auto* surface = supportAt(level, feet_)) {
+    elevatorSupport_.reset();
+    if (const auto* surface = playerSupportAt(level, feet_)) {
+        elevatorSupport_ = elevatorId(*surface);
         feet_.y = surface->heightAt(feet_.x);
         state_ = PlayerState::Idle;
     }
@@ -59,6 +67,7 @@ bool Player::beginDeath(DeathCause cause) {
     animationTime_ = 0.0;
     velocity_ = {};
     walkingVelocity_ = 0.0;
+    elevatorSupport_.reset();
     return true;
 }
 
@@ -79,8 +88,20 @@ void Player::update(const PlayerInput& input, const LevelGeometry& level, double
     }
     const auto oldState = state_;
     const auto oldFeet = feet_;
-    const bool wasGrounded = grounded();
-    if (wasGrounded || state_ == PlayerState::Climbing) {
+    double carried = 0.0;
+    if (elevatorSupport_) {
+        const auto* elevator = elevatorById(level, *elevatorSupport_);
+        if (elevator && elevator->elevator->active && !elevator->elevator->recycled) {
+            carried = elevator->left.y - feet_.y;
+            feet_.y = elevator->left.y;
+        } else {
+            elevatorSupport_.reset();
+            fallOriginY_ = feet_.y;
+            velocity_ = {};
+            state_ = PlayerState::Falling;
+        }
+    }
+    if (grounded() || state_ == PlayerState::Climbing) {
         fallOriginY_ = feet_.y;
     }
     PlayerInput permitted = input;
@@ -92,9 +113,10 @@ void Player::update(const PlayerInput& input, const LevelGeometry& level, double
     walkingVelocity_ = 0.0;
     move(permitted, level, seconds);
     const bool inAir = state_ == PlayerState::Jumping || state_ == PlayerState::Falling;
-    const bool justLanded = !wasGrounded && oldState != PlayerState::Climbing && grounded();
-    if (inAir || justLanded) {
+    if (inAir) {
         fallDistance_ = std::max(0.0, feet_.y - fallOriginY_);
+    } else if (grounded()) {
+        velocity_.y += carried / seconds;
     }
     if (state_ != oldState) {
         animationTime_ = 0.0;
@@ -111,7 +133,7 @@ void Player::move(const PlayerInput& input, const LevelGeometry& level, double s
         climb(input.vertical, level, seconds);
         return;
     }
-    if (grounded() && !supportAt(level, feet_)) {
+    if (grounded() && !elevatorSupport_ && !playerSupportAt(level, feet_)) {
         state_ = PlayerState::Falling;
     }
     if (!grounded()) {
@@ -125,8 +147,11 @@ void Player::move(const PlayerInput& input, const LevelGeometry& level, double s
     if (input.jumpPressed) {
         velocity_ = {input.horizontal * config_.jumpHorizontalSpeed, -config_.jumpSpeed};
         state_ = PlayerState::Jumping;
-        moveInAir(level, seconds);
-    } else if (input.vertical != 0 && enterLadder(input.vertical, level)) {
+        const auto* departed = elevatorSupport_ ? elevatorById(level, *elevatorSupport_) : nullptr;
+        elevatorSupport_.reset();
+        moveInAir(level, seconds, departed);
+    } else if (input.vertical != 0 && supportAt(level, feet_) && enterLadder(input.vertical, level)) {
+        elevatorSupport_.reset();
         climb(input.vertical, level, seconds);
     } else {
         walk(input.horizontal, level, seconds);
@@ -136,9 +161,9 @@ void Player::move(const PlayerInput& input, const LevelGeometry& level, double s
 void Player::walk(int direction, const LevelGeometry& level, double seconds) {
     walkingVelocity_ = direction * config_.walkSpeed;
     const Point start = feet_;
-    auto* surface = supportAt(level, feet_, direction);
+    const auto* surface = elevatorSupport_ ? elevatorById(level, *elevatorSupport_) : playerSupportAt(level, feet_, direction);
     if (!surface) {
-        surface = supportAt(level, feet_);
+        surface = playerSupportAt(level, feet_);
     }
     double remaining = seconds;
     while (remaining > 0.0) {
@@ -151,14 +176,14 @@ void Player::walk(int direction, const LevelGeometry& level, double seconds) {
             break;
         }
         const int travel = speed > 0.0 ? 1 : -1;
-        const auto* nextSurface = supportAt(level, feet_, travel);
+        const auto* nextSurface = playerSupportAt(level, feet_, travel);
         if (!nextSurface) {
             fallOriginY_ = feet_.y;
             // A belt supplies no airborne force, but carry alone can take us off the edge.
             velocity_ = {walkingVelocity_ * travel < 0.0 ? 0.0 : walkingVelocity_, 0.0};
             state_ = PlayerState::Falling;
-            moveInAir(level, remaining, surface);
-            fallDistance_ = std::max(0.0, feet_.y - fallOriginY_);
+            elevatorSupport_.reset();
+            moveInAir(level, remaining, surface, 1.0 - remaining / seconds);
             return;
         }
         if ((walkingVelocity_ + nextSurface->surfaceVelocity) * travel <= 0.0) {
@@ -166,11 +191,13 @@ void Player::walk(int direction, const LevelGeometry& level, double seconds) {
         }
         surface = nextSurface;
     }
+    elevatorSupport_ = elevatorId(*surface);
     velocity_ = {(feet_.x - start.x) / seconds, (feet_.y - start.y) / seconds};
     state_ = direction == 0 || feet_.x == start.x ? PlayerState::Idle : PlayerState::Walking;
 }
 
-void Player::moveInAir(const LevelGeometry& level, double seconds, const PlatformSurface* departed) {
+void Player::moveInAir(const LevelGeometry& level, double seconds, const PlatformSurface* departed,
+                       double elapsedFraction) {
     velocity_.y = std::min(velocity_.y + config_.gravity * seconds, config_.maxFallSpeed);
     const double intendedX = feet_.x + velocity_.x * seconds;
     Point next{clampX(level, intendedX), feet_.y + velocity_.y * seconds};
@@ -180,8 +207,10 @@ void Player::moveInAir(const LevelGeometry& level, double seconds, const Platfor
         velocity_.y = 0.0;
     }
 
-    if (const auto landing = firstLanding(level, feet_, next, surface_collision::defaultTolerance, departed)) {
-        feet_ = *landing;
+    if (const auto landing = firstPlayerLanding(level, feet_, next, departed, elapsedFraction)) {
+        feet_ = landing->feet;
+        elevatorSupport_ = landing->elevator;
+        fallDistance_ = std::max(0.0, landing->impactY - fallOriginY_);
         velocity_ = {};
         state_ = PlayerState::Idle;
         return;

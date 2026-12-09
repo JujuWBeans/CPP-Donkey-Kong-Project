@@ -10,11 +10,13 @@ enum class GameplayEventType {
     OilDrumIgnited, FireballSpawned, HammerCollected, HammerExpired, HazardDestroyedByHammer,
     PlayerJumpedOverFireball, PlayerDeathStarted, PlayerDeathAnimationCompleted,
     ItemCollected, StageGoalReached, CharacterSequenceCompleted,
-    CementTubSpawned, CementTubConsumed, PlayerJumpedOverCementTub
+    CementTubSpawned, CementTubConsumed, PlayerJumpedOverCementTub,
+    SpringSpawned, SpringRemoved, PlayerJumpedOverSpring
 };
 
-enum class HazardKind { None, Barrel, Fireball, CementTub, OilFlame };
-enum class DeathCause { None, Barrel, Fireball, Fall, OutOfBounds, Other, CementTub, OilFlame };
+enum class HazardKind { None, Barrel, Fireball, CementTub, OilFlame, Spring, LethalRegion, ElevatorBoundary };
+enum class DeathCause { None, Barrel, Fireball, Fall, OutOfBounds, Other, CementTub, OilFlame,
+                        Spring, LethalRegion, ElevatorBoundary };
 enum class CharacterSequenceKind { KongDeparture, FinalRescue };
 
 struct GameplayEvent {

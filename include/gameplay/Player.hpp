@@ -45,6 +45,7 @@ public:
     bool grounded() const;
     double animationTime() const { return animationTime_; }
     double fallDistance() const { return fallDistance_; }
+    std::optional<std::size_t> supportingElevator() const { return elevatorSupport_; }
     std::optional<std::size_t> activeLadder() const {
         return state_ == PlayerState::Climbing ? std::optional<std::size_t>(ladderIndex_) : std::nullopt;
     }
@@ -54,7 +55,8 @@ public:
 private:
     void move(const PlayerInput& input, const LevelGeometry& level, double seconds);
     void walk(int direction, const LevelGeometry& level, double seconds);
-    void moveInAir(const LevelGeometry& level, double seconds, const PlatformSurface* departed = nullptr);
+    void moveInAir(const LevelGeometry& level, double seconds, const PlatformSurface* departed = nullptr,
+                   double elapsedFraction = 0.0);
     bool enterLadder(int direction, const LevelGeometry& level);
     void climb(int direction, const LevelGeometry& level, double seconds);
 
@@ -65,6 +67,7 @@ private:
     PlayerState state_ = PlayerState::Falling;
     Facing facing_ = Facing::Right;
     std::size_t ladderIndex_ = 0;
+    std::optional<std::size_t> elevatorSupport_;
     double animationTime_ = 0.0;
     double fallOriginY_ = 0.0;
     double fallDistance_ = 0.0;

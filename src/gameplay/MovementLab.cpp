@@ -38,6 +38,9 @@ void drawCollisionDebug(const LevelGeometry& level, const Player& player) {
     }
     const auto surfaceLine = al_map_rgb(245, 126, 169);
     for (const auto& surface : level.platforms) {
+        if (surface.elevator && (!surface.elevator->active || surface.elevator->recycled)) {
+            continue;
+        }
         al_draw_line(surface.left.x, surface.left.y, surface.right.x, surface.right.y, surfaceLine, 1.0);
     }
     const auto playerGuide = player.grounded() ? al_map_rgb(127, 242, 165) : al_map_rgb(119, 217, 255);

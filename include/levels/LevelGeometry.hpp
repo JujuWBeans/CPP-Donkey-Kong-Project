@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <optional>
 #include <vector>
 
@@ -15,10 +16,18 @@ struct Rect {
     double height;
 };
 
+struct ElevatorMotion {
+    std::size_t id;
+    double previousY;
+    bool active = true;
+    bool recycled = false;
+};
+
 struct PlatformSurface {
     Point left;
     Point right;  // Strictly to the right of left.
     double surfaceVelocity = 0.0;  // Signed horizontal belt speed in live geometry.
+    std::optional<ElevatorMotion> elevator = std::nullopt;
 
     double heightAt(double x) const {
         const double fraction = (x - left.x) / (right.x - left.x);

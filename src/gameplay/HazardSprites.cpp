@@ -183,10 +183,14 @@ void drawThrower(const ThrowerPlacement& placement, ThrowerPose pose, BarrelColo
     }
 }
 
-void drawConveyorKong(const ConveyorKong& kong, std::optional<Point> sequenceFeet) {
+void drawStageKong(const StageKong& kong, std::optional<Point> sequenceFeet) {
     const auto& frame = sequenceFeet ? idleVariation : !kong.beating ? idle :
                         kong.alternateFist ? idleVariation : preparing;
     drawPixels(frame, sequenceFeet.value_or(kong.feet), kong.direction < 0);
+}
+
+void drawConveyorKong(const ConveyorKong& kong, std::optional<Point> sequenceFeet) {
+    drawStageKong(kong, sequenceFeet);
 }
 
 void drawBarrel(const Barrel& barrel) {
