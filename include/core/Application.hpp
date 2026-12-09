@@ -40,6 +40,7 @@ private:
     bool rescuePreviewPending_ = false;
     bool jumpPending_ = false;
     bool showCollision_ = false;
+    bool conveyorLabActive_ = false;
     Lab lab_ = Lab::Movement;
     std::uint32_t elevatorAttempts_ = 0;
     double nextDebugTitleUpdate_ = 0.0;
