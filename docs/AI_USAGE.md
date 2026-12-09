@@ -79,6 +79,14 @@ Codex inspected the previous gameplay and the teammate's existing platform rende
 
 Codex wrote the elevator runtime, the moving-surface collision and riding changes, the spring hazard, the original pixel artwork, the F7 fixture, automated tests, and integration documentation. The Windows MSYS2 UCRT64 build and all six CTest suites passed. The test suite exercises the actual fixture's opening jump onto the moving elevator. Graphical play, native macOS, and a production elevator layout were outside this validation run. Phase 5B changes were left local and uncommitted.
 
+## Phase 5C
+
+The student-provided brief requested edge-triggered rivet removal, real collision gaps, opposite-side Firefox spawning and replacements, hammer and scoring events, and a configurable collapse, defeat, and reunion sequence. It requested deterministic tests and documentation while reserving the production layout and progression for the teammate.
+
+Codex inspected the working branch, GitHub branches, the existing level and combat interfaces, the teammate's renderer, and the six baseline test suites. It used the [arcade code annotations](https://computerarcheology.com/Arcade/DonkeyKong/Code.html#collectEdgeRivet), [arcade RAM notes](https://computerarcheology.com/Arcade/DonkeyKong/RAMUse.html), [100m reference](https://www.mariowiki.com/100m), [StrategyWiki walkthrough](https://strategywiki.org/wiki/Donkey_Kong/Walkthrough), [Arcade-History guide](https://www.arcade-history.com/game/666), and [GameFAQs rivet-stage guide](https://gamefaqs.gamespot.com/arcade/584001-donkey-kong/faqs/74551/rivet-stage). The C++ and new pixel artwork are original. The documented approximations include same-route jump confirmation, Fox AI and replacement pacing, vertical falling instead of the reported trapped-Firefox behavior, and victory animation timing.
+
+Codex implemented the rivet runtime, live platform flags, the Firefox variant and scheduler, the configurable defeat cue, F8/F3 lab controls, deterministic tests, and teammate documentation. The Windows UCRT64 build and all seven CTest suites passed, and the C++ configuration example compiled. A temporary Win32 smoke harness sampled the intact and removed rivet pixels and exercised both rivets, the ladder, opposite-side spawn telemetry, the defeat and reunion timeline, pause, reset, and Escape. The harness and game processes were closed. Native macOS execution and integration with a production rivet layout remain unverified.
+
 ## Student contribution log
 
 Each student can record dated entries describing their own design decisions, code or documentation contributions, review findings, and tests they actually ran. Include files or commit IDs when available.

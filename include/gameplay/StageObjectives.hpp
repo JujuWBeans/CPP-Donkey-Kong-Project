@@ -41,20 +41,42 @@ struct CharacterCue {
     std::optional<SequenceTravel> travel = std::nullopt;
 };
 
+struct KongDefeatCue {
+    std::size_t rescueActorIndex = 0;
+    Point kongLanding;
+    Point reunionMario;
+    Point reunionPauline;
+    double hold = 0.30;
+    double fall = 0.85;
+    double impactHold = 0.40;
+    double reunion = 1.10;
+};
+
+enum class KongDefeatPhase { Hold, Falling, Defeated, Reunion };
+
 class CharacterSequence {
 public:
     bool start(CharacterCue cue, const BarrelCourse& course, const std::vector<RescueActor>& actors);
+    bool startDefeat(KongDefeatCue cue, Point kong, Point player, const std::vector<RescueActor>& actors);
     void advance(double seconds, std::vector<GameplayEvent>& events);
     bool started() const { return cue_.has_value(); }
     bool completed() const { return completed_; }
     const std::optional<CharacterCue>& cue() const { return cue_; }
     std::optional<Point> throwerFeet(std::size_t index) const;
     std::optional<Point> carriedFeet(std::size_t index) const;
+    std::optional<KongDefeatPhase> defeatPhase() const;
+    std::optional<Point> reunionPlayerFeet() const;
+    std::optional<Point> reunionActorFeet(std::size_t index) const;
+    bool reunionHeartVisible() const;
 
 private:
     std::optional<CharacterCue> cue_;
     Point origin_{};
     std::optional<Point> pickup_;
+    std::optional<KongDefeatCue> defeat_;
+    Point playerOrigin_;
+    Point actorOrigin_;
+    double reunionProgress() const;
     double elapsed_ = 0.0;
     bool completed_ = false;
 };
@@ -63,7 +85,7 @@ class StageObjectives {
 public:
     void reset(const StageMarkers& markers);
     void update(const LevelGeometry& level, const Player& before, const Player& after,
-                double seconds, std::vector<GameplayEvent>& events);
+                double seconds, std::vector<GameplayEvent>& events, bool checkGoals = true);
     const std::vector<RescueActor>& actors() const { return actors_; }
     const std::vector<Collectible>& collectibles() const { return collectibles_; }
     const std::vector<StageGoal>& goals() const { return goals_; }

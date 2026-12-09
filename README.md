@@ -56,6 +56,7 @@ cmake --build build
 | F3 | Toggle collision guides and window-title telemetry |
 | F6 | Switch between the movement and conveyor labs |
 | F7 | Switch between the movement and elevator labs |
+| F8 | Switch between the movement and rivet labs |
 | Escape | Exit |
 
 The left ladder connects the starting floor to the middle walkway. Follow that walkway uphill to the second ladder, which connects the two sloped surfaces. Walk to either end of the middle or top walkway to test falling. F3 shows pink platform lines and gold ladder bounds. The hitbox and feet marker are green when grounded and cyan when jumping, falling, or climbing. The title shows the exact state, grounded status, feet position, and velocity.
@@ -66,7 +67,7 @@ The purse, parasol, and hat are lab pickup fixtures. The rescue actor waves on t
 
 ### Tests
 
-Run the deterministic movement, barrel, combat, stage integration, conveyor, and elevator tests after building:
+Run the deterministic movement, barrel, combat, stage integration, conveyor, elevator, and rivet tests after building:
 
 ```bash
 ctest --test-dir build --output-on-failure
@@ -99,6 +100,12 @@ Then launch the game and check the application and artwork:
 1. Press **F7** and **F3**, then jump right from the starting ledge onto the ascending lift. Wait on the lift and walk a few pixels. Check that the rider ID and foot contact stay stable, and that vertical lift travel adds no fall distance. Jump toward the middle ledge before the shaft endpoint. Repeat and stay on the lift through its endpoint to see the death animation.
 2. From the middle ledge, time a jump onto the descending lift and aim for the right-hand platform. Compare an upward interception, a descending landing, and a miss. Check the lower hazard region on a separate attempt. The middle-room ladder and the right-hand ladders let you check fireball routes and pickup contact separately.
 3. Watch the springs on the upper walkway across several releases. Compare their starting offsets, bounce positions, and drops. Use **1** and **5** to compare cadence. Pause with **P**, reset with **R**, and check that a fresh seed appears in the title. Time the upper ladder and enter the goal to play the departure. Use **F6** to return to the conveyor lab.
+
+#### Rivet lab checks
+
+1. Press **F8** and **F3**. Walk onto the gold lower rivet and stop. The title should show it armed while the visible bridge stays intact. Walk off to finish removal, then jump back across the opening. On another attempt, walk back into the opening to check falling.
+2. Watch the side on which a Firefox appears as you move through the midpoint. After taking the left-side hammer, destroy a Firefox with a forward swing. Move to the opposite side before its replacement arrives. Try a fresh attempt without the hammer and observe a Firefox turn at the gap.
+3. Walk right across the lower rivet, climb the right ladder, and cross the upper rivet to the left. The lab should hold play, drop Kong, and show the reunion. Press **P** to pause partway through and **R** to restore the original structure. **F6** and **F7** reopen the earlier labs.
 
 See [the movement walkthrough](docs/DESIGN.md#player-controller), [the barrel and thrower walkthrough](docs/DESIGN.md#barrel-hazards), and [the level integration guide](docs/LEVEL_INTEGRATION.md).
 

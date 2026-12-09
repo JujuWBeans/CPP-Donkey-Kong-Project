@@ -142,6 +142,41 @@ const auto& live = game.geometry(level);
 - Spring origins and extents are level data. Positive offsets follow the spring's travel direction. `speed`, `bounceHeight`, `bouncePeriod`, `retireSpeed`, `firstDelay`, and five `intervals` tune each spawner. A nonpositive interval disables release at the corresponding difficulty. The active cap applies across all spawners. Use the same `seed` to replay identical inputs or supply a different seed per attempt. At the route boundary a spring finishes its bounce and then drops to `removalY`.
 - Keep `hammerCenters` and ordinary barrel placements empty for an arcade-style elevator stage. The elevator Kong option uses a stationary pose cycle and disables barrel release. Springs run on independent timers. The existing timed fireball policy works without oil, and fireball spawns and ladders use fixed ledges. Keep collectible and rescue anchors in `StageMarkers`. Route a goal into the existing cue using `SequenceTravel{0, destination, carryOffset}` for elevator Kong.
 
+## Rivet configuration
+
+Author each removable bridge as a separate flat platform segment between the adjacent ledges. A continuous strip behind the removable segment would fill the gap and is rejected. Keep surface indices stable, use distinct rivet platform indices, and use `StageGameplay::geometry(level)` for both physics consumers and rendering. The example assumes platform 1 is a flat removable bridge at Y = 170, platform 4 is the upper support marked for collapse, and the two Firefox feet have fixed support.
+
+```cpp
+RivetCourse rivetCourse;
+rivetCourse.rivets = {{1, Rect{88, 168, 10, 4}, true}};
+rivetCourse.firefoxes.spawns = {{{36, 170}, SpawnSide::Left, 1},
+                               {{181, 126}, SpawnSide::Right, -1}};
+rivetCourse.firefoxes.ladders = {0};
+rivetCourse.firefoxes.firstDelay = 1.5;
+rivetCourse.firefoxes.maxActive = 5;
+rivetCourse.firefoxes.respawnDelay = 2.4;
+rivetCourse.kong = RivetKongPlacement{{172, 88}, -1, Rect{163, 65, 18, 23}, Rect{145, 56, 18, 16}};
+rivetCourse.collapseSurfaces = {4};
+const KongDefeatCue defeat{0, {172, 231}, {142, 88}, {130, 88}};
+
+BarrelCourse barrels;
+CombatCourse combat;
+combat.hammerCenters = {{55, 158}};
+game.reset(level, barrels, combat, markers, events, {}, {}, rivetCourse);
+
+// In the coordinator, consume the events from each update once.
+for (const auto& event : events) {
+    if (event.type == GameplayEventType::RequiredRivetsCleared) {
+        game.startRivetDefeat(defeat);
+    }
+}
+```
+
+- Omit `interaction` to use the bridge width and a small band around its top. Counts and placement order come from the rivet list. Set `required = false` for a removable bridge that does not count toward completion. The runtime reports `rivets().size()`, `removed()`, `requiredRemaining()`, and `completed()`.
+- Configure the starting Firefox count, cap, first delay, interval, respawn delay, difficulty reduction, and seed in `FirefoxCourse`. Spawns must be supported, fit inside the playfield, and lie clear of the player and other enemies. The authored side distinguishes spawn pools. The exact midpoint selects Left, and an unavailable pool waits. Set a zero interval for initial enemies and replacements only. `motion` and `ladders` configure contextual walking and climbing separately from ordinary fireballs.
+- Kong's feet and optional lethal and jump-proximity rectangles are authored. Place Pauline with `StageMarkers::paulineAnchors` and use her placement index in the defeat cue. Omit ordinary region goals when completing by rivets. Pass `collapseSurfaces` so the live geometry drops the selected girders at the cue's fall phase. Use the cue's phase and character anchors to draw the presentation. The coordinator chooses the stage and difficulty after completion.
+- A standard reset restores platform geometry, rivets, Foxes and respawns, hammer and pickups, collectibles, character state, and event batch. Use `RivetReset::PreserveRemoved` only for an explicitly chosen retry of the same authored stage before victory. This preserves removed rivets and their gaps while resetting other attempt-local state. A new stage, restart, new cycle, or full reset uses `RestoreAll`, with the coordinator supplying the chosen layout and difficulty.
+
 ## Events and reset
 
 Call `StageGameplay::reset` after the coordinator selects a start and whenever it reloads or replaces a stage. It restores placement-driven state and replaces the current event batch with `PlayerReset`. Emitters and drums use placement indices scoped to that stage. `GameplayEvent::placementIndex` identifies the emitter in `BarrelSpawned`, drum in `BlueBarrelReachedOil` or `OilDrumIgnited`, configured start in `FireballSpawned`, and placement in `ItemCollected` or `StageGoalReached`. `barrelId` and `entityId` identify runtime instances. [Event table](DESIGN.md#gameplay-events-and-coordination)
@@ -149,6 +184,8 @@ Call `StageGameplay::reset` after the coordinator selects a start and whenever i
 For cement tubs, `entityId` identifies the tub for the current attempt. `CementTubSpawned` carries its spawn placement index, and `CementTubConsumed` carries its destination drum index. Award any clearance through `PlayerJumpedOverCementTub` after safe landing. Destruction uses `HazardDestroyedByHammer` with `HazardKind::CementTub`. For `PlayerDeathStarted` and `PlayerDeathAnimationCompleted`, cement-tub deaths carry the entity ID and oil-flame deaths carry the drum placement index. Reset discards old tub IDs, pending credits, and timer state. Consume each tick's event batch once.
 
 `SpringSpawned`, `SpringRemoved`, and `PlayerJumpedOverSpring` carry the spring's attempt-local ID, location, and spawner placement index. The clearance event arrives after a safe landing. `PlayerDeathStarted` and `PlayerDeathAnimationCompleted` identify a spring or elevator slot via `entityId`, or a lethal region via `placementIndex`. An animated platform's normal wrap needs no event. Read its live state for effects or diagnostics. Pause, death, and presentation freeze lift and spring motion.
+
+`RivetRemoved` identifies the rivet by placement index, and `RequiredRivetsCleared` identifies the final required placement. Combat resolves first, so a lethal contact on the same tick prevents both removal and victory. `FirefoxSpawned` carries its entity ID and spawn placement. `HazardDestroyedByHammer` and `PlayerJumpedOverFirefox` use the Firefox kind and entity ID. `PlayerJumpedNearKong` reports one safe proximity jump. `CharacterSequenceCompleted` uses `CharacterSequenceKind::KongDefeat` when the reunion timeline finishes.
 
 ## Production coordinator handoff
 

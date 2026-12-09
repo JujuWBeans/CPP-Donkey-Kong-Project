@@ -2,6 +2,7 @@
 
 #include <allegro5/allegro_primitives.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <string_view>
@@ -45,6 +46,9 @@ constexpr ItemFrame parasol{
 constexpr ItemFrame hat{
     "...gg...", "..tggt..", "..tttt..", ".tggggt.",
     ".kggggk.", "ktggggtk", "..kkkk..", "........"
+};
+constexpr ItemFrame heart{
+    ".mm..mm.", "mmmmmmmm", "gmmmmmmm", ".mmmmmm.", "..mmmm..", "...mm...", "........", "........"
 };
 
 ALLEGRO_COLOR ink(char symbol) {
@@ -123,12 +127,19 @@ void drawStageObjectives(const StageObjectives& objectives, bool showCollision) 
         if (const auto carriedAt = sequence.carriedFeet(i)) {
             feet = *carriedAt;
             pose = RescuePose::Carried;
+        } else if (const auto together = sequence.reunionActorFeet(i)) {
+            feet = *together;
+            pose = RescuePose::Rescued;
         } else if (const auto& cue = sequence.cue();
                    cue && cue->kind == CharacterSequenceKind::FinalRescue &&
                    cue->rescueActorIndex && *cue->rescueActorIndex == i) {
             pose = RescuePose::Rescued;
         }
         drawActor(pose, feet);
+        if (pose == RescuePose::Rescued && sequence.reunionHeartVisible()) {
+            const auto mario = *sequence.reunionPlayerFeet();
+            drawRows(heart, std::round((mario.x + feet.x) * 0.5) - 4, std::round(std::min(mario.y, feet.y)) - 26);
+        }
     }
     if (showCollision) {
         for (const auto& goal : objectives.goals()) {

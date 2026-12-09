@@ -18,12 +18,13 @@ struct FireballConfig {
     int difficultyStep = 6;
 };
 
-enum class FireballState { Emerging, Walking, Turning, ClimbingUp, ClimbingDown };
+enum class FireballState { Emerging, Walking, Turning, ClimbingUp, ClimbingDown, Falling, Retired };
 enum class FireballDecision { Spawned, EdgeTurn, PursuitTurn, KeptCourse, LadderTaken, LadderPassed };
+enum class FlameKind { Fireball, Firefox };
 
 class Fireball {
 public:
-    Fireball(std::size_t id, Point feet, int direction, const FireballConfig& config);
+    Fireball(std::size_t id, Point feet, int direction, const FireballConfig& config, FlameKind kind = FlameKind::Fireball);
     void update(const LevelGeometry& level, const std::vector<std::size_t>& eligibleLadders,
                 Point playerFeet, int difficulty, const FireballConfig& config,
                 std::mt19937& random, double seconds);
@@ -34,12 +35,18 @@ public:
     FireballState state() const { return state_; }
     FireballDecision lastDecision() const { return lastDecision_; }
     double age() const { return age_; }
-    bool interactive() const { return state_ != FireballState::Emerging; }
+    FlameKind kind() const { return kind_; }
+    std::optional<std::size_t> activeLadder() const {
+        return state_ == FireballState::ClimbingUp || state_ == FireballState::ClimbingDown ?
+            std::optional<std::size_t>{ladderIndex_} : std::nullopt;
+    }
+    bool interactive() const { return state_ != FireballState::Emerging && state_ != FireballState::Retired; }
 
 private:
     void turn(const FireballConfig& config, FireballDecision reason);
 
     std::size_t id_;
+    FlameKind kind_;
     Point feet_;
     int direction_;
     FireballState state_ = FireballState::Emerging;
@@ -48,4 +55,5 @@ private:
     double decisionTime_;
     std::size_t ladderIndex_ = 0;
     double age_ = 0.0;
+    double fallSpeed_ = 0.0;
 };

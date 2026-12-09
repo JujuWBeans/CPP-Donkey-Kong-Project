@@ -8,3 +8,4 @@ void drawThrower(const ThrowerPlacement& placement, ThrowerPose pose, BarrelColo
 void drawBarrel(const Barrel& barrel);
 void drawBarrelDebug(const Barrel& barrel);
 void drawStageKong(const StageKong& kong, std::optional<Point> sequenceFeet = std::nullopt);
+void drawDefeatKong(const StageKong& kong, Point feet, bool onGround);

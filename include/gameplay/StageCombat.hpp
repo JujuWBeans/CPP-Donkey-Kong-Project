@@ -6,6 +6,7 @@
 #include "gameplay/Fireball.hpp"
 #include "gameplay/Hammer.hpp"
 #include "gameplay/OilDrum.hpp"
+#include "gameplay/RivetStage.hpp"
 
 #include <cstdint>
 #include <optional>
@@ -58,11 +59,13 @@ struct DestructionFlash {
 class StageCombat {
 public:
     explicit StageCombat(CombatConfig config = {});
-    void reset(const CombatCourse& course, const BarrelCourse& barrels);
+    void reset(const CombatCourse& course, const BarrelCourse& barrels, const FirefoxCourse& firefoxes = {});
+    void primeFirefoxes(const LevelGeometry& level, const Player& player, std::vector<GameplayEvent>& events);
     void update(Player& player, BarrelHazards& barrels, const LevelGeometry& level,
                 const BarrelCourse& barrelCourse, const PlayerInput& playerInput,
                 HazardInput hazards, double seconds, std::vector<GameplayEvent>& events,
-                bool combatEnabled = true, ConveyorStage* conveyors = nullptr, ElevatorStage* elevators = nullptr);
+                bool combatEnabled = true, ConveyorStage* conveyors = nullptr, ElevatorStage* elevators = nullptr,
+                const RivetKongPlacement* kong = nullptr);
     bool spawnFireball(const LevelGeometry& level, std::vector<GameplayEvent>& events,
                        std::size_t spawnIndex = 0);
     bool kill(Player& player, DeathCause cause, std::vector<GameplayEvent>& events,
@@ -76,10 +79,18 @@ public:
     bool hasFireballCapacity() const;
     bool allowsBlueRelease() const;
     std::size_t pendingFireballs() const;
+    std::size_t firefoxCount() const;
+    std::size_t pendingFirefoxes() const { return firefoxRespawns_.size(); }
+    std::optional<SpawnSide> lastFirefoxSide() const { return firefoxSide_; }
 
 private:
-    std::size_t updateFireballs(const LevelGeometry& level, const Player& before, const Player& after,
+    struct FlameHit { DeathCause cause; std::size_t id; };
+    std::optional<FlameHit> updateFireballs(const LevelGeometry& level, const Player& before, const Player& after,
                                const HazardInput& hazards, double seconds, std::vector<GameplayEvent>& events);
+    bool spawnFirefox(const LevelGeometry& level, const Player& before, const Player& after,
+                      std::vector<GameplayEvent>& events);
+    void advanceFirefoxSpawns(const LevelGeometry& level, const Player& before, const Player& after,
+                              int difficulty, double seconds, std::vector<GameplayEvent>& events);
     void finishJump(const LevelGeometry& level, const Player& player, std::vector<GameplayEvent>& events);
     bool spawnReadyFireball(const LevelGeometry& level, std::vector<GameplayEvent>& events,
                             std::size_t spawnIndex);
@@ -90,11 +101,19 @@ private:
     std::vector<OilDrum> oilDrums_;
     Hammer hammer_;
     std::mt19937 random_;
+    std::mt19937 firefoxRandom_;
+    std::mt19937 firefoxSpawnRandom_;
+    FirefoxCourse firefoxCourse_;
+    double nextFirefox_ = 0.0;
+    std::size_t initialFirefoxes_ = 0;
+    std::optional<SpawnSide> firefoxSide_;
+    std::vector<double> firefoxRespawns_;
     std::vector<Fireball> fireballs_;
     std::vector<double> timedFireballs_;
     std::vector<DestructionFlash> flashes_;
     std::optional<Point> jumpStart_;
-    std::vector<std::size_t> clearedFireballs_;
+    std::vector<GameplayEvent> clearedFireballs_;
+    bool nearKongDuringJump_ = false;
     std::size_t nextFireballId_ = 1;
     std::size_t deathSource_ = 0;
 };

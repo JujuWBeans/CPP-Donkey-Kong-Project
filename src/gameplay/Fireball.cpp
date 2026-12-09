@@ -42,8 +42,8 @@ const Ladder* nextLadder(const LevelGeometry& level, const std::vector<std::size
 }
 }  // namespace
 
-Fireball::Fireball(std::size_t id, Point feet, int direction, const FireballConfig& config)
-    : id_(id), feet_(feet), direction_(direction < 0 ? -1 : 1),
+Fireball::Fireball(std::size_t id, Point feet, int direction, const FireballConfig& config, FlameKind kind)
+    : id_(id), kind_(kind), feet_(feet), direction_(direction < 0 ? -1 : 1),
       stateTime_(config.emergeDuration), decisionTime_(config.decisionInterval) {}
 
 Rect Fireball::hitbox() const {
@@ -62,6 +62,25 @@ void Fireball::update(const LevelGeometry& level, const std::vector<std::size_t>
                       Point playerFeet, int difficulty, const FireballConfig& config,
                       std::mt19937& random, double seconds) {
     age_ += seconds;
+    if (state_ == FireballState::Retired) {
+        return;
+    }
+    if (kind_ == FlameKind::Firefox && !activeLadder() && !supportAt(level, feet_)) {
+        state_ = FireballState::Falling;
+        fallSpeed_ = std::min(140.0, fallSpeed_ + 380.0 * seconds);
+        const Point next{feet_.x, feet_.y + fallSpeed_ * seconds};
+        if (const auto landed = surface_collision::firstLanding(level, feet_, next)) {
+            feet_ = *landed;
+            fallSpeed_ = 0.0;
+            turn(config, FireballDecision::EdgeTurn);
+        } else {
+            feet_ = next;
+            if (feet_.y >= level.playfield.y + level.playfield.height + 9.0) {
+                state_ = FireballState::Retired;
+            }
+        }
+        return;
+    }
     if (state_ == FireballState::Emerging || state_ == FireballState::Turning) {
         stateTime_ -= seconds;
         if (stateTime_ <= 0.0) {

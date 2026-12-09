@@ -14,7 +14,7 @@ bool coversX(const PlatformSurface& surface, double x) {
 }
 
 bool isPresent(const PlatformSurface& surface, bool includeElevators) {
-    return !surface.elevator || (includeElevators && surface.elevator->active && !surface.elevator->recycled);
+    return surface.active && (!surface.elevator || (includeElevators && surface.elevator->active && !surface.elevator->recycled));
 }
 
 const PlatformSurface* support(const LevelGeometry& level, Point feet, int direction,
