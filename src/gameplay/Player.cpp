@@ -28,6 +28,7 @@ void Player::reset(const LevelGeometry& level) {
     feet_.x = clampX(level, feet_.x);
     feet_.y = std::max(feet_.y, level.playfield.y + hitboxHeight);
     velocity_ = {};
+    walkingVelocity_ = 0.0;
     state_ = PlayerState::Falling;
     if (const auto* surface = supportAt(level, feet_)) {
         feet_.y = surface->heightAt(feet_.x);
@@ -57,6 +58,7 @@ bool Player::beginDeath(DeathCause cause) {
     state_ = PlayerState::Dying;
     animationTime_ = 0.0;
     velocity_ = {};
+    walkingVelocity_ = 0.0;
     return true;
 }
 
@@ -84,11 +86,10 @@ void Player::update(const PlayerInput& input, const LevelGeometry& level, double
     PlayerInput permitted = input;
     if (hammerActive) {
         permitted.jumpPressed = false;
-        if (state_ != PlayerState::Climbing) {
-            permitted.vertical = 0;
-        }
+        permitted.vertical = 0;
     }
     fallDistance_ = 0.0;
+    walkingVelocity_ = 0.0;
     move(permitted, level, seconds);
     const bool inAir = state_ == PlayerState::Jumping || state_ == PlayerState::Falling;
     const bool justLanded = !wasGrounded && oldState != PlayerState::Climbing && grounded();
@@ -133,25 +134,43 @@ void Player::move(const PlayerInput& input, const LevelGeometry& level, double s
 }
 
 void Player::walk(int direction, const LevelGeometry& level, double seconds) {
-    const double speed = direction * config_.walkSpeed;
+    walkingVelocity_ = direction * config_.walkSpeed;
     const Point start = feet_;
-    const double targetX = clampX(level, feet_.x + speed * seconds);
-    feet_ = followSurface(level, feet_, targetX);
-    velocity_ = {(feet_.x - start.x) / seconds, (feet_.y - start.y) / seconds};
-    state_ = feet_.x == start.x ? PlayerState::Idle : PlayerState::Walking;
-
-    if (feet_.x != targetX) {
-        const double remaining = seconds - std::abs((feet_.x - start.x) / speed);
-        fallOriginY_ = feet_.y;
-        velocity_ = {speed, 0.0};
-        state_ = PlayerState::Falling;
-        moveInAir(level, remaining);
-        // A very short ledge drop can land on another surface within the same tick.
-        fallDistance_ = std::max(0.0, feet_.y - fallOriginY_);
+    auto* surface = supportAt(level, feet_, direction);
+    if (!surface) {
+        surface = supportAt(level, feet_);
     }
+    double remaining = seconds;
+    while (remaining > 0.0) {
+        const double speed = walkingVelocity_ + surface->surfaceVelocity;
+        const double targetX = clampX(level, feet_.x + speed * remaining);
+        const double nextX = std::clamp(targetX, surface->left.x, surface->right.x);
+        remaining -= speed == 0.0 ? remaining : std::abs((nextX - feet_.x) / speed);
+        feet_ = {nextX, surface->heightAt(nextX)};
+        if (nextX == targetX) {
+            break;
+        }
+        const int travel = speed > 0.0 ? 1 : -1;
+        const auto* nextSurface = supportAt(level, feet_, travel);
+        if (!nextSurface) {
+            fallOriginY_ = feet_.y;
+            // A belt supplies no airborne force, but carry alone can take us off the edge.
+            velocity_ = {walkingVelocity_ * travel < 0.0 ? 0.0 : walkingVelocity_, 0.0};
+            state_ = PlayerState::Falling;
+            moveInAir(level, remaining, surface);
+            fallDistance_ = std::max(0.0, feet_.y - fallOriginY_);
+            return;
+        }
+        if ((walkingVelocity_ + nextSurface->surfaceVelocity) * travel <= 0.0) {
+            break;  // Neither adjoining surface can carry the player across this seam.
+        }
+        surface = nextSurface;
+    }
+    velocity_ = {(feet_.x - start.x) / seconds, (feet_.y - start.y) / seconds};
+    state_ = direction == 0 || feet_.x == start.x ? PlayerState::Idle : PlayerState::Walking;
 }
 
-void Player::moveInAir(const LevelGeometry& level, double seconds) {
+void Player::moveInAir(const LevelGeometry& level, double seconds, const PlatformSurface* departed) {
     velocity_.y = std::min(velocity_.y + config_.gravity * seconds, config_.maxFallSpeed);
     const double intendedX = feet_.x + velocity_.x * seconds;
     Point next{clampX(level, intendedX), feet_.y + velocity_.y * seconds};
@@ -161,7 +180,7 @@ void Player::moveInAir(const LevelGeometry& level, double seconds) {
         velocity_.y = 0.0;
     }
 
-    if (const auto landing = firstLanding(level, feet_, next)) {
+    if (const auto landing = firstLanding(level, feet_, next, surface_collision::defaultTolerance, departed)) {
         feet_ = *landing;
         velocity_ = {};
         state_ = PlayerState::Idle;
@@ -178,7 +197,8 @@ bool Player::enterLadder(int direction, const LevelGeometry& level) {
     for (std::size_t i = 0; i < level.ladders.size(); ++i) {
         const auto& ladder = level.ladders[i];
         if (!ladder.playerClimbable || std::abs(feet_.x - ladder.centerX) > ladder.width / 2.0 ||
-            clampX(level, ladder.centerX) != ladder.centerX) {
+            clampX(level, ladder.centerX) != ladder.centerX ||
+            (direction > 0 && ladder.visibleTopY && !ladder.connected())) {
             continue;
         }
         const double entryY = direction < 0 ? ladder.bottomY : ladder.topY;
@@ -195,16 +215,24 @@ bool Player::enterLadder(int direction, const LevelGeometry& level) {
 void Player::climb(int direction, const LevelGeometry& level, double seconds) {
     const auto& ladder = level.ladders[ladderIndex_];
     const Point start = feet_;
+    if (feet_.x != ladder.centerX && ladder.visibleTopY && !ladder.connected() &&
+        near(feet_.y, ladder.topY)) {
+        state_ = PlayerState::Idle;
+        velocity_ = {};
+        return;
+    }
     if (direction != 0) {
         if (feet_.x != ladder.centerX) {
             const double step = config_.ladderAlignSpeed * seconds;
             const double targetX = feet_.x + std::clamp(ladder.centerX - feet_.x, -step, step);
             feet_ = followSurface(level, feet_, targetX);
         } else {
-            feet_.y = std::clamp(feet_.y + direction * config_.climbSpeed * seconds,
-                                 ladder.topY, ladder.bottomY);
+            // A rung can retract behind an attached player. Up waits for its return.
+            const double top = direction < 0 ? std::min(feet_.y, ladder.accessibleTopY()) : ladder.topY;
+            feet_.y = std::clamp(feet_.y + direction * config_.climbSpeed * seconds, top, ladder.bottomY);
             const double exitY = direction < 0 ? ladder.topY : ladder.bottomY;
-            if (feet_.y == exitY && supportAt(level, feet_)) {
+            if (feet_.y == exitY && (direction > 0 || !ladder.visibleTopY || ladder.connected()) &&
+                supportAt(level, feet_)) {
                 state_ = PlayerState::Idle;
                 velocity_ = {};
                 return;

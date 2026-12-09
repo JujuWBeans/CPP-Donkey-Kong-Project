@@ -54,6 +54,7 @@ cmake --build build
 | P | Pause or resume the lab, including character sequences |
 | V | Preview the separate final-rescue sequence |
 | F3 | Toggle collision guides and window-title telemetry |
+| F6 | Switch between the movement and conveyor labs |
 | Escape | Exit |
 
 The left ladder connects the starting floor to the middle walkway. Follow that walkway uphill to the second ladder, which connects the two sloped surfaces. Walk to either end of the middle or top walkway to test falling. F3 shows pink platform lines and gold ladder bounds. The hitbox and feet marker are green when grounded and cyan when jumping, falling, or climbing. The title shows the exact state, grounded status, feet position, and velocity.
@@ -64,7 +65,7 @@ The purse, parasol, and hat are lab pickup fixtures. The rescue actor waves on t
 
 ### Tests
 
-Run the deterministic movement, barrel, combat, and stage integration tests after building:
+Run the deterministic movement, barrel, combat, stage integration, and conveyor tests after building:
 
 ```bash
 ctest --test-dir build --output-on-failure
@@ -85,6 +86,12 @@ Then launch the game and check the application and artwork:
 4. Toggle F3 and compare the facing directions, walking cycle, tucked jump, braced fall, and rear-facing ladder poses. At the sloped ladder, check that the reach cycle begins after centering and freezes when the climb key is released. Press R during a paused climb and check that the character returns to the spawn in Idle. Walk off the bottom floor and check the automatic lab reset.
 5. Hold a movement key, switch to another window, release the key there, and return. Confirm the player stays still. Check the default 672 × 768 viewport, resize the window, and confirm the canvas stays centered, proportional, and crisp at integer scales.
 6. Test Escape and the window close button on separate launches. Check for status 0 with `echo $?` immediately after each run.
+
+#### Conveyor lab checks
+
+1. Press **F6** and **F3**. Watch Mario drift without input on the lower belt. Compare **Left** and **Right** against the title's belt, walking, and effective velocities. Tap **Space** without a direction to see drift stop until landing. Check a complete reversal and use **P** to freeze moving devices.
+2. Climb the left ladder to the fixed middle belt. Climb the right ladder during its retracted wait, hold **Up** as it extends, and finish on the upper belt. Try entering it from above while the gap is visible. Walk to the marked goal region to see the departure start from the gorilla's current position.
+3. On separate attempts, clear a lower tub with a jump, strike one using the floor hammer, and allow one to hit Mario. Watch the middle belt feed its oil drum. **F** requests a fireball immediately, and the stage timer can spawn one independently. Compare hammer contact against a tub and contact with the oil flame. Reset with **R** and switch back with **F6**.
 
 See [the movement walkthrough](docs/DESIGN.md#player-controller), [the barrel and thrower walkthrough](docs/DESIGN.md#barrel-hazards), and [the level integration guide](docs/LEVEL_INTEGRATION.md).
 

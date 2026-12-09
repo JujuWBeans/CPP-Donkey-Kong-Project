@@ -3,13 +3,21 @@
 #include "gameplay/SurfaceCollision.hpp"
 
 #include <algorithm>
+#include <limits>
 
 namespace {
 GameplayEvent deathEvent(GameplayEventType type, DeathCause cause, std::size_t id, Point contact) {
     const auto hazard = cause == DeathCause::Barrel ? HazardKind::Barrel :
-                        cause == DeathCause::Fireball ? HazardKind::Fireball : HazardKind::None;
-    return {type, hazard == HazardKind::Barrel ? id : 0,
-            hazard == HazardKind::Fireball ? id : 0, hazard, cause, contact};
+                        cause == DeathCause::Fireball ? HazardKind::Fireball :
+                        cause == DeathCause::CementTub ? HazardKind::CementTub :
+                        cause == DeathCause::OilFlame ? HazardKind::OilFlame : HazardKind::None;
+    GameplayEvent event{type, hazard == HazardKind::Barrel ? id : 0,
+                        hazard == HazardKind::Fireball || hazard == HazardKind::CementTub ? id : 0,
+                        hazard, cause, contact};
+    if (hazard == HazardKind::OilFlame) {
+        event.placementIndex = id;
+    }
+    return event;
 }
 }  // namespace
 
@@ -19,6 +27,13 @@ StageCombat::StageCombat(CombatConfig config)
 void StageCombat::reset(const CombatCourse& course, const BarrelCourse& barrels) {
     course_ = course;
     oilDrums_.assign(barrels.oilDrums.size(), OilDrum(config_.oil));
+    for (std::size_t i = 0; i < std::min(oilDrums_.size(), course_.oilRules.size()); ++i) {
+        oilDrums_[i].setLit(course_.oilRules[i].startsBurning);
+    }
+    timedFireballs_.clear();
+    for (const auto& spawn : course_.timedFireballs) {
+        timedFireballs_.push_back(std::max(0.0, spawn.firstDelay));
+    }
     hammer_.reset(course_.hammerCenters);
     random_.seed(config_.seed);
     fireballs_.clear();
@@ -109,7 +124,7 @@ bool StageCombat::kill(Player& player, DeathCause cause, std::vector<GameplayEve
 void StageCombat::update(Player& player, BarrelHazards& barrels, const LevelGeometry& level,
                          const BarrelCourse& barrelCourse, const PlayerInput& input,
                          HazardInput hazards, double seconds, std::vector<GameplayEvent>& events,
-                         bool combatEnabled) {
+                         bool combatEnabled, ConveyorStage* conveyors) {
     for (auto& flash : flashes_) {
         flash.remaining -= seconds;
     }
@@ -160,6 +175,18 @@ void StageCombat::update(Player& player, BarrelHazards& barrels, const LevelGeom
             spawnReadyFireball(level, events, *spawn);
         }
     }
+    for (std::size_t i = 0; i < timedFireballs_.size(); ++i) {
+        auto& remaining = timedFireballs_[i];
+        const auto& schedule = course_.timedFireballs[i];
+        if (schedule.burningDrum && (*schedule.burningDrum >= oilDrums_.size() ||
+            oilDrums_[*schedule.burningDrum].state() != OilState::Burning)) {
+            continue;
+        }
+        remaining -= seconds;
+        if (remaining <= 0.0 && spawnFireball(level, events, schedule.spawn)) {
+            remaining = schedule.interval > 0.0 ? schedule.interval : std::numeric_limits<double>::infinity();
+        }
+    }
     if (course_.steerUsingOilState) {
         hazards.oilLit = oilDrums_.empty() || std::any_of(oilDrums_.begin(), oilDrums_.end(),
                                                         [](const OilDrum& drum) { return drum.lit(); });
@@ -183,17 +210,37 @@ void StageCombat::update(Player& player, BarrelHazards& barrels, const LevelGeom
         }
     }
     const auto fireballHit = updateFireballs(level, before, player, hazards, seconds, events);
+    const auto tubHit = conveyors ? conveyors->updateTubs(before, player, hazards.hammer, oilDrums_.size(),
+                                                         seconds, events) : 0;
     for (std::size_t i = firstHazardEvent; i < events.size(); ++i) {
         if (events[i].type == GameplayEventType::HazardDestroyedByHammer) {
             flashes_.push_back({events[i].location, config_.flashDuration});
+        } else if (events[i].type == GameplayEventType::CementTubConsumed) {
+            oilDrums_[*events[i].placementIndex].acceptCementTub();
         }
     }
-    if (barrelHit != 0 || fireballHit != 0) {
+    std::optional<std::size_t> flameHit;
+    for (std::size_t i = 0; i < std::min(oilDrums_.size(), course_.oilRules.size()); ++i) {
+        const auto& flame = course_.oilRules[i].lethalFlame;
+        if (flame && oilDrums_[i].lit() && sweptOverlap(before.hitbox(), player.hitbox(), *flame, *flame)) {
+            flameHit = i;
+            break;
+        }
+    }
+    const bool survived = barrelHit == 0 && fireballHit == 0 && tubHit == 0 && !flameHit;
+    if (!survived) {
         events.erase(std::remove_if(events.begin() + firstHazardEvent, events.end(), [](const auto& e) {
             return e.type == GameplayEventType::PlayerJumpedOverBarrel;
         }), events.end());
-        kill(player, barrelHit != 0 ? DeathCause::Barrel : DeathCause::Fireball, events,
-             barrelHit != 0 ? barrelHit : fireballHit);
+        if (barrelHit != 0) {
+            kill(player, DeathCause::Barrel, events, barrelHit);
+        } else if (fireballHit != 0) {
+            kill(player, DeathCause::Fireball, events, fireballHit);
+        } else if (tubHit != 0) {
+            kill(player, DeathCause::CementTub, events, tubHit);
+        } else {
+            kill(player, DeathCause::OilFlame, events, *flameHit);
+        }
     } else {
         finishJump(level, player, events);
     }

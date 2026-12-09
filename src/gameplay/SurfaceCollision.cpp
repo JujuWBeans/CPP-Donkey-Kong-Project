@@ -39,7 +39,8 @@ Point followSurface(const LevelGeometry& level, Point feet, double targetX, doub
     return feet;
 }
 
-std::optional<Point> firstLanding(const LevelGeometry& level, Point from, Point to, double tolerance) {
+std::optional<Point> firstLanding(const LevelGeometry& level, Point from, Point to, double tolerance,
+                                  const PlatformSurface* departed) {
     if (to.y < from.y) {
         return std::nullopt;
     }
@@ -58,7 +59,7 @@ std::optional<Point> firstLanding(const LevelGeometry& level, Point from, Point 
         if (time > earliest || !coversX(surface, x)) {
             continue;
         }
-        if (time == 0.0 && ((x == surface.left.x && to.x < x) ||
+        if (time == 0.0 && (&surface == departed || (x == surface.left.x && to.x < x) ||
                             (x == surface.right.x && to.x > x))) {
             continue;  // The player is stepping away from this edge.
         }

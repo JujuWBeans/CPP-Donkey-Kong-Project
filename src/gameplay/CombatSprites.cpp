@@ -85,6 +85,13 @@ void drawOilDrum(Rect drum, const OilDrum& oil) {
         filled({x - 2, drum.y - height, 4, height + 1}, flameColor('o', false));
         filled({x, drum.y - height + 2, 2, height - 1}, flameColor('y', false));
     }
+    if (oil.consumptionFlash() > 0.0) {
+        const double rise = std::round(10.0 * (1.0 - oil.consumptionFlash() / 0.24));
+        const double x = std::round(drum.x + drum.width / 2);
+        filled({x - 6, drum.y - 4 - rise, 2, 2}, flameColor('o', false));
+        filled({x + 5, drum.y - 3 - rise, 2, 2}, flameColor('y', false));
+        filled({x - 1, drum.y - 7 - rise, 2, 2}, flameColor('y', false));
+    }
 }
 
 void drawStageCombat(const StageCombat& combat, const Player& player, bool debug) {

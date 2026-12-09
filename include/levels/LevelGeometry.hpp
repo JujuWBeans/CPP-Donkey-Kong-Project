@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <vector>
 
 struct Point {
@@ -17,6 +18,7 @@ struct Rect {
 struct PlatformSurface {
     Point left;
     Point right;  // Strictly to the right of left.
+    double surfaceVelocity = 0.0;  // Signed horizontal belt speed in live geometry.
 
     double heightAt(double x) const {
         const double fraction = (x - left.x) / (right.x - left.x);
@@ -32,6 +34,10 @@ struct Ladder {
     bool playerClimbable = true;
     bool complete = true;
     bool barrelPathOnIncomplete = false;
+    std::optional<double> visibleTopY = std::nullopt;  // Dynamic ladder only.
+
+    double accessibleTopY() const { return visibleTopY.value_or(topY); }
+    bool connected() const { return complete && accessibleTopY() == topY; }
 };
 
 struct LevelGeometry {

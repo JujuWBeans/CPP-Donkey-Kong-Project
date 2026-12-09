@@ -46,6 +46,6 @@ private:
     FireballDecision lastDecision_ = FireballDecision::Spawned;
     double stateTime_;
     double decisionTime_;
-    double climbTarget_ = 0.0;
+    std::size_t ladderIndex_ = 0;
     double age_ = 0.0;
 };

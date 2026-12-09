@@ -89,7 +89,7 @@ bool BarrelHazards::spawnAt(const LevelGeometry& level, Point contact, int direc
 bool BarrelHazards::releaseAt(const LevelGeometry& level, Point contact, int direction, BarrelRelease release,
                               const Rect* oil, std::optional<std::size_t> emitter,
                               std::vector<GameplayEvent>& events) {
-    if (!enabled_ || barrels_.size() >= config_.maxActive) {
+    if (!enabled_ || !releasesAllowed_ || barrels_.size() >= config_.maxActive) {
         return false;
     }
     double drift = 0.0;
@@ -190,7 +190,7 @@ void BarrelHazards::update(const LevelGeometry& level, const BarrelCourse& cours
         return barrel.state() == BarrelState::Inactive;
     }), barrels_.end());
 
-    if (input.automaticSpawn) {
+    if (input.automaticSpawn && releasesAllowed_) {
         for (std::size_t i = 0; i < emitters_.size(); ++i) {
             auto& emitter = emitters_[i];
             if (emitter.thrower.update(barrels_.size() < config_.maxActive, config_.thrower, timingRandom_, seconds) &&

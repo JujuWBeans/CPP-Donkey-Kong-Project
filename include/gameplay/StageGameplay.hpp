@@ -9,7 +9,8 @@ class StageGameplay {
 public:
     StageGameplay(PlayerConfig player = {}, HazardConfig barrels = {}, CombatConfig combat = {});
     void reset(const LevelGeometry& level, const BarrelCourse& barrels, const CombatCourse& combat,
-               const StageMarkers& markers, std::vector<GameplayEvent>& events);
+               const StageMarkers& markers, std::vector<GameplayEvent>& events,
+               const ConveyorCourse& conveyors = {});
     void update(const LevelGeometry& level, const BarrelCourse& course, const PlayerInput& input,
                 HazardInput hazards, double seconds, std::vector<GameplayEvent>& events,
                 StageTickMode mode = StageTickMode::Active, bool combatEnabled = true);
@@ -22,10 +23,12 @@ public:
     const StageCombat& combat() const { return combat_; }
     StageCombat& combat() { return combat_; }
     const StageObjectives& objectives() const { return objectives_; }
+    const ConveyorStage& conveyors() const { return conveyors_; }
 
 private:
     Player player_;
     BarrelHazards barrels_;
     StageCombat combat_;
     StageObjectives objectives_;
+    ConveyorStage conveyors_;
 };

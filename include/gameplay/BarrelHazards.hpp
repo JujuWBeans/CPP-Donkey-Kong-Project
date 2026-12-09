@@ -51,6 +51,7 @@ class BarrelHazards {
 public:
     explicit BarrelHazards(HazardConfig config = {});
     void setEnabled(bool enabled);
+    void allowReleases(bool allowed) { releasesAllowed_ = allowed; }
     void reset();
     void reset(const BarrelCourse& course);
     void update(const LevelGeometry& level, const BarrelCourse& course,
@@ -85,4 +86,5 @@ private:
     std::optional<BarrelDecisionTrace> lastDecision_;
     bool touching_ = false;
     bool enabled_ = true;
+    bool releasesAllowed_ = true;
 };

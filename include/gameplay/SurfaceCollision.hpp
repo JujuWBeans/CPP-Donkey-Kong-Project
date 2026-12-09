@@ -12,5 +12,6 @@ const PlatformSurface* supportAt(const LevelGeometry& level, Point feet,
 Point followSurface(const LevelGeometry& level, Point feet, double targetX,
                     double tolerance = defaultTolerance);
 std::optional<Point> firstLanding(const LevelGeometry& level, Point from, Point to,
-                                  double tolerance = defaultTolerance);
+                                  double tolerance = defaultTolerance,
+                                  const PlatformSurface* departed = nullptr);
 }  // namespace surface_collision

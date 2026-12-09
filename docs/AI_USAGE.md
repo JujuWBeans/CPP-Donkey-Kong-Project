@@ -63,6 +63,14 @@ The student brief requested production integration where teammate code was avail
 
 Codex implemented original character and pickup artwork, `StageObjectives`, and the `StageGameplay` integration API. It extended placement and event contracts, added the lab goal and developer preview, and wrote integration tests and the teammate handoff. The Windows build and all four CTest suites passed. The Windows smoke harness used posted keyboard input, pixel samples, and telemetry to check a pickup, pause, both ladder dismounts, goal entry, departure, reset, and final-rescue preview. Native macOS and production gameplay remain pending.
 
+## Phase 5A
+
+The student-provided brief asked for configurable conveyors, cement-tub routing and interactions, retractable ladders, upper-belt character behavior, stage-specific oil and fireballs, an isolated lab, and regression coverage. It asked for source-based arcade comparisons, a teammate configuration example, and a branch left ready for student review.
+
+Codex inspected the Windows branch, GitHub branch refs, existing gameplay classes, the teammate's platform renderer, and the four baseline CTest suites. It researched belt updates and carry, ladder hanging, tub behavior, Kong's harmless contact and chest beat, oil and fireballs, and the 512-frame hammer timer. The [annotated board update](https://computerarcheology.com/Arcade/DonkeyKong/Code.html#update50mConveyorObjects), [annotated hammer update](https://computerarcheology.com/Arcade/DonkeyKong/Code.html#updateActiveHammer), [50m description](https://www.mariowiki.com/50m), [cement tub description](https://www.mariowiki.com/Cement_tub), [NinDB guide](https://nindb.net/guides/old/donkey-kong/index.html), and [Arcade-History guide](https://www.arcade-history.com/game/666) informed the behavior. Codex attempted the requested [StrategyWiki walkthrough](https://strategywiki.org/wiki/Donkey_Kong/Walkthrough), which was inaccessible during this pass.
+
+Codex wrote the C++ implementation, original tub and device visuals, the conveyor-lab fixture, deterministic tests, and the integration documentation. It reused existing character poses and shared geometry, collision, hammer, death, and event systems. The Windows MSYS2 UCRT64 build and five CTest suites passed. A Win32 smoke harness checked the animated belt pixels at 672 × 768, stage switching, F3 telemetry, jumping, arrival on the fixed belt via the complete ladder, reversal and retraction telemetry, pause, reset, and Escape. Native macOS and play on a production conveyor layout remain unverified. This entry records the student prompt and the work Codex performed.
+
 ## Student contribution log
 
 Each student can record dated entries describing their own design decisions, code or documentation contributions, review findings, and tests they actually ran. Include files or commit IDs when available.

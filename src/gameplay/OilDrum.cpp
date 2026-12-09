@@ -7,6 +7,11 @@ OilDrum::OilDrum(OilConfig config) : config_(config) {}
 void OilDrum::reset() {
     setLit(false);
     consumed_.clear();
+    consumptionFlash_ = 0.0;
+}
+
+void OilDrum::acceptCementTub() {
+    consumptionFlash_ = 0.24;
 }
 
 void OilDrum::setLit(bool lit) {
@@ -36,6 +41,7 @@ void OilDrum::acceptBlue(std::size_t barrelId, std::size_t active, std::size_t c
 }
 
 std::size_t OilDrum::advance(double seconds) {
+    consumptionFlash_ = std::max(0.0, consumptionFlash_ - seconds);
     if (!lit()) {
         return 0;
     }
