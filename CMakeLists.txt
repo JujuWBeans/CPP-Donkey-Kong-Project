@@ -13,6 +13,8 @@ add_library(arcade_gameplay STATIC
     src/gameplay/BarrelHazards.cpp
     src/gameplay/BarrelSteering.cpp
     src/gameplay/BarrelThrower.cpp
+    src/gameplay/ConveyorStage.cpp
+    src/gameplay/ConveyorLabLayout.cpp
     src/gameplay/Fireball.cpp
     src/gameplay/Hammer.cpp
     src/gameplay/HitboxCollision.cpp
@@ -30,6 +32,7 @@ add_executable(arcade_foundation
     src/main.cpp
     src/core/Application.cpp
     src/gameplay/CombatSprites.cpp
+    src/gameplay/ConveyorSprites.cpp
     src/gameplay/HazardSprites.cpp
     src/gameplay/ObjectiveSprites.cpp
     src/gameplay/MovementLab.cpp
@@ -58,4 +61,7 @@ if(BUILD_TESTING)
     add_executable(stage_integration_tests tests/StageIntegrationTests.cpp)
     target_link_libraries(stage_integration_tests PRIVATE arcade_gameplay)
     add_test(NAME stage_integration COMMAND stage_integration_tests)
+    add_executable(conveyor_tests tests/ConveyorTests.cpp)
+    target_link_libraries(conveyor_tests PRIVATE arcade_gameplay)
+    add_test(NAME conveyor_stage COMMAND conveyor_tests)
 endif()

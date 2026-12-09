@@ -1,10 +1,13 @@
 #include "core/Application.hpp"
 
 #include "gameplay/CombatSprites.hpp"
+#include "gameplay/ConveyorLab.hpp"
+#include "gameplay/ConveyorSprites.hpp"
 #include "gameplay/HazardSprites.hpp"
 #include "gameplay/MovementLab.hpp"
 #include "gameplay/ObjectiveSprites.hpp"
 #include "gameplay/PlayerSprite.hpp"
+#include "gameplay/SurfaceCollision.hpp"
 
 #include <allegro5/allegro_primitives.h>
 
@@ -20,7 +23,8 @@ constexpr int logicalWidth = 224;
 constexpr int logicalHeight = 256;
 constexpr int windowScale = 3;
 constexpr double secondsPerTick = 1.0 / 60.0;
-constexpr char windowTitle[] = "Gameplay Lab | Arrows/WASD | Space Jump | P Pause | R Reset | F3 Diagnostics";
+constexpr char windowTitle[] = "Gameplay Lab | Arrows/WASD | Space Jump | P Pause | R Reset | F3 Diagnostics | F6 Switch Lab";
+constexpr char conveyorTitle[] = "Conveyor Lab | Arrows/WASD | Space Jump | P Pause | R Reset | F3 Diagnostics | F6 Switch Lab";
 
 const char* stateName(PlayerState state) {
     switch (state) {
@@ -65,6 +69,9 @@ const char* eventName(GameplayEventType event) {
     case GameplayEventType::ItemCollected: return "Item collected";
     case GameplayEventType::StageGoalReached: return "Goal reached";
     case GameplayEventType::CharacterSequenceCompleted: return "Sequence complete";
+    case GameplayEventType::CementTubSpawned: return "Tub spawned";
+    case GameplayEventType::CementTubConsumed: return "Tub fed to oil";
+    case GameplayEventType::PlayerJumpedOverCementTub: return "Tub cleared";
     }
     return "";
 }
@@ -77,6 +84,8 @@ const char* deathName(DeathCause cause) {
     case DeathCause::Fall: return "fall";
     case DeathCause::OutOfBounds: return "out of bounds";
     case DeathCause::Other: return "other";
+    case DeathCause::CementTub: return "cement tub";
+    case DeathCause::OilFlame: return "oil flame";
     }
     return "";
 }
@@ -225,7 +234,7 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
         }
         if ((labPaused_ || gameplay_.objectives().sequence().started()) &&
             key != ALLEGRO_KEY_ESCAPE && key != ALLEGRO_KEY_P &&
-            key != ALLEGRO_KEY_R && key != ALLEGRO_KEY_F3) {
+            key != ALLEGRO_KEY_R && key != ALLEGRO_KEY_F3 && key != ALLEGRO_KEY_F6) {
             break;
         }
         if (key == ALLEGRO_KEY_ESCAPE) {
@@ -243,7 +252,13 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
             rescuePreviewPending_ = false;
         } else if (key == ALLEGRO_KEY_V) {
             rescuePreviewPending_ = true;
-        } else if (key == ALLEGRO_KEY_B) {
+        } else if (key == ALLEGRO_KEY_F6) {
+            conveyorLabActive_ = !conveyorLabActive_;
+            gameplay_.barrels().setEnabled(true);
+            resetLab();
+            nextDebugTitleUpdate_ = 0.0;
+            al_set_window_title(display, conveyorLabActive_ ? conveyorTitle : windowTitle);
+        } else if (key == ALLEGRO_KEY_B && !conveyorLabActive_) {
             gameplay_.barrels().setEnabled(!gameplay_.barrels().enabled());
             gameplay_.combat().reset(movementLabCombatCourse(), movementLabBarrelCourse());
             manualRelease_.reset();
@@ -269,7 +284,7 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
             showCollision_ = !showCollision_;
             nextDebugTitleUpdate_ = 0.0;
             if (!showCollision_) {
-                al_set_window_title(display, windowTitle);
+                al_set_window_title(display, conveyorLabActive_ ? conveyorTitle : windowTitle);
             }
         }
         break;
@@ -303,8 +318,8 @@ void Application::update(double seconds) {
     const bool up = keys_[ALLEGRO_KEY_UP] || keys_[ALLEGRO_KEY_W];
     const bool down = keys_[ALLEGRO_KEY_DOWN] || keys_[ALLEGRO_KEY_S];
     const PlayerInput input{right - left, down - up, std::exchange(jumpPending_, false)};
-    const auto& level = movementLab();
-    const auto& course = movementLabBarrelCourse();
+    const auto& level = conveyorLabActive_ ? conveyorLab().geometry : movementLab();
+    const auto& course = conveyorLabActive_ ? conveyorLab().barrels : movementLabBarrelCourse();
     if (std::exchange(rescuePreviewPending_, false)) {
         gameplay_.startSequence({CharacterSequenceKind::FinalRescue, 1.1, 0, std::nullopt}, course);
     }
@@ -325,7 +340,7 @@ void Application::update(double seconds) {
         if (event.type == GameplayEventType::PlayerDeathAnimationCompleted) {
             labRespawnDelay_ = 0.20;
         } else if (event.type == GameplayEventType::StageGoalReached) {
-            gameplay_.startSequence(movementLabDeparture(), course);
+            gameplay_.startSequence(conveyorLabActive_ ? conveyorLab().departure : movementLabDeparture(), course);
         }
     }
     if (gameplay_.barrels().enabled() && gameplay_.player().deathCause() == DeathCause::None &&
@@ -341,8 +356,13 @@ void Application::update(double seconds) {
 }
 
 void Application::resetLab() {
-    gameplay_.reset(movementLab(), movementLabBarrelCourse(), movementLabCombatCourse(),
-                    movementLabMarkers(), events_);
+    if (conveyorLabActive_) {
+        const auto& lab = conveyorLab();
+        gameplay_.reset(lab.geometry, lab.barrels, lab.combat, lab.markers, events_, lab.conveyors);
+    } else {
+        gameplay_.reset(movementLab(), movementLabBarrelCourse(), movementLabCombatCourse(),
+                        movementLabMarkers(), events_);
+    }
     labRespawnDelay_ = 0.0;
     labPaused_ = false;
     rescuePreviewPending_ = false;
@@ -399,6 +419,25 @@ void Application::refreshDebugTitle(ALLEGRO_DISPLAY* display) {
     const char* labMode = labPaused_ ? "PAUSED" : sequence.completed() ? "COMPLETE" :
                           sequence.started() ? "SEQUENCE" : "PLAYING";
     char title[620];
+    if (conveyorLabActive_) {
+        const auto& conveyors = gameplay_.conveyors();
+        const auto& level = conveyors.geometry(conveyorLab().geometry);
+        const auto* surface = gameplay_.player().grounded() ? surface_collision::supportAt(level, feet) : nullptr;
+        const auto ladder = gameplay_.player().activeLadder().value_or(conveyorLab().conveyors.ladders.front().ladder);
+        const auto& tubs = conveyors.tubs();
+        const auto route = tubs.empty() ? -1 : static_cast<int>(tubs.front().route);
+        std::snprintf(title, sizeof(title),
+                      "Conveyor %s | %s X%.1f Y%.1f | Floor %td Belt %+.1f Walk %+.1f Xvel %+.1f"
+                      " | Tub %zu route %d | L%zu %s Y%.1f | Kong %s | Oil %s | %s",
+                      labMode, stateName(gameplay_.player().state()), feet.x, feet.y,
+                      surface ? surface - level.platforms.data() : std::ptrdiff_t{-1},
+                      surface ? surface->surfaceVelocity : 0.0, gameplay_.player().walkingVelocity(), velocity.x,
+                      tubs.size(), route, ladder, level.ladders[ladder].connected() ? "linked" : "gap",
+                      level.ladders[ladder].accessibleTopY(), conveyors.kong()->beating ? "beat" : "ride",
+                      oilLabel, eventLabel);
+        al_set_window_title(display, title);
+        return;
+    }
     std::snprintf(title, sizeof(title),
                   "%s | D%d oil %s | Fireballs %zu +%zu %s | Hammer %s %.1fs | %s | Fall %.1f death %s"
                   " | auto %s seed %lu | %s | %s"
@@ -421,8 +460,13 @@ void Application::render(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* canvas) const
     al_set_target_bitmap(canvas);
     al_clear_to_color(al_map_rgb(20, 24, 38));
 
-    drawMovementLab(movementLab());
-    const auto& course = movementLabBarrelCourse();
+    const auto& authored = conveyorLabActive_ ? conveyorLab().geometry : movementLab();
+    const auto& level = gameplay_.conveyors().geometry(authored);
+    drawMovementLab(level);
+    if (conveyorLabActive_) {
+        drawConveyors(level, gameplay_.conveyors(), showCollision_);
+    }
+    const auto& course = conveyorLabActive_ ? conveyorLab().barrels : movementLabBarrelCourse();
     const auto& sequence = gameplay_.objectives().sequence();
     for (std::size_t i = 0; i < course.oilDrums.size(); ++i) {
         drawOilDrum(course.oilDrums[i], gameplay_.combat().oilDrums()[i]);
@@ -436,6 +480,9 @@ void Application::render(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* canvas) const
                     gameplay_.barrels().emitters()[i].thrower.pose(),
                     gameplay_.barrels().nextRelease(course, hazardInput_.difficulty, gameplay_.combat().allowsBlueRelease(), i).color);
     }
+    if (const auto& kong = gameplay_.conveyors().kong()) {
+        drawConveyorKong(*kong, sequence.throwerFeet(0));
+    }
     for (const auto& barrel : gameplay_.barrels().barrels()) {
         drawBarrel(barrel);
         if (showCollision_) {
@@ -448,7 +495,12 @@ void Application::render(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* canvas) const
         drawStageCombat(gameplay_.combat(), gameplay_.player(), showCollision_);
     }
     if (showCollision_) {
-        drawCollisionDebug(movementLab(), gameplay_.player());
+        drawCollisionDebug(level, gameplay_.player());
+        if (conveyorLabActive_ && gameplay_.combat().oilDrums().front().lit()) {
+            const auto area = *conveyorLab().combat.oilRules.front().lethalFlame;
+            al_draw_rectangle(area.x, area.y, area.x + area.width, area.y + area.height,
+                              al_map_rgb(255, 130, 160), 1);
+        }
     }
 
     al_set_target_backbuffer(display);

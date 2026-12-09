@@ -7,7 +7,7 @@ The level author owns placements, counts, routing, and stage-specific settings. 
 | Platforms and ladders | `LevelGeometry`. Platform endpoints run left to right. A slope uses the same geometry as a flat platform with different endpoint heights. Keep vector indices stable during a run. |
 | Mario starts, rescue actors, and goals | Choose a Mario start from `StageMarkers::playerStarts`. `paulineAnchors` places the original rescue actors. Each `StageGoal` supplies a feet region and optional support surface and top-of-ladder exit requirement. |
 | Throwers and barrel routes | `BarrelCourse::throwers` and `routing` in `include/gameplay/BarrelHazards.hpp`. Each thrower has a feet anchor, release contact, initial direction, and optional target oil drum for its blue opener. Use `spawnAt` for placed barrels that need no thrower. |
-| Oil drums | `BarrelCourse::oilDrums`. Each rectangle is a barrel destination and has independent ignition state. |
+| Oil drums | `BarrelCourse::oilDrums` supplies fixture rectangles even on stages without barrels. `CombatCourse::oilRules` optionally gives each indexed drum an initial state and a lethal flame region. |
 | Fireball starts and hammer pickups | `CombatCourse::fireballSpawns` and `hammerCenters` in `include/gameplay/StageCombat.hpp`. Fireball starts use supported feet positions and initial directions. Hammer pickups use center coordinates. |
 | Collectibles and future hazards | `StageMarkers::collectibles` accepts typed purse, parasol, and hat placements with optional pickup boxes. Future hazard markers carry a kind and anchor for their eventual controllers. |
 
@@ -72,9 +72,44 @@ void configureExample() {
 
 For a different stage, leave `oilFireballSpawns` empty or put `std::nullopt` at a drum's index. Blue barrels still ignite that drum. A stage with no drums uses ordinary contextual barrel steering. For a custom oil/steering policy, set `steerUsingOilState = false` and supply `HazardInput::oilLit` each tick. With the default policy, any lit drum ends the stage-wide unlit steering override. If a barrel's sweep intersects multiple drum rectangles in one tick, declaration order resolves the destination. Keep drum hitboxes separate for ordinary play.
 
+## Conveyor configuration
+
+Author platform footprints and the two full ladder endpoints in `LevelGeometry`. Pass an optional `ConveyorCourse` to the same `StageGameplay::reset` call used by the ramp stage. The following small example assumes platforms 0 and 1 are joined horizontal surfaces, platform 2 is an upper belt that contains X = 70–140, and ladder 0 connects the lower and upper surfaces. Supply the indicated coordinates at the heights of your actual platforms.
+
+```cpp
+ConveyorCourse factory;
+factory.belts = {{0, 18, 1, 3.0}, {1, 24, 1, 3.0}, {2, 14, -1, 3.0}};
+factory.ladders = {{0, 18, 28, 3.0, 1.0, 0.0, true}};
+factory.tubRoutes = {{{0, 1}, {{{172, 173, 12, 7}, 0}}}};
+factory.tubSpawns = {{0, 0, 40, 1.0, 3.5, 1}};
+factory.maxTubs = 4;
+factory.kong = ConveyorKongPlacement{2, 100, 70, 140, 3.0, 0.5, 0.0};
+
+BarrelCourse objects;
+objects.oilDrums = {{171, 165, 14, 15}};
+CombatCourse combat;
+combat.oilRules = {{true, Rect{174, 158, 8, 9}}};
+combat.hammerCenters = {{95, 170}};
+combat.fireballSpawns = {{{152, 180}, -1}};
+combat.fireballLadders = {0};
+combat.timedFireballs = {{0, 5.0, 9.0, 0}};
+
+game.reset(level, objects, combat, markers, events, factory);
+const auto& liveLevel = game.conveyors().geometry(level);
+```
+
+- A belt references one horizontal platform. `speed` is a nonnegative magnitude in logical pixels per second, `direction` is `-1` or `1`, and `reverseEvery` is the time between flips in seconds. Use zero for fixed direction and `active = false` for a stationary walkable belt. Use matching periods and `phaseOffset` values to synchronize belts on the shared stage clock. Initial directions may differ. Leave the live `surfaceVelocity` field at its default in authored surfaces.
+- A dynamic ladder references a complete ladder. Set the shortened length, travel speed, extended and retracted dwell times, clock offset, and initial end of the cycle. Use matching cycle lengths and offsets to synchronize multiple ladders. To line up a chest beat with a reversal or retraction, use compatible periods and offsets. Leave the live `visibleTopY` field empty in authored ladders. Existing broken ladder flags still describe permanent breaks.
+- A tub spawn names the route, starting platform index, X, initial delay, time between successful spawns, and allowed belt direction. Direction zero accepts either sign. A blocked point waits for a clear hitbox, valid running direction, and available population slot. A route lists its belt sections left to right with matching endpoints. Tubs wait at a seam if the next belt cannot carry them in the same direction. They leave open ends or a destination rectangle. Give the rectangle an optional drum index to trigger a consumption effect. Place spawns and destinations on the playable footprint.
+- The optional `ConveyorKongPlacement` selects conveyor behavior and disables barrel release for the stage. Author his upper platform, center bounds, starting X, beat interval, beat duration, and offset. Set `beatEvery` to zero for ride-only behavior. In the existing departure cue use `SequenceTravel{0, destination, carryOffset}` for conveyor Kong. Supply the exit rule through `StageMarkers::goals` and decide the next stage in the coordinator.
+- `TimedFireballSpawn` supplies the spawn index, first delay, repeat interval, and an optional drum that must be burning for the timer to run. Use a zero interval for a one-shot, leave the vector empty for manual or blue-barrel-only spawning, and set `CombatConfig::maxFireballs` for the stage population cap. Tub consumption is independent of these timers. Omit `lethalFlame` for decor-only drums. Supply one `oilRules` entry per drum that needs custom behavior, in the same order as the placements.
+- During rendering read `liveLevel` each frame, as a fresh reference after reset. Use its `accessibleTopY()` and `connected()` for custom ladders or call `drawRetractableLadders`. `ConveyorSprites.hpp` also exposes the conveyor visuals and moving character. During a character cue pass `game.objectives().sequence().throwerFeet(0)` to `drawConveyorKong`. `F6` in the existing application opens the independent developer fixture in `ConveyorLabLayout.cpp`.
+
 ## Events and reset
 
 Call `StageGameplay::reset` after the coordinator selects a start and whenever it reloads or replaces a stage. It restores placement-driven state and replaces the current event batch with `PlayerReset`. Emitters and drums use placement indices scoped to that stage. `GameplayEvent::placementIndex` identifies the emitter in `BarrelSpawned`, drum in `BlueBarrelReachedOil` or `OilDrumIgnited`, configured start in `FireballSpawned`, and placement in `ItemCollected` or `StageGoalReached`. `barrelId` and `entityId` identify runtime instances. [Event table](DESIGN.md#gameplay-events-and-coordination)
+
+For cement tubs, `entityId` identifies the tub for the current attempt. `CementTubSpawned` carries its spawn placement index, and `CementTubConsumed` carries its destination drum index. Award any clearance through `PlayerJumpedOverCementTub` after safe landing. Destruction uses `HazardDestroyedByHammer` with `HazardKind::CementTub`. For `PlayerDeathStarted` and `PlayerDeathAnimationCompleted`, cement-tub deaths carry the entity ID and oil-flame deaths carry the drum placement index. Reset discards old tub IDs, pending credits, and timer state. Consume each tick's event batch once.
 
 ## Production coordinator handoff
 

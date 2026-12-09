@@ -34,6 +34,7 @@ private:
     bool rescuePreviewPending_ = false;
     bool jumpPending_ = false;
     bool showCollision_ = false;
+    bool conveyorLabActive_ = false;
     double nextDebugTitleUpdate_ = 0.0;
     double labRespawnDelay_ = 0.0;
 };

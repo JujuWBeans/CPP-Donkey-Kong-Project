@@ -6,7 +6,7 @@
 #include <vector>
 
 struct HammerConfig {
-    double duration = 11.0;
+    double duration = 512.0 / 60.0;
     double poseDuration = 0.15;
 };
 

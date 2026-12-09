@@ -25,7 +25,7 @@ const Ladder* nextLadder(const LevelGeometry& level, const std::vector<std::size
         const auto& ladder = level.ladders[index];
         const double distance = (ladder.centerX - from.x) * direction;
         if (distance <= 0.0 || (to.x - ladder.centerX) * direction < 0.0 ||
-            !ladder.complete || ladder.width <= 0.0 || ladder.topY >= ladder.bottomY ||
+            !ladder.connected() || ladder.width <= 0.0 || ladder.topY >= ladder.bottomY ||
             (nearest && distance >= (nearest->centerX - from.x) * direction)) {
             continue;
         }
@@ -70,10 +70,16 @@ void Fireball::update(const LevelGeometry& level, const std::vector<std::size_t>
         return;
     }
     if (state_ == FireballState::ClimbingUp || state_ == FireballState::ClimbingDown) {
-        const double distance = climbTarget_ - feet_.y;
+        const auto& ladder = level.ladders[ladderIndex_];
+        const bool up = state_ == FireballState::ClimbingUp;
+        const double target = up ? std::min(feet_.y, ladder.accessibleTopY()) : ladder.bottomY;
+        const double distance = target - feet_.y;
         const double step = config.climbSpeed * seconds;
         if (std::abs(distance) <= step) {
-            feet_.y = climbTarget_;
+            feet_.y = target;
+            if (up && !ladder.connected()) {
+                return;
+            }
             state_ = FireballState::Walking;
             decisionTime_ = config.decisionInterval;
             if (!supportAt(level, feet_, direction_)) {
@@ -98,7 +104,11 @@ void Fireball::update(const LevelGeometry& level, const std::vector<std::size_t>
         }
     }
 
-    const double x = feet_.x + direction_ * config.walkSpeed * seconds;
+    const auto* surface = supportAt(level, feet_, direction_);
+    // Leave enough own traction to turn away from a moving belt at its edge.
+    const double carry = surface ? surface->surfaceVelocity * direction_ : 0.0;
+    const double speed = std::max(config.walkSpeed * 0.25, config.walkSpeed + carry);
+    const double x = feet_.x + direction_ * speed * seconds;
     const Point reached = followSurface(level, feet_, x);
     const double floorDelta = playerFeet.y - feet_.y;
     if (std::abs(floorDelta) > config.floorDeadZone) {
@@ -106,7 +116,7 @@ void Fireball::update(const LevelGeometry& level, const std::vector<std::size_t>
         if (const auto* ladder = nextLadder(level, eligible, feet_, reached, direction_, upward)) {
             if (chance(config.ladderPercent, difficulty, config.difficultyStep, random)) {
                 feet_ = {ladder->centerX, upward ? ladder->bottomY : ladder->topY};
-                climbTarget_ = upward ? ladder->topY : ladder->bottomY;
+                ladderIndex_ = static_cast<std::size_t>(ladder - level.ladders.data());
                 state_ = upward ? FireballState::ClimbingUp : FireballState::ClimbingDown;
                 lastDecision_ = FireballDecision::LadderTaken;
                 return;

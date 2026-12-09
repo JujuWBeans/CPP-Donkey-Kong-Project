@@ -117,7 +117,7 @@ std::optional<LadderDecision> Barrel::roll(const LevelGeometry& level, const Bar
     while (const auto* ladder = nextLadder(level, routing.eligibleLadders, probe, reached,
                                            direction_, config.contactTolerance)) {
         probe = followSurface(level, probe, ladder->centerX, config.contactTolerance);
-        const bool valid = (ladder->complete || ladder->barrelPathOnIncomplete) &&
+        const bool valid = (ladder->connected() || (!ladder->complete && ladder->barrelPathOnIncomplete)) &&
             supportAt(level, {ladder->centerX, ladder->bottomY}, direction_, config.contactTolerance);
         decision = decideLadder(static_cast<std::size_t>(ladder - level.ladders.data()), probe, valid,
                                 steering, config.alignmentTolerance, config.heightTolerance, random);

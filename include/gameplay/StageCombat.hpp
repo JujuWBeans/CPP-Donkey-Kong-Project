@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gameplay/BarrelHazards.hpp"
+#include "gameplay/ConveyorStage.hpp"
 #include "gameplay/Fireball.hpp"
 #include "gameplay/Hammer.hpp"
 #include "gameplay/OilDrum.hpp"
@@ -15,12 +16,26 @@ struct FireballSpawn {
     int direction = 1;
 };
 
+struct OilDrumRules {
+    bool startsBurning = false;
+    std::optional<Rect> lethalFlame = std::nullopt;
+};
+
+struct TimedFireballSpawn {
+    std::size_t spawn = 0;
+    double firstDelay = 0.0;
+    double interval = 0.0;  // Zero requests one successful spawn.
+    std::optional<std::size_t> burningDrum = std::nullopt;
+};
+
 struct CombatCourse {
     std::vector<FireballSpawn> fireballSpawns;
     std::vector<std::size_t> fireballLadders;
     std::vector<Point> hammerCenters;
     std::vector<std::optional<std::size_t>> oilFireballSpawns; // Drum index -> spawn index.
     bool steerUsingOilState = true;
+    std::vector<OilDrumRules> oilRules;
+    std::vector<TimedFireballSpawn> timedFireballs;
 };
 
 struct CombatConfig {
@@ -46,7 +61,7 @@ public:
     void update(Player& player, BarrelHazards& barrels, const LevelGeometry& level,
                 const BarrelCourse& barrelCourse, const PlayerInput& playerInput,
                 HazardInput hazards, double seconds, std::vector<GameplayEvent>& events,
-                bool combatEnabled = true);
+                bool combatEnabled = true, ConveyorStage* conveyors = nullptr);
     bool spawnFireball(const LevelGeometry& level, std::vector<GameplayEvent>& events,
                        std::size_t spawnIndex = 0);
     bool kill(Player& player, DeathCause cause, std::vector<GameplayEvent>& events,
@@ -75,6 +90,7 @@ private:
     Hammer hammer_;
     std::mt19937 random_;
     std::vector<Fireball> fireballs_;
+    std::vector<double> timedFireballs_;
     std::vector<DestructionFlash> flashes_;
     std::optional<Point> jumpStart_;
     std::vector<std::size_t> clearedFireballs_;

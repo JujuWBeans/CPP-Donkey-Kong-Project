@@ -1,4 +1,5 @@
 #include "gameplay/HazardSprites.hpp"
+#include "gameplay/ConveyorSprites.hpp"
 
 #include <allegro5/allegro_primitives.h>
 
@@ -180,6 +181,12 @@ void drawThrower(const ThrowerPlacement& placement, ThrowerPose pose, BarrelColo
                          placement.releaseContact.y - 8.0};
         drawPixels(upright, held, false, heldColor == BarrelColor::Blue);
     }
+}
+
+void drawConveyorKong(const ConveyorKong& kong, std::optional<Point> sequenceFeet) {
+    const auto& frame = sequenceFeet ? idleVariation : !kong.beating ? idle :
+                        kong.alternateFist ? idleVariation : preparing;
+    drawPixels(frame, sequenceFeet.value_or(kong.feet), kong.direction < 0);
 }
 
 void drawBarrel(const Barrel& barrel) {

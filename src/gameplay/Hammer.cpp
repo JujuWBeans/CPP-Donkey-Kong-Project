@@ -29,7 +29,7 @@ void Hammer::advance(double seconds, std::vector<GameplayEvent>& events) {
 }
 
 bool Hammer::collect(const Player& before, const Player& after, std::vector<GameplayEvent>& events) {
-    if (active()) {
+    if (active() || after.state() == PlayerState::Climbing) {
         return false;
     }
     for (std::size_t i = 0; i < pickups_.size(); ++i) {

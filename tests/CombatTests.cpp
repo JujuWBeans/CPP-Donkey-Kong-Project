@@ -171,9 +171,9 @@ void defaultHammerSwing() {
           "default hammer swings forward by 0.16 seconds with the matching attack box");
     hammer.advance(0.15, events);
     check(hammer.pose() == HammerPose::Raised &&
-          std::abs(hammer.remaining() - 10.69) < 1e-9 &&
+          std::abs(hammer.remaining() - (512.0 / 60.0 - 0.31)) < 1e-9 &&
           count(events, GameplayEventType::HammerExpired) == 0,
-          "default swing repeats by 0.31 seconds and retains the eleven-second power-up");
+          "default swing repeats by 0.31 seconds within the 512-frame power-up");
 }
 
 void hammerAndDeath() {

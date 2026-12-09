@@ -38,6 +38,7 @@ public:
 
     Point feet() const { return feet_; }
     Point velocity() const { return velocity_; }
+    double walkingVelocity() const { return walkingVelocity_; }
     Rect hitbox() const;
     PlayerState state() const { return state_; }
     Facing facing() const { return facing_; }
@@ -53,13 +54,14 @@ public:
 private:
     void move(const PlayerInput& input, const LevelGeometry& level, double seconds);
     void walk(int direction, const LevelGeometry& level, double seconds);
-    void moveInAir(const LevelGeometry& level, double seconds);
+    void moveInAir(const LevelGeometry& level, double seconds, const PlatformSurface* departed = nullptr);
     bool enterLadder(int direction, const LevelGeometry& level);
     void climb(int direction, const LevelGeometry& level, double seconds);
 
     PlayerConfig config_;
     Point feet_{};
     Point velocity_{};
+    double walkingVelocity_ = 0.0;
     PlayerState state_ = PlayerState::Falling;
     Facing facing_ = Facing::Right;
     std::size_t ladderIndex_ = 0;

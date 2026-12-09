@@ -1,5 +1,6 @@
 #include "gameplay/MovementLab.hpp"
 
+#include "gameplay/ConveyorSprites.hpp"
 #include "gameplay/Player.hpp"
 #include "ui/PlatformRenderer.hpp"
 
@@ -8,6 +9,9 @@
 void drawMovementLab(const LevelGeometry& level) {
     const auto rail = al_map_rgb(107, 137, 173);
     for (const auto& ladder : level.ladders) {
+        if (ladder.visibleTopY) {
+            continue;
+        }
         const double left = ladder.centerX - 3.0;
         const double right = ladder.centerX + 3.0;
         const double drawnBottom = ladder.complete ? ladder.bottomY : (ladder.topY + ladder.bottomY) / 2.0;
@@ -17,6 +21,7 @@ void drawMovementLab(const LevelGeometry& level) {
             al_draw_filled_rectangle(left, y, right, y + 1, rail);
         }
     }
+    drawRetractableLadders(level);
     ui::drawPlatforms(level);
 }
 
@@ -24,8 +29,12 @@ void drawCollisionDebug(const LevelGeometry& level, const Player& player) {
     const auto guide = al_map_rgb(250, 188, 93);
     for (const auto& ladder : level.ladders) {
         const double halfWidth = ladder.width / 2.0;
-        al_draw_rectangle(ladder.centerX - halfWidth, ladder.topY, ladder.centerX + halfWidth,
+        al_draw_rectangle(ladder.centerX - halfWidth, ladder.accessibleTopY(), ladder.centerX + halfWidth,
                           ladder.bottomY, guide, 1.0);
+        if (ladder.visibleTopY && !ladder.connected()) {
+            al_draw_line(ladder.centerX - halfWidth, ladder.topY,
+                         ladder.centerX + halfWidth, ladder.topY, guide, 1.0);
+        }
     }
     const auto surfaceLine = al_map_rgb(245, 126, 169);
     for (const auto& surface : level.platforms) {
