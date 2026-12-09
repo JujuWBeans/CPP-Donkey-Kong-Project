@@ -8,7 +8,8 @@
 #include <string_view>
 
 void drawRetractableLadders(const LevelGeometry& level) {
-    const auto rail = al_map_rgb(107, 137, 173);
+    const auto rail = al_map_rgb(103, 182, 198);
+    const auto tip = al_map_rgb(166, 234, 225);
     for (const auto& ladder : level.ladders) {
         if (!ladder.visibleTopY) {
             continue;
@@ -19,6 +20,10 @@ void drawRetractableLadders(const LevelGeometry& level) {
         const double bottom = std::round(ladder.bottomY);
         al_draw_filled_rectangle(middle - halfWidth, top, middle - halfWidth + 1, bottom, rail);
         al_draw_filled_rectangle(middle + halfWidth - 1, top, middle + halfWidth, bottom, rail);
+        if (!ladder.connected()) {
+            al_draw_filled_rectangle(middle - halfWidth, top, middle - halfWidth + 1, top + 2, tip);
+            al_draw_filled_rectangle(middle + halfWidth - 1, top, middle + halfWidth, top + 2, tip);
+        }
         for (double y = bottom - 4; y >= top; y -= 5) {
             al_draw_filled_rectangle(middle - halfWidth, y, middle + halfWidth, y + 1, rail);
         }
@@ -26,8 +31,9 @@ void drawRetractableLadders(const LevelGeometry& level) {
 }
 
 void drawConveyors(const LevelGeometry& level, const ConveyorStage& conveyors, bool debug) {
-    const auto rail = al_map_rgb(53, 84, 115);
-    const auto tread = al_map_rgb(101, 183, 186);
+    const auto rail = al_map_rgb(117, 57, 52);
+    const auto tread = al_map_rgb(221, 144, 93);
+    const auto edge = al_map_rgb(255, 189, 116);
     const auto guide = al_map_rgb(113, 242, 206);
     for (std::size_t i = 0; i < conveyors.course().belts.size(); ++i) {
         const auto& belt = conveyors.course().belts[i];
@@ -35,14 +41,14 @@ void drawConveyors(const LevelGeometry& level, const ConveyorStage& conveyors, b
             continue;
         }
         const auto& surface = level.platforms[belt.platform];
-        if (std::abs(surface.left.y - surface.right.y) > 0.000001) {
+        if (!surface.active || std::abs(surface.left.y - surface.right.y) > 0.000001) {
             continue;
         }
         const double left = std::round(surface.left.x);
         const double right = std::round(surface.right.x);
         const double y = std::round(surface.left.y);
         al_draw_filled_rectangle(left, y, right, y + 8, rail);
-        al_draw_filled_rectangle(left, y, right, y + 1, tread);
+        al_draw_filled_rectangle(left, y, right, y + 1, edge);
         al_draw_filled_rectangle(left, y + 7, right, y + 8, tread);
         for (double x = left + std::floor(conveyors.beltOffsets()[i]) - 8.0; x < right; x += 8.0) {
             if (x + 4 > left) {
@@ -61,9 +67,9 @@ void drawConveyors(const LevelGeometry& level, const ConveyorStage& conveyors, b
         "...ccccc....", "..chhhccc...", ".chhhcchcc..", "rrrrrrrrrrrr",
         ".dssssssssd.", "..dsdssdjd..", "...dddddd..."
     };
-    const ALLEGRO_COLOR colors[]{al_map_rgb(109, 55, 137), al_map_rgb(194, 113, 213),
-        al_map_rgb(245, 181, 229), al_map_rgb(231, 221, 173), al_map_rgb(175, 161, 127),
-        al_map_rgb(252, 241, 199)};
+    const ALLEGRO_COLOR colors[]{al_map_rgb(54, 68, 166), al_map_rgb(93, 128, 225),
+        al_map_rgb(150, 209, 249), al_map_rgb(167, 203, 243), al_map_rgb(221, 169, 114),
+        al_map_rgb(255, 225, 159)};
     constexpr std::string_view palette = "dsjrch";
     for (const auto& tub : conveyors.tubs()) {
         const double x = std::round(tub.feet.x) - 6;

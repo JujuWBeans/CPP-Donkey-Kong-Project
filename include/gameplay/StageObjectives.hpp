@@ -15,6 +15,7 @@ public:
     void advance(double seconds) { age_ += seconds; }
     Point feet() const { return feet_; }
     RescuePose pose() const;
+    bool alternateHelp() const;
 
 private:
     Point feet_;
@@ -61,6 +62,7 @@ public:
     void advance(double seconds, std::vector<GameplayEvent>& events);
     bool started() const { return cue_.has_value(); }
     bool completed() const { return completed_; }
+    double elapsed() const { return elapsed_; }
     const std::optional<CharacterCue>& cue() const { return cue_; }
     std::optional<Point> throwerFeet(std::size_t index) const;
     std::optional<Point> carriedFeet(std::size_t index) const;

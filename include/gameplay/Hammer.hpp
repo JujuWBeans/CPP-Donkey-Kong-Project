@@ -7,7 +7,7 @@
 
 struct HammerConfig {
     double duration = 512.0 / 60.0;
-    double poseDuration = 0.15;
+    double poseDuration = 8.0 / 60.0;
 };
 
 struct HammerPickup {
@@ -26,6 +26,7 @@ public:
     void advance(double seconds, std::vector<GameplayEvent>& events);
     bool collect(const Player& before, const Player& after, std::vector<GameplayEvent>& events);
     Rect attackBox(Point feet, Facing facing) const;
+    static Rect attackBox(Point feet, Facing facing, HammerPose pose);
 
     bool active() const { return remaining_ > 0.0; }
     double remaining() const { return remaining_; }

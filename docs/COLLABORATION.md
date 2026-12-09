@@ -29,6 +29,8 @@ For Phase 5B, Developer 2 authors `ElevatorCourse` shafts, travel bounds and end
 
 For Phase 5C, Developer 2 splits the authored girders into stable platform sections, assigns the rivets and Firefox routes, and chooses the defeat and reunion anchors. Developer 1 owns traversal, gap collision, enemy behavior, and reusable presentation. The coordinator consumes `RequiredRivetsCleared`, starts the defeat cue, and decides where to go after `CharacterSequenceCompleted`. `RivetLabLayout.cpp` contains the F8 test fixture. [Rivet configuration example](LEVEL_INTEGRATION.md#rivet-configuration)
 
+For Phase 6A, the production renderer can keep calling `drawStageCombat` or use its separate object and foreground draws around the player. If a level configures a lethal oil flame, pass its region to `drawOilDrum` so the art follows the same boundary. The developer sprite preview uses F9. Stage composition and placement remain with Developer 2. [Visual design and origins](VISUAL_DESIGN.md)
+
 Keep level geometry in the level module and consume it through the agreed read-only interface. Avoid parallel edits to `Application`, shared headers, and CMake source lists by coordinating those changes before starting. Agree on the affected API, its owner, and who will migrate callers. Update the contract and its callers in the same PR, or agree on the order of two small PRs when both owners are involved.
 
 Keep generated builds, local editor config, libraries, and executables out of commits. For build changes and shared-interface changes, both developers should configure and build with Ninja on their respective platforms and exercise affected behavior. On a fresh checkout, check launch, render, resize, keyboard input, and both clean exits using the README checklist.

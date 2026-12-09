@@ -57,6 +57,7 @@ cmake --build build
 | F6 | Switch between the movement and conveyor labs |
 | F7 | Switch between the movement and elevator labs |
 | F8 | Switch between the movement and rivet labs |
+| F9 | Open or close the developer sprite preview |
 | Escape | Exit |
 
 The left ladder connects the starting floor to the middle walkway. Follow that walkway uphill to the second ladder, which connects the two sloped surfaces. Walk to either end of the middle or top walkway to test falling. F3 shows pink platform lines and gold ladder bounds. The hitbox and feet marker are green when grounded and cyan when jumping, falling, or climbing. The title shows the exact state, grounded status, feet position, and velocity.
@@ -106,6 +107,10 @@ Then launch the game and check the application and artwork:
 1. Press **F8** and **F3**. Walk onto the gold lower rivet and stop. The title should show it armed while the visible bridge stays intact. Walk off to finish removal, then jump back across the opening. On another attempt, walk back into the opening to check falling.
 2. Watch the side on which a Firefox appears as you move through the midpoint. After taking the left-side hammer, destroy a Firefox with a forward swing. Move to the opposite side before its replacement arrives. Try a fresh attempt without the hammer and observe a Firefox turn at the gap.
 3. Walk right across the lower rivet, climb the right ladder, and cross the upper rivet to the left. The lab should hold play, drop Kong, and show the reunion. Press **P** to pause partway through and **R** to restore the original structure. **F6** and **F7** reopen the earlier labs.
+
+#### Visual checks
+
+Press **F9** from any lab to inspect the sprites together. **P** stops the preview clock, **Left** and **Right** step it, and **F3** adds guides for foot anchors and hammer extents. Return with **F9** to resume the previous lab. Use **F3** there to check actual collision boxes. Resize below and above the 224 × 256 logical canvas to inspect nearest-neighbor scaling and letterboxing. [Visual design and origins](docs/VISUAL_DESIGN.md)
 
 See [the movement walkthrough](docs/DESIGN.md#player-controller), [the barrel and thrower walkthrough](docs/DESIGN.md#barrel-hazards), and [the level integration guide](docs/LEVEL_INTEGRATION.md).
 

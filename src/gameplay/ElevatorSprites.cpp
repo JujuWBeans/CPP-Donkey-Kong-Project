@@ -19,8 +19,8 @@ void drawSpring(const Spring& spring, bool debug) {
         "..........", "..........", "..oooooo..", ".oyyyyyyo.", "..osssso..", ".occcccco.", "..oooooo.."
     };
     constexpr std::string_view palette = "oysc";
-    const ALLEGRO_COLOR colors[]{al_map_rgb(95, 57, 104), al_map_rgb(247, 197, 126),
-                                al_map_rgb(236, 222, 236), al_map_rgb(212, 105, 140)};
+    const ALLEGRO_COLOR colors[]{al_map_rgb(137, 54, 72), al_map_rgb(255, 189, 91),
+                                al_map_rgb(251, 222, 158), al_map_rgb(239, 93, 103)};
     const bool compressedPose = spring.state == SpringState::Bouncing && (spring.phase < 0.13 || spring.phase > 0.89);
     const auto& pixels = compressedPose ? compressed : extended;
     const double x = std::round(spring.feet.x) - 5;
@@ -41,8 +41,9 @@ void drawSpring(const Spring& spring, bool debug) {
 }  // namespace
 
 void drawElevatorStage(const LevelGeometry& level, const ElevatorStage& stage, bool debug) {
-    const auto rail = al_map_rgb(70, 104, 150);
-    const auto edge = al_map_rgb(135, 203, 231);
+    const auto rail = al_map_rgb(67, 78, 155);
+    const auto edge = al_map_rgb(174, 219, 246);
+    const auto brace = al_map_rgb(224, 139, 69);
     const auto guides = al_map_rgb(125, 232, 213);
     if (debug) {
         for (const auto& shaft : stage.course().shafts) {
@@ -54,7 +55,7 @@ void drawElevatorStage(const LevelGeometry& level, const ElevatorStage& stage, b
     }
     for (const auto& platform : stage.platforms()) {
         const auto& surface = level.platforms[platform.surfaceIndex];
-        if (!surface.elevator->active) {
+        if (!surface.active || !surface.elevator->active) {
             continue;
         }
         const auto& shaft = stage.course().shafts[platform.shaft];
@@ -63,8 +64,10 @@ void drawElevatorStage(const LevelGeometry& level, const ElevatorStage& stage, b
         const double y = std::round(surface.left.y);
         fill(x, y, right, y + shaft.platformHeight, rail);
         fill(x, y, right, y + 1, edge);
-        fill(x + 2, y + 2, x + 4, y + 4, edge);
-        fill(right - 4, y + 2, right - 2, y + 4, edge);
+        if (right - x >= 8 && shaft.platformHeight >= 4) {
+            fill(x + 2, y + 2, x + 4, y + 4, brace);
+            fill(right - 4, y + 2, right - 2, y + 4, brace);
+        }
     }
     for (const auto& spring : stage.springs().springs()) {
         drawSpring(spring, debug);

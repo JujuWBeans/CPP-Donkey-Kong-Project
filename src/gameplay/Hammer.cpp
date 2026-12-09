@@ -3,6 +3,10 @@
 #include <algorithm>
 #include <cmath>
 
+namespace {
+constexpr double timerTolerance = 1e-9;
+}
+
 Hammer::Hammer(HammerConfig config) : config_(config) {}
 
 void Hammer::reset(const std::vector<Point>& positions) {
@@ -21,7 +25,7 @@ void Hammer::clearAttack() {
 void Hammer::advance(double seconds, std::vector<GameplayEvent>& events) {
     if (active()) {
         elapsed_ += seconds;
-        remaining_ = std::max(0.0, remaining_ - seconds);
+        remaining_ = remaining_ - seconds <= timerTolerance ? 0.0 : remaining_ - seconds;
         if (!active()) {
             events.push_back({GameplayEventType::HammerExpired});
         }
@@ -47,13 +51,18 @@ bool Hammer::collect(const Player& before, const Player& after, std::vector<Game
 }
 
 HammerPose Hammer::pose() const {
-    return std::fmod(elapsed_, config_.poseDuration * 2.0) < config_.poseDuration ?
+    if (config_.poseDuration <= 0.0) return HammerPose::Raised;
+    return std::fmod(elapsed_ + std::min(timerTolerance, config_.poseDuration * 0.01), config_.poseDuration * 2.0) < config_.poseDuration ?
         HammerPose::Raised : HammerPose::Forward;
 }
 
 Rect Hammer::attackBox(Point feet, Facing facing) const {
+    return attackBox(feet, facing, pose());
+}
+
+Rect Hammer::attackBox(Point feet, Facing facing, HammerPose pose) {
     const bool right = facing == Facing::Right;
-    if (pose() == HammerPose::Raised) {
+    if (pose == HammerPose::Raised) {
         return {feet.x + (right ? -1.0 : -8.0), feet.y - 25.0, 9.0, 7.0};
     }
     return {feet.x + (right ? 5.0 : -15.0), feet.y - 12.0, 10.0, 8.0};

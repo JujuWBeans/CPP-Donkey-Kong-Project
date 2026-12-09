@@ -313,7 +313,7 @@ void StageCombat::update(Player& player, BarrelHazards& barrels, const LevelGeom
                                                                    seconds, events) : 0;
     for (std::size_t i = firstHazardEvent; i < events.size(); ++i) {
         if (events[i].type == GameplayEventType::HazardDestroyedByHammer) {
-            flashes_.push_back({events[i].location, config_.flashDuration});
+            flashes_.push_back({events[i].location, config_.flashDuration, events[i].hazard});
         } else if (events[i].type == GameplayEventType::CementTubConsumed) {
             oilDrums_[*events[i].placementIndex].acceptCementTub();
         }

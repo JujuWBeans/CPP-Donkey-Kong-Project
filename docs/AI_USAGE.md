@@ -87,6 +87,14 @@ Codex inspected the working branch, GitHub branches, the existing level and comb
 
 Codex implemented the rivet runtime, live platform flags, the Firefox variant and scheduler, the configurable defeat cue, F8/F3 lab controls, deterministic tests, and teammate documentation. The Windows UCRT64 build and all seven CTest suites passed, and the C++ configuration example compiled. A temporary Win32 smoke harness sampled the intact and removed rivet pixels and exercised both rivets, the ladder, opposite-side spawn telemetry, the defeat and reunion timeline, pause, reset, and Escape. The harness and game processes were closed. Native macOS execution and integration with a production rivet layout remain unverified.
 
+## Phase 6A
+
+The student-provided brief and screenshots requested an arcade visual audit, original pixel art and animation polish across all existing stages, collision alignment, a developer preview, and regression tests. Codex compared the existing visual code and captures with the supplied references, the [Arcade Archives listing](https://www.arcadearchives.com/en/title/aca-059/), the [1981 arcade screenshots](https://www.mobygames.com/game/574/donkey-kong/screenshots/arcade/651779/), and the [annotated hammer updater](https://computerarcheology.com/Arcade/DonkeyKong/Code.html#updateActiveHammer) and [RAM notes](https://computerarcheology.com/Arcade/DonkeyKong/RAMUse.html).
+
+Codex wrote and revised original text-grid frames, palette choices, effects, the shared pixel renderer, the developer preview, and the related documentation. No reference image, ROM data, external bitmap, or original arcade code entered the project. Codex adjusted the default hammer swing to eight fixed updates per pose based on the annotated timer, retained the 512-update duration, and added a frame-by-frame regression for both. Existing collision dimensions and stage placement remained in their gameplay and level systems.
+
+All seven CTest suites passed on Windows UCRT64 before and after the changes. A temporary Win32 harness captured the before and after movement lab, both hammer phases in telemetry, death completion, the conveyor reversal and ladder retraction, elevator and spring activity, the rivet gap and defeat sequence, and the sprite preview at three window sizes. Codex inspected the captures. The task-owned game processes exited and the temporary harness was removed. Native macOS and production-stage play were outside this verification.
+
 ## Student contribution log
 
 Each student can record dated entries describing their own design decisions, code or documentation contributions, review findings, and tests they actually ran. Include files or commit IDs when available.

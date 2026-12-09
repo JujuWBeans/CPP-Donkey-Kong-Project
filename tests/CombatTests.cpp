@@ -163,17 +163,20 @@ void defaultHammerSwing() {
     std::vector<GameplayEvent> events;
     check(hammer.collect(player, player, events), "collect the default hammer");
 
-    hammer.advance(0.14, events);
-    check(hammer.pose() == HammerPose::Raised, "default hammer starts with the raised pose");
-    hammer.advance(0.02, events);
-    check(hammer.pose() == HammerPose::Forward &&
-          hammer.attackBox(player.feet(), Facing::Right).x > player.feet().x,
-          "default hammer swings forward by 0.16 seconds with the matching attack box");
-    hammer.advance(0.15, events);
-    check(hammer.pose() == HammerPose::Raised &&
-          std::abs(hammer.remaining() - (512.0 / 60.0 - 0.31)) < 1e-9 &&
-          count(events, GameplayEventType::HammerExpired) == 0,
-          "default swing repeats by 0.31 seconds within the 512-frame power-up");
+    for (int frame = 0; frame < 512; ++frame) {
+        const bool forward = (frame / 8) % 2 != 0;
+        check(hammer.active() && (hammer.pose() == HammerPose::Forward) == forward,
+              "the default swing changes on every eighth fixed tick");
+        if (forward) {
+            check(hammer.attackBox(player.feet(), Facing::Right).x > player.feet().x &&
+                  hammer.attackBox(player.feet(), Facing::Left).x < player.feet().x,
+                  "the live forward swing uses mirrored attack boxes");
+        }
+        hammer.advance(1.0 / 60.0, events);
+    }
+    hammer.advance(1.0 / 60.0, events);
+    check(!hammer.active() && count(events, GameplayEventType::HammerExpired) == 1,
+          "the power-up expires once after exactly 512 ticks");
 }
 
 void hammerAndDeath() {
@@ -232,7 +235,8 @@ void hammerAndDeath() {
     player.reset(level);
     barrels.reset();
     events.clear();
-    step(combat, player, barrels, level, release, events, 4);
+    // Start emergence early enough for the first interactive frame to meet the forward pose.
+    step(combat, player, barrels, level, release, events, 3);
     check(combat.spawnFireball(level, events), "add a fireball for the strike test");
     step(combat, player, barrels, level, release, events, 4);
     check(combat.fireballs().empty() && count(events, GameplayEventType::HazardDestroyedByHammer) == 1 &&

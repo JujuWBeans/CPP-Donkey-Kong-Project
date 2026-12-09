@@ -1,119 +1,103 @@
 #include "gameplay/ObjectiveSprites.hpp"
 
-#include <allegro5/allegro_primitives.h>
+#include "PixelSprite.hpp"
 
 #include <algorithm>
-#include <array>
-#include <cmath>
-#include <string_view>
 
 namespace {
-using RescueFrame = std::array<std::string_view, 16>;
-using ItemFrame = std::array<std::string_view, 8>;
-// Original rescue actor and pickup icons on the logical pixel grid.
-constexpr RescueFrame idle{
-    "...hhhh.....", "..hhHHhh....", "..hhhhhhs...", "..hshsses...",
-    "..hssssss...", "..hhsss.....", "...cttc.....", "...ctttcs...",
-    "...ctttss...", "...tttt.....", "..tttttt....", "..ttgtttt...",
-    "..ggggggg...", "...ss.ss....", "...dd.dd....", "...ddd.ddd.."
+constexpr sprite::Frame<16> idle{
+    "....hhhh....", "...hHHHhh...", "..hHHhhhs...", "..hhhshses..", ".hhhhhssss..", ".hhh..sss...", "..h..ppc....", "....ppppcs..", "....ppppss..", "....ppppp...", "...pppppp...", "...pPPpppp..", "..cPPPPPPc..", ".....s.s....", "....dd.dd...", "....ddd.dd.."
 };
-constexpr RescueFrame help{
-    "...hhhh...ss", "..hhHHhh..ss", "..hhhhhhs.ct", "..hshsses.ct",
-    "..hssssss.ct", "..hhsss.cct.", "...cttccct..", "...ctttct...",
-    "...ctttss...", "...tttt.....", "..tttttt....", "..ttgtttt...",
-    "..ggggggg...", "...ss.ss....", "...dd.dd....", "...ddd.ddd.."
+
+constexpr sprite::Frame<16> help{
+    "....hhhh..ss", "...hHHHhh.ss", "..hHHhhhs.pp", "..hhhshsespp", ".hhhhhsssspp", ".hhh..ssspp.", "..h..ppcpp..", "....ppppp...", "....pppp....", "....ppppp...", "...pppppp...", "...pPPpppp..", "..cPPPPPPc..", ".....s.s....", "....dd.dd...", "....ddd.dd.."
 };
-constexpr RescueFrame rescued{
-    "ss.hhhh..ss.", "sshhHHhh.ss.", "cthhhhhhsct.", "cthshssesct.",
-    "cthssssssct.", "cchhsss.cc..", "...cttc.....", "...ctttc....",
-    "...cttt.....", "...tttt.....", "..tttttt....", "..ttgtttt...",
-    "..ggggggg...", "...ss.ss....", "...dd.dd....", "...ddd.ddd.."
+
+constexpr sprite::Frame<16> rescued{
+    "....hhhh....", "...hHHhh....", "...hshhhs...", "..hhseses...", "..hhsssss...", ".hhh.ssss...", ".h...ppc..s.", "...spppc.ss.", "...spppppp..", "....ppppp...", "...pppppp...", "...PPpppPP..", "..cPPPPPPc..", "....ss.s....", "....dd.dd...", "....ddd.dd.."
 };
-constexpr RescueFrame carried{
-    "...hhhh.....", "..hhHHhh....", "..hhhhhhs...", "..hshsses...",
-    "..hssssss...", "..hhsss.....", "...cttcss...", "...ctttss...",
-    "...ctttc....", "...tttt.....", "..tttttt....", "..ttgtttt...",
-    "..ggggggg...", "...ss.ss....", "..dd..dd....", "..dd..ddd..."
+
+constexpr sprite::Frame<16> carried{
+    "...hhhh.....", "..hhHHhh....", "..hhhhhhs...", "..hshsses...", "..hssssss...", "..hhsss.....", "...cppcss...", "...cpppss...", "...cpppc....", "...ppppp....", "..ppppppp...", "..pPPPPPPc..", "...PPPc.....", "...s.s......", "..dd.dd.....", "..dd..dd...."
 };
-constexpr ItemFrame purse{
-    "..kkkk..", ".kk..kk.", "..gggg..", ".gmmmmg.",
-    ".mgmmgm.", ".mgmmgm.", ".mmmmmm.", "..kkkk.."
+
+constexpr sprite::Frame<8> purse{
+    "..kkkk..", ".kc..ck.", ".pPPPPp.", ".pppppp.", ".ppgtpp.", ".pppppp.", "..pppp..", "........"
 };
-constexpr ItemFrame parasol{
-    "...gg...", ".gmmmgg.", "gmmmgmmg", "gmggmgmg",
-    "...d....", "...d....", "...d.d..", "...ddd.."
+
+constexpr sprite::Frame<8> parasol{
+    "...cc...", "..tPtP..", ".tPtPtP.", "tPtPtPtP", "...dd...", "...d....", "...d.d..", "...ddd.."
 };
-constexpr ItemFrame hat{
-    "...gg...", "..tggt..", "..tttt..", ".tggggt.",
-    ".kggggk.", "ktggggtk", "..kkkk..", "........"
+
+constexpr sprite::Frame<8> hat{
+    "........", "...cc...", "..tttt..", "..tdtt..", ".dddddd.", "cccccccc", ".tttttt.", "........"
 };
-constexpr ItemFrame heart{
-    ".mm..mm.", "mmmmmmmm", "gmmmmmmm", ".mmmmmm.", "..mmmm..", "...mm...", "........", "........"
+
+constexpr sprite::Frame<8> heart{
+    ".PP..PP.", "PPpPPpPP", "PPPPPPPP", ".PPPPPP.", "..PPPP..", "...PP...", "........", "........"
 };
+
+constexpr sprite::Frame<5> call{
+    "c.c.ccc.c...ccc", "c.c.c...c...c.c", "ccc.cc..c...ccc", "c.c.c...c...c..", "c.c.ccc.ccc.c.."
+};
+
+static_assert(sprite::rectangular(idle, 12) && sprite::rectangular(help, 12) &&
+              sprite::rectangular(rescued, 12) && sprite::rectangular(carried, 12) &&
+              sprite::rectangular(purse, 8) && sprite::rectangular(parasol, 8) &&
+              sprite::rectangular(hat, 8) && sprite::rectangular(heart, 8) && sprite::rectangular(call, 15));
 
 ALLEGRO_COLOR ink(char symbol) {
     switch (symbol) {
-    case 'h': return al_map_rgb(79, 37, 62);
-    case 'H': return al_map_rgb(212, 111, 84);
+    case 'h': return al_map_rgb(166, 77, 48);
+    case 'H': return al_map_rgb(245, 148, 68);
     case 's': return al_map_rgb(255, 197, 147);
-    case 'e': return al_map_rgb(40, 26, 53);
-    case 'c': return al_map_rgb(230, 223, 184);
-    case 't': return al_map_rgb(77, 190, 178);
+    case 'e': return al_map_rgb(57, 37, 57);
+    case 'c': return al_map_rgb(255, 226, 180);
+    case 't': return al_map_rgb(124, 188, 241);
+    case 'p': return al_map_rgb(213, 63, 126);
+    case 'P': return al_map_rgb(251, 130, 175);
     case 'g': return al_map_rgb(252, 192, 84);
-    case 'm': return al_map_rgb(184, 102, 226);
-    case 'd': return al_map_rgb(61, 65, 117);
-    default: return al_map_rgb(42, 26, 48);
+    case 'd': return al_map_rgb(76, 62, 142);
+    default: return al_map_rgb(85, 43, 68);
     }
 }
+} // namespace
 
-template <std::size_t Rows>
-void drawRows(const std::array<std::string_view, Rows>& rows, float x, float y) {
-    for (std::size_t row = 0; row < Rows; ++row) {
-        for (std::size_t col = 0; col < rows[row].size(); ++col) {
-            const auto symbol = rows[row][col];
-            if (symbol != '.') {
-                al_draw_filled_rectangle(x + col, y + row, x + col + 1, y + row + 1, ink(symbol));
-            }
-        }
-    }
-}
-
-const ItemFrame& itemFrame(CollectibleKind kind) {
-    switch (kind) {
-    case CollectibleKind::Purse: return purse;
-    case CollectibleKind::Parasol: return parasol;
-    case CollectibleKind::Hat: return hat;
-    }
-    return purse;
-}
-
-void drawActor(RescuePose pose, Point feet) {
-    const float x = std::round(feet.x) - 6.0f;
-    const float y = std::round(feet.y) - 16.0f;
+void drawPaulineArt(RescuePose pose, Point feet, bool alternateHelp) {
     switch (pose) {
-    case RescuePose::Idle: drawRows(idle, x, y); break;
+    case RescuePose::Idle: sprite::draw(idle, feet, ink); break;
     case RescuePose::Help:
-        drawRows(help, x, y);
-        al_draw_filled_rectangle(x + 13, y - 2, x + 14, y + 1, ink('g'));
-        al_draw_filled_rectangle(x + 12, y - 1, x + 15, y, ink('g'));
+        sprite::draw(help, feet, ink);
+        if (alternateHelp) {
+            const float x = std::round(feet.x) + 9;
+            const float y = std::round(feet.y) - 18;
+            al_draw_filled_rectangle(x - 1, y, x + 2, y + 1, ink('g'));
+            al_draw_filled_rectangle(x, y - 1, x + 1, y + 2, ink('g'));
+        } else {
+            sprite::draw(call, {feet.x + 1, feet.y - 18}, ink);
+        }
         break;
-    case RescuePose::Rescued: drawRows(rescued, x, y); break;
-    case RescuePose::Carried: drawRows(carried, x, y); break;
+    case RescuePose::Rescued: sprite::draw(rescued, feet, ink); break;
+    case RescuePose::Carried: sprite::draw(carried, feet, ink); break;
     }
 }
-}  // namespace
+
+void drawCollectibleArt(CollectibleKind kind, Point center) {
+    const auto& frame = kind == CollectibleKind::Purse ? purse : kind == CollectibleKind::Parasol ? parasol : hat;
+    sprite::draw(frame, {center.x, center.y + 4}, ink);
+}
 
 void drawStageObjectives(const StageObjectives& objectives, bool showCollision) {
     for (const auto& item : objectives.collectibles()) {
-        const float x = std::round(item.placement.center.x);
-        const float y = std::round(item.placement.center.y);
         if (item.available) {
-            drawRows(itemFrame(item.placement.kind), x - 4, y - 4);
+            drawCollectibleArt(item.placement.kind, item.placement.center);
             if (showCollision) {
                 const auto box = item.hitbox();
-                al_draw_rectangle(box.x, box.y, box.x + box.width, box.y + box.height, ink('m'), 1);
+                al_draw_rectangle(box.x, box.y, box.x + box.width, box.y + box.height, ink('P'), 1);
             }
         } else if (item.flashRemaining > 0.0) {
+            const float x = std::round(item.placement.center.x);
+            const float y = std::round(item.placement.center.y);
             const float size = item.flashRemaining > 0.12 ? 2.0f : 4.0f;
             al_draw_filled_rectangle(x - size, y, x + size + 1, y + 1, ink('g'));
             al_draw_filled_rectangle(x, y - size, x + 1, y + size + 1, ink('c'));
@@ -135,10 +119,10 @@ void drawStageObjectives(const StageObjectives& objectives, bool showCollision) 
                    cue->rescueActorIndex && *cue->rescueActorIndex == i) {
             pose = RescuePose::Rescued;
         }
-        drawActor(pose, feet);
+        drawPaulineArt(pose, feet, actor.alternateHelp());
         if (pose == RescuePose::Rescued && sequence.reunionHeartVisible()) {
             const auto mario = *sequence.reunionPlayerFeet();
-            drawRows(heart, std::round((mario.x + feet.x) * 0.5) - 4, std::round(std::min(mario.y, feet.y)) - 26);
+            sprite::draw(heart, {(mario.x + feet.x) * 0.5, std::min(mario.y, feet.y) - 18}, ink);
         }
     }
     if (showCollision) {

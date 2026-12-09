@@ -54,6 +54,7 @@ struct CombatConfig {
 struct DestructionFlash {
     Point contact;
     double remaining;
+    HazardKind hazard = HazardKind::None;
 };
 
 class StageCombat {
@@ -74,6 +75,9 @@ public:
 
     const std::vector<OilDrum>& oilDrums() const { return oilDrums_; }
     const Hammer& hammer() const { return hammer_; }
+    std::optional<Rect> oilFlameRegion(std::size_t index) const {
+        return index < course_.oilRules.size() ? course_.oilRules[index].lethalFlame : std::nullopt;
+    }
     const std::vector<Fireball>& fireballs() const { return fireballs_; }
     const std::vector<DestructionFlash>& flashes() const { return flashes_; }
     bool hasFireballCapacity() const;
