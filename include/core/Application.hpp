@@ -21,6 +21,7 @@ private:
     void update(double seconds);
     void resetLab();
     void render(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* canvas) const;
+    void renderWorld() const;
     void refreshDebugTitle(ALLEGRO_DISPLAY* display);
     const char* labTitle() const;
     const LevelGeometry& labGeometry() const;
@@ -40,6 +41,9 @@ private:
     bool rescuePreviewPending_ = false;
     bool jumpPending_ = false;
     bool showCollision_ = false;
+    bool spritePreview_ = false;
+    bool previewPaused_ = false;
+    double previewTime_ = 0.0;
     bool conveyorLabActive_ = false;
     Lab lab_ = Lab::Movement;
     std::uint32_t elevatorAttempts_ = 0;

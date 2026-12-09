@@ -1,5 +1,6 @@
 #include "gameplay/HazardSprites.hpp"
 #include "gameplay/ConveyorSprites.hpp"
+#include "PixelSprite.hpp"
 
 #include <allegro5/allegro_primitives.h>
 
@@ -117,16 +118,16 @@ constexpr GorillaFrame recovering{
 
 ALLEGRO_COLOR pixelColor(char pixel, bool blue) {
     switch (pixel) {
-    case 'o': return al_map_rgb(56, 34, 31);
-    case 'f': return al_map_rgb(126, 76, 55);
-    case 't': return al_map_rgb(223, 164, 109);
-    case 'e': return al_map_rgb(77, 47, 42);
-    case 'i': return al_map_rgb(255, 242, 192);
-    case 'a': return al_map_rgb(72, 167, 151);
-    case 'g': return al_map_rgb(254, 198, 86);
-    case 'w': return blue ? al_map_rgb(46, 103, 220) : al_map_rgb(175, 93, 45);
-    case 'l': return blue ? al_map_rgb(111, 216, 249) : al_map_rgb(244, 169, 80);
-    case 'm': return al_map_rgb(139, 168, 185);
+    case 'o': return al_map_rgb(105, 42, 37);
+    case 'f': return al_map_rgb(185, 74, 47);
+    case 't': return al_map_rgb(255, 183, 122);
+    case 'e': return al_map_rgb(75, 37, 42);
+    case 'i': return al_map_rgb(255, 240, 197);
+    case 'a': return al_map_rgb(219, 114, 68);
+    case 'g': return al_map_rgb(252, 163, 89);
+    case 'w': return blue ? al_map_rgb(58, 112, 233) : al_map_rgb(206, 113, 54);
+    case 'l': return blue ? al_map_rgb(107, 223, 250) : al_map_rgb(255, 187, 93);
+    case 'm': return blue ? al_map_rgb(203, 243, 250) : al_map_rgb(108, 124, 166);
     default: return al_map_rgb(52, 67, 83);
     }
 }
@@ -134,18 +135,7 @@ ALLEGRO_COLOR pixelColor(char pixel, bool blue) {
 template <std::size_t Rows>
 void drawPixels(const std::array<std::string_view, Rows>& frame, Point feet, bool flip,
                 bool blue = false, bool inverted = false) {
-    const int width = static_cast<int>(frame.front().size());
-    const float left = std::round(feet.x) - width / 2.0f;
-    const float top = std::round(feet.y) - Rows;
-    for (std::size_t row = 0; row < Rows; ++row) {
-        for (int x = 0; x < width; ++x) {
-            const char pixel = frame[inverted ? Rows - 1 - row : row][flip ? width - 1 - x : x];
-            if (pixel != '.') {
-                al_draw_filled_rectangle(left + x, top + row, left + x + 1, top + row + 1,
-                                         pixelColor(pixel, blue));
-            }
-        }
-    }
+    sprite::draw(frame, feet, [blue](char pixel) { return pixelColor(pixel, blue); }, flip, inverted ? 2 : 0);
 }
 
 using BarrelFrame = std::array<std::string_view, 8>;
@@ -160,31 +150,52 @@ constexpr std::array<BarrelFrame, 4> rollFrames{{
      "omllwllmmo", "omlwmmmwmo", ".omwlwlmo.", "..oooooo.."}
 }};
 constexpr BarrelFrame upright{
-    "...oooo...", "..ommmmo..", ".omwwwwmo.", ".olwllwwo.",
-    ".olwllwwo.", ".omwwwwmo.", "..ommmmo..", "...oooo..."
+    "..oommoo..", ".ommmmmmo.", ".olwwlwwo.", ".olwwlwwo.",
+    ".olwwlwwo.", ".olwwlwwo.", ".ommmmmmo.", "..oommoo.."
 };
+constexpr BarrelFrame wild{
+    "...ommm...", "..omllmo..", ".omlwlwo..", ".olwwlwo..",
+    "..olwlwmo.", "..omlwmo..", "...mmmo...", "....oo...."
+};
+constexpr sprite::Frame<16> defeated{
+    "...........ooo....................", ".......ooooffffooo................",
+    "....oooofffffffffooo..............", "...ooffffffaaaaaffffoooo..........",
+    "..oofffffaaaaaaaafffffoooo........", "..offfffaaatttttaaaffffffffoo.....",
+    ".ooffffftttteettffaaafffffffoo....", ".offffftttteeettttfffffffffffoo...",
+    ".offfftteeetttttttfffffffffffooo..", ".offfttttttttttttooooooffffffooto.",
+    ".otttttttootttooooffffooooffoottto", ".ottttttooooooooffffffffoooottttto",
+    "..ottttooooooooffffffffoooottttto.", "...oooooooooooooooooooooooooooo...",
+    ".....oooooooooooo...oooooooooo....", "..........oooooo.....ooooooo......"
+};
+
+constexpr bool artValid() {
+    return sprite::rectangular(idle, gorillaWidth) && sprite::rectangular(idleVariation, gorillaWidth) &&
+           sprite::rectangular(preparing, gorillaWidth) && sprite::rectangular(holding, gorillaWidth) &&
+           sprite::rectangular(releasing, gorillaWidth) && sprite::rectangular(recovering, gorillaWidth) &&
+           sprite::rectangular(defeated, gorillaWidth) && sprite::rectangular(upright, 10) && sprite::rectangular(wild, 10);
+}
+static_assert(artValid());
 }  // namespace
 
-void drawThrower(const ThrowerPlacement& placement, ThrowerPose pose, BarrelColor heldColor) {
+void drawThrower(const ThrowerPlacement& placement, ThrowerPose pose, BarrelColor heldColor, double remaining) {
     const GorillaFrame* frame = &idle;
     switch (pose) {
     case ThrowerPose::Idle: break;
     case ThrowerPose::IdleVariation: frame = &idleVariation; break;
-    case ThrowerPose::Preparing: frame = &preparing; break;
+    case ThrowerPose::Preparing: frame = remaining > 0.20 ? &preparing : &holding; break;
     case ThrowerPose::Holding: frame = &holding; break;
     case ThrowerPose::Releasing: frame = &releasing; break;
     case ThrowerPose::Recovering: frame = &recovering; break;
     }
     drawPixels(*frame, placement.feet, placement.direction < 0);
     if (pose == ThrowerPose::Holding) {
-        const Point held{placement.releaseContact.x - placement.direction * 8.0,
-                         placement.releaseContact.y - 8.0};
+        const Point held{placement.feet.x + (placement.direction < 0 ? -12.0 : 12.0), placement.feet.y - 7.0};
         drawPixels(upright, held, false, heldColor == BarrelColor::Blue);
     }
 }
 
-void drawStageKong(const StageKong& kong, std::optional<Point> sequenceFeet) {
-    const auto& frame = sequenceFeet ? idleVariation : !kong.beating ? idle :
+void drawStageKong(const StageKong& kong, std::optional<Point> sequenceFeet, double sequenceTime) {
+    const auto& frame = sequenceFeet ? (static_cast<int>(sequenceTime * 8.0) % 2 ? preparing : idleVariation) : !kong.beating ? idle :
                         kong.alternateFist ? idleVariation : preparing;
     drawPixels(frame, sequenceFeet.value_or(kong.feet), kong.direction < 0);
 }
@@ -194,11 +205,12 @@ void drawConveyorKong(const ConveyorKong& kong, std::optional<Point> sequenceFee
 }
 
 void drawDefeatKong(const StageKong& kong, Point feet, bool onGround) {
-    drawPixels(onGround ? recovering : preparing, feet, kong.direction < 0, false, true);
+    if (onGround) drawPixels(defeated, feet, kong.direction < 0);
+    else drawPixels(preparing, feet, kong.direction < 0, false, true);
     if (onGround) {
         const auto color = al_map_rgb(253, 217, 123);
         const float x = std::round(feet.x);
-        const float y = std::round(feet.y) - gorillaHeight - 5;
+        const float y = std::round(feet.y) - 20;
         al_draw_filled_rectangle(x - 5, y + 2, x - 2, y + 3, color);
         al_draw_filled_rectangle(x - 4, y + 1, x - 3, y + 4, color);
         al_draw_filled_rectangle(x + 4, y - 1, x + 7, y, color);
@@ -206,12 +218,16 @@ void drawDefeatKong(const StageKong& kong, Point feet, bool onGround) {
     }
 }
 
-void drawBarrel(const Barrel& barrel) {
+void drawBarrelArt(Point feet, BarrelColor color, BarrelState state, double rotation) {
     const int count = static_cast<int>(rollFrames.size());
-    const double cycle = std::fmod(barrel.rotation() / 3.0, count);
+    const double cycle = std::fmod(rotation / 3.0, count);
     const int frame = (static_cast<int>(std::floor(cycle)) + count) % count;
-    const auto& sprite = barrel.state() == BarrelState::DescendingLadder ? upright : rollFrames[frame];
-    drawPixels(sprite, barrel.contact(), false, barrel.color() == BarrelColor::Blue);
+    const auto& art = state == BarrelState::DescendingLadder ? upright : state == BarrelState::Thrown ? wild : rollFrames[frame];
+    drawPixels(art, feet, state == BarrelState::Thrown && frame % 2 == 1, color == BarrelColor::Blue);
+}
+
+void drawBarrel(const Barrel& barrel) {
+    drawBarrelArt(barrel.contact(), barrel.color(), barrel.state(), barrel.rotation());
 }
 
 void drawBarrelDebug(const Barrel& barrel) {

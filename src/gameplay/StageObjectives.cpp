@@ -48,6 +48,10 @@ RescuePose RescueActor::pose() const {
     return std::fmod(age_, 3.2) < 2.25 ? RescuePose::Idle : RescuePose::Help;
 }
 
+bool RescueActor::alternateHelp() const {
+    return std::fmod(age_, 3.2) >= 2.92;
+}
+
 Rect Collectible::hitbox() const {
     return placement.pickupRegion.value_or(
         Rect{placement.center.x - 4, placement.center.y - 4, 8, 8});

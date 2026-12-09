@@ -44,6 +44,7 @@ add_executable(arcade_foundation
     src/gameplay/MovementLab.cpp
     src/gameplay/PlayerSprite.cpp
     src/gameplay/RivetSprites.cpp
+    src/gameplay/SpritePreview.cpp
     src/ui/PlatformRenderer.cpp
 )
 

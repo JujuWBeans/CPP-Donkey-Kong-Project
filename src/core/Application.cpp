@@ -10,6 +10,7 @@
 #include "gameplay/ObjectiveSprites.hpp"
 #include "gameplay/PlayerSprite.hpp"
 #include "gameplay/RivetLab.hpp"
+#include "gameplay/SpritePreview.hpp"
 #include "gameplay/SurfaceCollision.hpp"
 
 #include <allegro5/allegro_primitives.h>
@@ -27,10 +28,11 @@ constexpr int logicalWidth = 224;
 constexpr int logicalHeight = 256;
 constexpr int windowScale = 3;
 constexpr double secondsPerTick = 1.0 / 60.0;
-constexpr char windowTitle[] = "Gameplay Lab | Arrows/WASD | Space | P Pause | R Reset | F3 Debug | F6 Conveyor | F7 Elevator | F8 Rivet";
+constexpr char windowTitle[] = "Gameplay Lab | Arrows/WASD | Space | P Pause | R Reset | F3 Debug | F6 Conveyor | F7 Elevator | F8 Rivet | F9 Sprites";
 constexpr char conveyorTitle[] = "Conveyor Lab | Arrows/WASD | Space Jump | P Pause | R Reset | F3 Debug | F6 Toggle | F7 Elevator";
 constexpr char elevatorTitle[] = "Elevator Lab | Arrows/WASD | Space Jump | P Pause | R Reset | F3 Debug | F6 Conveyor | F7 Toggle";
 constexpr char rivetTitle[] = "Rivet Lab | Arrows/WASD | Space | P Pause | R Reset | F3 Debug | F8 Toggle";
+constexpr char previewTitle[] = "Sprite preview | P Pause | Left/Right Step | F3 Guides | F9 Return";
 
 const char* stateName(PlayerState state) {
     switch (state) {
@@ -224,7 +226,7 @@ void Application::run() {
         // Process pending updates before presenting another frame.
         if (state_ != State::Exiting && redraw && al_is_event_queue_empty(queue.get())) {
             render(display.get(), canvas.get());
-            if (showCollision_) {
+            if (showCollision_ && !spritePreview_) {
                 refreshDebugTitle(display.get());
             }
             redraw = false;
@@ -251,6 +253,24 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
     case ALLEGRO_EVENT_KEY_DOWN: {
         const int key = event.keyboard.keycode;
         if (std::exchange(keys_[key], true)) {
+            break;
+        }
+        if (key == ALLEGRO_KEY_F9) {
+            spritePreview_ = !spritePreview_;
+            previewPaused_ = false;
+            keys_.fill(false);
+            keys_[key] = true;
+            jumpPending_ = false;
+            fireballPending_ = false;
+            manualRelease_.reset();
+            al_set_window_title(display, spritePreview_ ? previewTitle : labTitle());
+            break;
+        }
+        if (spritePreview_ && key != ALLEGRO_KEY_ESCAPE) {
+            if (key == ALLEGRO_KEY_P) previewPaused_ = !previewPaused_;
+            if (key == ALLEGRO_KEY_F3) showCollision_ = !showCollision_;
+            if (key == ALLEGRO_KEY_RIGHT) previewTime_ += 1.0 / 8.0;
+            if (key == ALLEGRO_KEY_LEFT) previewTime_ = std::max(0.0, previewTime_ - 1.0 / 8.0);
             break;
         }
         if ((labPaused_ || gameplay_.objectives().sequence().started()) &&
@@ -321,6 +341,10 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
 }
 
 void Application::update(double seconds) {
+    if (spritePreview_) {
+        if (!previewPaused_) previewTime_ += seconds;
+        return;
+    }
     events_.clear();
     if (std::exchange(resetPending_, false)) {
         resetLab();
@@ -581,66 +605,9 @@ void Application::refreshDebugTitle(ALLEGRO_DISPLAY* display) {
 
 void Application::render(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* canvas) const {
     al_set_target_bitmap(canvas);
-    al_clear_to_color(al_map_rgb(20, 24, 38));
-
-    const auto& authored = labGeometry();
-    const auto& level = gameplay_.geometry(authored);
-    drawMovementLab(lab_ == Lab::Elevator ? authored : level);
-    if (lab_ == Lab::Conveyor) {
-        drawConveyors(level, gameplay_.conveyors(), showCollision_);
-    } else if (lab_ == Lab::Elevator) {
-        drawElevatorStage(level, gameplay_.elevators(), showCollision_);
-    } else if (lab_ == Lab::Rivet) {
-        drawRivets(gameplay_.rivets(), level, showCollision_);
-    }
-    const auto& course = labBarrels();
-    const auto& sequence = gameplay_.objectives().sequence();
-    for (std::size_t i = 0; i < course.oilDrums.size(); ++i) {
-        drawOilDrum(course.oilDrums[i], gameplay_.combat().oilDrums()[i]);
-    }
-    for (std::size_t i = 0; i < course.throwers.size(); ++i) {
-        auto placement = course.throwers[i];
-        if (const auto moved = sequence.throwerFeet(i)) {
-            placement.feet = *moved;
-        }
-        drawThrower(placement, sequence.started() ? ThrowerPose::IdleVariation :
-                    gameplay_.barrels().emitters()[i].thrower.pose(),
-                    gameplay_.barrels().nextRelease(course, hazardInput_.difficulty, gameplay_.combat().allowsBlueRelease(), i).color);
-    }
-    if (const auto& kong = gameplay_.conveyors().kong()) {
-        drawConveyorKong(*kong, sequence.throwerFeet(0));
-    }
-    if (const auto& kong = gameplay_.elevators().kong()) {
-        drawStageKong(*kong, sequence.throwerFeet(0));
-    }
-    if (const auto& kong = gameplay_.rivets().kong()) {
-        const auto phase = sequence.defeatPhase();
-        if (phase && *phase != KongDefeatPhase::Hold) {
-            drawDefeatKong(*kong, *sequence.throwerFeet(0), *phase != KongDefeatPhase::Falling);
-        } else {
-            drawStageKong(*kong);
-        }
-    }
-    for (const auto& barrel : gameplay_.barrels().barrels()) {
-        drawBarrel(barrel);
-        if (showCollision_) {
-            drawBarrelDebug(barrel);
-        }
-    }
-    drawStageObjectives(gameplay_.objectives(), showCollision_);
-    const auto reunionFeet = sequence.reunionPlayerFeet();
-    drawPlayer(gameplay_.player(), sequence.defeatPhase() ? reunionFeet.has_value() : sequence.started(), reunionFeet);
-    if (gameplay_.barrels().enabled()) {
-        drawStageCombat(gameplay_.combat(), gameplay_.player(), showCollision_);
-    }
-    if (showCollision_) {
-        drawCollisionDebug(level, gameplay_.player());
-        if (lab_ == Lab::Conveyor && gameplay_.combat().oilDrums().front().lit()) {
-            const auto area = *conveyorLab().combat.oilRules.front().lethalFlame;
-            al_draw_rectangle(area.x, area.y, area.x + area.width, area.y + area.height,
-                              al_map_rgb(255, 130, 160), 1);
-        }
-    }
+    al_clear_to_color(al_map_rgb(11, 12, 24));
+    if (spritePreview_) drawSpritePreview(previewTime_, showCollision_);
+    else renderWorld();
 
     al_set_target_backbuffer(display);
     al_clear_to_color(al_map_rgb(0, 0, 0));
@@ -655,4 +622,75 @@ void Application::render(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* canvas) const
                           std::floor((height - scaledHeight) / 2.0f),
                           scaledWidth, scaledHeight, 0);
     al_flip_display();
+}
+
+void Application::renderWorld() const {
+    const auto& authored = labGeometry();
+    const auto& level = gameplay_.geometry(authored);
+    const auto& sequence = gameplay_.objectives().sequence();
+    const bool showGuides = showCollision_ && !sequence.started();
+    drawMovementLab(lab_ == Lab::Elevator ? authored : level);
+    if (lab_ == Lab::Conveyor) {
+        drawConveyors(level, gameplay_.conveyors(), showGuides);
+    } else if (lab_ == Lab::Elevator) {
+        drawElevatorStage(level, gameplay_.elevators(), showGuides);
+    } else if (lab_ == Lab::Rivet) {
+        drawRivets(gameplay_.rivets(), level, showGuides);
+    }
+    const auto& course = labBarrels();
+    for (std::size_t i = 0; i < course.oilDrums.size(); ++i) {
+        drawOilDrum(course.oilDrums[i], gameplay_.combat().oilDrums()[i], gameplay_.combat().oilFlameRegion(i));
+    }
+    for (std::size_t i = 0; i < course.throwers.size(); ++i) {
+        auto placement = course.throwers[i];
+        if (const auto moved = sequence.throwerFeet(i)) {
+            drawStageKong({placement.feet, placement.direction}, moved, sequence.elapsed());
+        } else {
+            const auto& thrower = gameplay_.barrels().emitters()[i].thrower;
+            drawThrower(placement, sequence.started() ? ThrowerPose::IdleVariation : thrower.pose(),
+                        gameplay_.barrels().nextRelease(course, hazardInput_.difficulty,
+                            gameplay_.combat().allowsBlueRelease(), i).color, thrower.timeRemaining());
+        }
+    }
+    if (const auto& kong = gameplay_.conveyors().kong()) {
+        drawStageKong(*kong, sequence.throwerFeet(0), sequence.elapsed());
+    }
+    if (const auto& kong = gameplay_.elevators().kong()) {
+        drawStageKong(*kong, sequence.throwerFeet(0), sequence.elapsed());
+    }
+    if (const auto& kong = gameplay_.rivets().kong()) {
+        const auto phase = sequence.defeatPhase();
+        if (phase && *phase != KongDefeatPhase::Hold) {
+            drawDefeatKong(*kong, *sequence.throwerFeet(0), *phase != KongDefeatPhase::Falling);
+        } else {
+            drawStageKong(*kong);
+        }
+    }
+    for (const auto& barrel : gameplay_.barrels().barrels()) {
+        drawBarrel(barrel);
+        if (showGuides) {
+            drawBarrelDebug(barrel);
+        }
+    }
+    if (gameplay_.barrels().enabled()) drawCombatObjects(gameplay_.combat(), showGuides);
+    drawStageObjectives(gameplay_.objectives(), showGuides);
+    const auto reunionFeet = sequence.reunionPlayerFeet();
+    const auto& hammer = gameplay_.combat().hammer();
+    const bool celebration = reunionFeet.has_value() || (sequence.cue() &&
+        sequence.cue()->kind == CharacterSequenceKind::FinalRescue);
+    drawPlayer(gameplay_.player(), celebration, reunionFeet,
+               hammer.active() && !sequence.started() ? std::optional<HammerPose>{hammer.pose()} : std::nullopt);
+    if (gameplay_.barrels().enabled() && !sequence.started()) {
+        drawCombatForeground(gameplay_.combat(), gameplay_.player(), showGuides);
+    }
+    if (showGuides) {
+        drawCollisionDebug(level, gameplay_.player());
+        for (std::size_t i = 0; i < course.oilDrums.size(); ++i) {
+            const auto area = gameplay_.combat().oilFlameRegion(i);
+            if (area && gameplay_.combat().oilDrums()[i].lit()) {
+                al_draw_rectangle(area->x, area->y, area->x + area->width, area->y + area->height,
+                                  al_map_rgb(255, 130, 160), 1);
+            }
+        }
+    }
 }
