@@ -2,6 +2,7 @@
 
 #include "gameplay/BarrelHazards.hpp"
 #include "gameplay/ConveyorStage.hpp"
+#include "gameplay/ElevatorStage.hpp"
 #include "gameplay/Fireball.hpp"
 #include "gameplay/Hammer.hpp"
 #include "gameplay/OilDrum.hpp"
@@ -61,7 +62,7 @@ public:
     void update(Player& player, BarrelHazards& barrels, const LevelGeometry& level,
                 const BarrelCourse& barrelCourse, const PlayerInput& playerInput,
                 HazardInput hazards, double seconds, std::vector<GameplayEvent>& events,
-                bool combatEnabled = true, ConveyorStage* conveyors = nullptr);
+                bool combatEnabled = true, ConveyorStage* conveyors = nullptr, ElevatorStage* elevators = nullptr);
     bool spawnFireball(const LevelGeometry& level, std::vector<GameplayEvent>& events,
                        std::size_t spawnIndex = 0);
     bool kill(Player& player, DeathCause cause, std::vector<GameplayEvent>& events,

@@ -105,11 +105,50 @@ const auto& liveLevel = game.conveyors().geometry(level);
 - `TimedFireballSpawn` supplies the spawn index, first delay, repeat interval, and an optional drum that must be burning for the timer to run. Use a zero interval for a one-shot, leave the vector empty for manual or blue-barrel-only spawning, and set `CombatConfig::maxFireballs` for the stage population cap. Tub consumption is independent of these timers. Omit `lethalFlame` for decor-only drums. Supply one `oilRules` entry per drum that needs custom behavior, in the same order as the placements.
 - During rendering read `liveLevel` each frame, as a fresh reference after reset. Use its `accessibleTopY()` and `connected()` for custom ladders or call `drawRetractableLadders`. `ConveyorSprites.hpp` also exposes the conveyor visuals and moving character. During a character cue pass `game.objectives().sequence().throwerFeet(0)` to `drawConveyorKong`. `F6` in the existing application opens the independent developer fixture in `ConveyorLabLayout.cpp`.
 
+## Elevator configuration
+
+Define stationary ledges and ladder endpoints in `LevelGeometry` and pass `ElevatorCourse` as the final optional `StageGameplay::reset` argument. The course appends moving platforms to the live geometry while keeping authored platform indices stable. This example shows a single shaft and a left-to-right spring path. The stage author supplies the level, markers, and any remaining placements.
+
+```cpp
+ElevatorCourse liftCourse;
+liftCourse.shafts.push_back({64, 24, 5, 80, 224, 48, -1, 3, 48, 12, true, true});
+liftCourse.lethalRegions = {{0, 238, 224, 18}};
+liftCourse.kong = ElevatorKongPlacement{{174, 100}, -1};
+liftCourse.seed = 3155;
+liftCourse.maxSprings = 4;
+
+SpringPlacement spring;
+spring.origin = {104, 100};
+spring.direction = 1;
+spring.minOffset = 0;
+spring.maxOffset = 18;
+spring.retireX = 191;
+spring.removalY = 246;
+spring.intervals = {2.1, 1.95, 1.8, 1.65, 1.5};
+liftCourse.springs = {spring};
+
+BarrelCourse barrels;
+CombatCourse combat;
+combat.fireballSpawns = {{{108, 158}, -1}}; // Feet on an authored stationary ledge.
+combat.fireballLadders = {0};
+combat.timedFireballs = {{0, 3.0, 0.0}};
+
+game.reset(level, barrels, combat, markers, events, {}, liftCourse);
+const auto& live = game.geometry(level);
+```
+
+- Each `ElevatorShaft` defines left X, width, rendered platform thickness, top and bottom heights, speed, direction, simultaneous platform count, spacing, phase distance from the entry, circulation, and whether riding to retirement is immediately lethal. Negative direction rises. Use `spacing = 0` to evenly divide the shaft. For a circulating shaft, `count × spacing` must match the travel distance. Each platform must fit within a spacing slot. For a noncirculating shaft with explicit spacing, every starting deck must fit within the travel range.
+- `ElevatorStage::platforms()` supplies each runtime slot's shaft and surface index. The indexed surface publishes `elevator->id`, `previousY`, `active`, and `recycled` along with its current endpoints. `Player::supportingElevator()` identifies the rider's support. An ID identifies a slot within the attempt. A recycled slot cannot carry or catch a player on the tick it wraps, and a retired slot is inactive. Read `game.geometry(level)` again after each reset. `drawElevatorStage` provides optional device and hazard artwork for the level renderer.
+- Spring origins and extents are level data. Positive offsets follow the spring's travel direction. `speed`, `bounceHeight`, `bouncePeriod`, `retireSpeed`, `firstDelay`, and five `intervals` tune each spawner. A nonpositive interval disables release at the corresponding difficulty. The active cap applies across all spawners. Use the same `seed` to replay identical inputs or supply a different seed per attempt. At the route boundary a spring finishes its bounce and then drops to `removalY`.
+- Keep `hammerCenters` and ordinary barrel placements empty for an arcade-style elevator stage. The elevator Kong option uses a stationary pose cycle and disables barrel release. Springs run on independent timers. The existing timed fireball policy works without oil, and fireball spawns and ladders use fixed ledges. Keep collectible and rescue anchors in `StageMarkers`. Route a goal into the existing cue using `SequenceTravel{0, destination, carryOffset}` for elevator Kong.
+
 ## Events and reset
 
 Call `StageGameplay::reset` after the coordinator selects a start and whenever it reloads or replaces a stage. It restores placement-driven state and replaces the current event batch with `PlayerReset`. Emitters and drums use placement indices scoped to that stage. `GameplayEvent::placementIndex` identifies the emitter in `BarrelSpawned`, drum in `BlueBarrelReachedOil` or `OilDrumIgnited`, configured start in `FireballSpawned`, and placement in `ItemCollected` or `StageGoalReached`. `barrelId` and `entityId` identify runtime instances. [Event table](DESIGN.md#gameplay-events-and-coordination)
 
 For cement tubs, `entityId` identifies the tub for the current attempt. `CementTubSpawned` carries its spawn placement index, and `CementTubConsumed` carries its destination drum index. Award any clearance through `PlayerJumpedOverCementTub` after safe landing. Destruction uses `HazardDestroyedByHammer` with `HazardKind::CementTub`. For `PlayerDeathStarted` and `PlayerDeathAnimationCompleted`, cement-tub deaths carry the entity ID and oil-flame deaths carry the drum placement index. Reset discards old tub IDs, pending credits, and timer state. Consume each tick's event batch once.
+
+`SpringSpawned`, `SpringRemoved`, and `PlayerJumpedOverSpring` carry the spring's attempt-local ID, location, and spawner placement index. The clearance event arrives after a safe landing. `PlayerDeathStarted` and `PlayerDeathAnimationCompleted` identify a spring or elevator slot via `entityId`, or a lethal region via `placementIndex`. An animated platform's normal wrap needs no event. Read its live state for effects or diagnostics. Pause, death, and presentation freeze lift and spring motion.
 
 ## Production coordinator handoff
 

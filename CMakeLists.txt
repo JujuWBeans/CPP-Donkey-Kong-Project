@@ -15,6 +15,8 @@ add_library(arcade_gameplay STATIC
     src/gameplay/BarrelThrower.cpp
     src/gameplay/ConveyorStage.cpp
     src/gameplay/ConveyorLabLayout.cpp
+    src/gameplay/ElevatorStage.cpp
+    src/gameplay/ElevatorLabLayout.cpp
     src/gameplay/Fireball.cpp
     src/gameplay/Hammer.cpp
     src/gameplay/HitboxCollision.cpp
@@ -22,6 +24,7 @@ add_library(arcade_gameplay STATIC
     src/gameplay/OilDrum.cpp
     src/gameplay/Player.cpp
     src/gameplay/SurfaceCollision.cpp
+    src/gameplay/SpringHazards.cpp
     src/gameplay/StageCombat.cpp
     src/gameplay/StageGameplay.cpp
     src/gameplay/StageObjectives.cpp
@@ -33,6 +36,7 @@ add_executable(arcade_foundation
     src/core/Application.cpp
     src/gameplay/CombatSprites.cpp
     src/gameplay/ConveyorSprites.cpp
+    src/gameplay/ElevatorSprites.cpp
     src/gameplay/HazardSprites.cpp
     src/gameplay/ObjectiveSprites.cpp
     src/gameplay/MovementLab.cpp
@@ -64,4 +68,7 @@ if(BUILD_TESTING)
     add_executable(conveyor_tests tests/ConveyorTests.cpp)
     target_link_libraries(conveyor_tests PRIVATE arcade_gameplay)
     add_test(NAME conveyor_stage COMMAND conveyor_tests)
+    add_executable(elevator_tests tests/ElevatorTests.cpp)
+    target_link_libraries(elevator_tests PRIVATE arcade_gameplay)
+    add_test(NAME elevator_stage COMMAND elevator_tests)
 endif()

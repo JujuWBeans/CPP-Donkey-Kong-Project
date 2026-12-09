@@ -71,6 +71,14 @@ Codex inspected the Windows branch, GitHub branch refs, existing gameplay classe
 
 Codex wrote the C++ implementation, original tub and device visuals, the conveyor-lab fixture, deterministic tests, and the integration documentation. It reused existing character poses and shared geometry, collision, hammer, death, and event systems. The Windows MSYS2 UCRT64 build and five CTest suites passed. A Win32 smoke harness checked the animated belt pixels at 672 × 768, stage switching, F3 telemetry, jumping, arrival on the fixed belt via the complete ladder, reversal and retraction telemetry, pause, reset, and Escape. Native macOS and play on a production conveyor layout remain unverified. This entry records the student prompt and the work Codex performed.
 
+## Phase 5B
+
+The student-provided brief requested continuously moving elevators, stable rider contacts, spring routes based on repeating arcade patterns, seeded variation, stage-controlled difficulty and placement, an isolated lab, and deterministic regressions. The student also requested publishing the completed Phase 5A changes for review and creating `feature/elevator-mechanics` for the new work.
+
+Codex inspected the previous gameplay and the teammate's existing platform renderer, checked the repository branches, and ran the five baseline suites. Codex consulted the [75m stage reference](https://www.mariowiki.com/75m), [arcade lift and spring listing](https://computerarcheology.com/Arcade/DonkeyKong/Code.html#advanceSpring), [arcade RAM notes](https://computerarcheology.com/Arcade/DonkeyKong/RAMUse.html), and [Arcade-History's indexed guide](https://www.arcade-history.com/game/666). The StrategyWiki walkthrough was inaccessible in this pass. Codex implemented an independent bounce equation and authored timing presets from the documented principles. No original code, sprite tables, or audio entered the build.
+
+Codex wrote the elevator runtime, the moving-surface collision and riding changes, the spring hazard, the original pixel artwork, the F7 fixture, automated tests, and integration documentation. The Windows MSYS2 UCRT64 build and all six CTest suites passed. The test suite exercises the actual fixture's opening jump onto the moving elevator. Graphical play, native macOS, and a production elevator layout were outside this validation run. Phase 5B changes were left local and uncommitted.
+
 ## Student contribution log
 
 Each student can record dated entries describing their own design decisions, code or documentation contributions, review findings, and tests they actually ran. Include files or commit IDs when available.

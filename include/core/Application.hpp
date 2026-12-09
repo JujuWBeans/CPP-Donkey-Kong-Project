@@ -5,6 +5,7 @@
 #include <allegro5/allegro.h>
 
 #include <array>
+#include <cstdint>
 #include <optional>
 #include <vector>
 
@@ -14,12 +15,17 @@ public:
 
 private:
     enum class State { MovementLab, Exiting };
+    enum class Lab { Movement, Conveyor, Elevator };
 
     void handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* display);
     void update(double seconds);
     void resetLab();
     void render(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* canvas) const;
     void refreshDebugTitle(ALLEGRO_DISPLAY* display);
+    const char* labTitle() const;
+    const LevelGeometry& labGeometry() const;
+    const BarrelCourse& labBarrels() const;
+    const CharacterCue& labDeparture() const;
 
     State state_ = State::MovementLab;
     std::array<bool, ALLEGRO_KEY_MAX> keys_{};
@@ -34,7 +40,8 @@ private:
     bool rescuePreviewPending_ = false;
     bool jumpPending_ = false;
     bool showCollision_ = false;
-    bool conveyorLabActive_ = false;
+    Lab lab_ = Lab::Movement;
+    std::uint32_t elevatorAttempts_ = 0;
     double nextDebugTitleUpdate_ = 0.0;
     double labRespawnDelay_ = 0.0;
 };

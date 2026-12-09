@@ -10,11 +10,16 @@ GameplayEvent deathEvent(GameplayEventType type, DeathCause cause, std::size_t i
     const auto hazard = cause == DeathCause::Barrel ? HazardKind::Barrel :
                         cause == DeathCause::Fireball ? HazardKind::Fireball :
                         cause == DeathCause::CementTub ? HazardKind::CementTub :
-                        cause == DeathCause::OilFlame ? HazardKind::OilFlame : HazardKind::None;
+                        cause == DeathCause::OilFlame ? HazardKind::OilFlame :
+                        cause == DeathCause::Spring ? HazardKind::Spring :
+                        cause == DeathCause::LethalRegion ? HazardKind::LethalRegion :
+                        cause == DeathCause::ElevatorBoundary ? HazardKind::ElevatorBoundary : HazardKind::None;
+    const bool runtimeId = hazard == HazardKind::Fireball || hazard == HazardKind::CementTub ||
+                           hazard == HazardKind::Spring || hazard == HazardKind::ElevatorBoundary;
     GameplayEvent event{type, hazard == HazardKind::Barrel ? id : 0,
-                        hazard == HazardKind::Fireball || hazard == HazardKind::CementTub ? id : 0,
+                        runtimeId ? id : 0,
                         hazard, cause, contact};
-    if (hazard == HazardKind::OilFlame) {
+    if (hazard == HazardKind::OilFlame || hazard == HazardKind::LethalRegion) {
         event.placementIndex = id;
     }
     return event;
@@ -124,7 +129,7 @@ bool StageCombat::kill(Player& player, DeathCause cause, std::vector<GameplayEve
 void StageCombat::update(Player& player, BarrelHazards& barrels, const LevelGeometry& level,
                          const BarrelCourse& barrelCourse, const PlayerInput& input,
                          HazardInput hazards, double seconds, std::vector<GameplayEvent>& events,
-                         bool combatEnabled, ConveyorStage* conveyors) {
+                         bool combatEnabled, ConveyorStage* conveyors, ElevatorStage* elevators) {
     for (auto& flash : flashes_) {
         flash.remaining -= seconds;
     }
@@ -141,6 +146,11 @@ void StageCombat::update(Player& player, BarrelHazards& barrels, const LevelGeom
         return;
     }
     if (combatEnabled) {
+        const auto support = player.supportingElevator();
+        if (elevators && support && elevators->riderReachedLethalBoundary(*support)) {
+            kill(player, DeathCause::ElevatorBoundary, events, *support);
+            return;
+        }
         hammer_.advance(seconds, events);
     }
     player.update(input, level, seconds, combatEnabled && hammer_.active());
@@ -212,6 +222,8 @@ void StageCombat::update(Player& player, BarrelHazards& barrels, const LevelGeom
     const auto fireballHit = updateFireballs(level, before, player, hazards, seconds, events);
     const auto tubHit = conveyors ? conveyors->updateTubs(before, player, hazards.hammer, oilDrums_.size(),
                                                          seconds, events) : 0;
+    const auto springHit = elevators ? elevators->springs().update(level, before, player, hazards.difficulty,
+                                                                   seconds, events) : 0;
     for (std::size_t i = firstHazardEvent; i < events.size(); ++i) {
         if (events[i].type == GameplayEventType::HazardDestroyedByHammer) {
             flashes_.push_back({events[i].location, config_.flashDuration});
@@ -227,7 +239,18 @@ void StageCombat::update(Player& player, BarrelHazards& barrels, const LevelGeom
             break;
         }
     }
-    const bool survived = barrelHit == 0 && fireballHit == 0 && tubHit == 0 && !flameHit;
+    std::optional<std::size_t> boundaryHit;
+    if (elevators) {
+        const auto& regions = elevators->course().lethalRegions;
+        for (std::size_t i = 0; i < regions.size(); ++i) {
+            if (sweptOverlap(before.hitbox(), player.hitbox(), regions[i], regions[i])) {
+                boundaryHit = i;
+                break;
+            }
+        }
+    }
+    const bool survived = barrelHit == 0 && fireballHit == 0 && tubHit == 0 && springHit == 0 &&
+                          !flameHit && !boundaryHit;
     if (!survived) {
         events.erase(std::remove_if(events.begin() + firstHazardEvent, events.end(), [](const auto& e) {
             return e.type == GameplayEventType::PlayerJumpedOverBarrel;
@@ -238,8 +261,12 @@ void StageCombat::update(Player& player, BarrelHazards& barrels, const LevelGeom
             kill(player, DeathCause::Fireball, events, fireballHit);
         } else if (tubHit != 0) {
             kill(player, DeathCause::CementTub, events, tubHit);
-        } else {
+        } else if (springHit != 0) {
+            kill(player, DeathCause::Spring, events, springHit);
+        } else if (flameHit) {
             kill(player, DeathCause::OilFlame, events, *flameHit);
+        } else {
+            kill(player, DeathCause::LethalRegion, events, *boundaryHit);
         }
     } else {
         finishJump(level, player, events);
