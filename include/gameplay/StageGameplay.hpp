@@ -10,11 +10,13 @@ public:
     StageGameplay(PlayerConfig player = {}, HazardConfig barrels = {}, CombatConfig combat = {});
     void reset(const LevelGeometry& level, const BarrelCourse& barrels, const CombatCourse& combat,
                const StageMarkers& markers, std::vector<GameplayEvent>& events,
-               const ConveyorCourse& conveyors = {}, const ElevatorCourse& elevators = {});
+               const ConveyorCourse& conveyors = {}, const ElevatorCourse& elevators = {},
+               const RivetCourse& rivets = {}, RivetReset rivetReset = RivetReset::RestoreAll);
     void update(const LevelGeometry& level, const BarrelCourse& course, const PlayerInput& input,
                 HazardInput hazards, double seconds, std::vector<GameplayEvent>& events,
                 StageTickMode mode = StageTickMode::Active, bool combatEnabled = true);
     bool startSequence(CharacterCue cue, const BarrelCourse& course);
+    bool startRivetDefeat(KongDefeatCue cue);
     bool killPlayer(DeathCause cause, std::vector<GameplayEvent>& events, std::size_t sourceId = 0);
 
     const Player& player() const { return player_; }
@@ -25,8 +27,9 @@ public:
     const StageObjectives& objectives() const { return objectives_; }
     const ConveyorStage& conveyors() const { return conveyors_; }
     const ElevatorStage& elevators() const { return elevators_; }
+    const RivetStage& rivets() const { return rivets_; }
     const LevelGeometry& geometry(const LevelGeometry& level) const {
-        return elevators_.geometry(conveyors_.geometry(level));
+        return rivets_.geometry(elevators_.geometry(conveyors_.geometry(level)));
     }
 
 private:
@@ -36,4 +39,5 @@ private:
     StageObjectives objectives_;
     ConveyorStage conveyors_;
     ElevatorStage elevators_;
+    RivetStage rivets_;
 };

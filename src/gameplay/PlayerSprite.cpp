@@ -95,7 +95,7 @@ ALLEGRO_COLOR pixelColor(char symbol) {
 }
 }  // namespace
 
-void drawPlayer(const Player& player, bool celebrating) {
+void drawPlayer(const Player& player, bool celebrating, std::optional<Point> presentationFeet) {
     const Frame* frame = &standingPose;
     bool flip = player.facing() == Facing::Left;
     int quarterTurns = 0;
@@ -130,8 +130,9 @@ void drawPlayer(const Player& player, bool celebrating) {
         quarterTurns = 0;
     }
     const bool sideways = quarterTurns % 2 != 0;
-    const float left = std::round(player.feet().x) - (sideways ? height : width) / 2.0f;
-    const float top = std::round(player.feet().y) - (sideways ? width : height);
+    const auto feet = presentationFeet.value_or(player.feet());
+    const float left = std::round(feet.x) - (sideways ? height : width) / 2.0f;
+    const float top = std::round(feet.y) - (sideways ? width : height);
     for (int row = 0; row < height; ++row) {
         for (int column = 0; column < width; ++column) {
             const char pixel = (*frame)[row][flip ? width - 1 - column : column];

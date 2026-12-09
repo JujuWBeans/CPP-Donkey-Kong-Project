@@ -9,6 +9,7 @@
 #include "gameplay/MovementLab.hpp"
 #include "gameplay/ObjectiveSprites.hpp"
 #include "gameplay/PlayerSprite.hpp"
+#include "gameplay/RivetLab.hpp"
 #include "gameplay/SurfaceCollision.hpp"
 
 #include <allegro5/allegro_primitives.h>
@@ -18,6 +19,7 @@
 #include <cstdio>
 #include <memory>
 #include <stdexcept>
+#include <string>
 #include <utility>
 
 namespace {
@@ -25,9 +27,10 @@ constexpr int logicalWidth = 224;
 constexpr int logicalHeight = 256;
 constexpr int windowScale = 3;
 constexpr double secondsPerTick = 1.0 / 60.0;
-constexpr char windowTitle[] = "Gameplay Lab | Arrows/WASD | Space Jump | P Pause | R Reset | F3 Debug | F6 Conveyor | F7 Elevator";
+constexpr char windowTitle[] = "Gameplay Lab | Arrows/WASD | Space | P Pause | R Reset | F3 Debug | F6 Conveyor | F7 Elevator | F8 Rivet";
 constexpr char conveyorTitle[] = "Conveyor Lab | Arrows/WASD | Space Jump | P Pause | R Reset | F3 Debug | F6 Toggle | F7 Elevator";
 constexpr char elevatorTitle[] = "Elevator Lab | Arrows/WASD | Space Jump | P Pause | R Reset | F3 Debug | F6 Conveyor | F7 Toggle";
+constexpr char rivetTitle[] = "Rivet Lab | Arrows/WASD | Space | P Pause | R Reset | F3 Debug | F8 Toggle";
 
 const char* stateName(PlayerState state) {
     switch (state) {
@@ -78,6 +81,11 @@ const char* eventName(GameplayEventType event) {
     case GameplayEventType::SpringSpawned: return "Spring spawned";
     case GameplayEventType::SpringRemoved: return "Spring removed";
     case GameplayEventType::PlayerJumpedOverSpring: return "Spring cleared";
+    case GameplayEventType::RivetRemoved: return "Rivet removed";
+    case GameplayEventType::RequiredRivetsCleared: return "Required rivets cleared";
+    case GameplayEventType::FirefoxSpawned: return "Firefox spawned";
+    case GameplayEventType::PlayerJumpedOverFirefox: return "Firefox cleared";
+    case GameplayEventType::PlayerJumpedNearKong: return "Jumped near Kong";
     }
     return "";
 }
@@ -95,6 +103,8 @@ const char* deathName(DeathCause cause) {
     case DeathCause::Spring: return "spring";
     case DeathCause::LethalRegion: return "lethal region";
     case DeathCause::ElevatorBoundary: return "lift endpoint";
+    case DeathCause::Firefox: return "firefox";
+    case DeathCause::Kong: return "Kong";
     }
     return "";
 }
@@ -106,6 +116,8 @@ const char* fireballStateName(FireballState state) {
     case FireballState::Turning: return "turning";
     case FireballState::ClimbingUp: return "climbing up";
     case FireballState::ClimbingDown: return "climbing down";
+    case FireballState::Falling: return "falling";
+    case FireballState::Retired: return "retired";
     }
     return "";
 }
@@ -243,7 +255,8 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
         }
         if ((labPaused_ || gameplay_.objectives().sequence().started()) &&
             key != ALLEGRO_KEY_ESCAPE && key != ALLEGRO_KEY_P &&
-            key != ALLEGRO_KEY_R && key != ALLEGRO_KEY_F3 && key != ALLEGRO_KEY_F6 && key != ALLEGRO_KEY_F7) {
+            key != ALLEGRO_KEY_R && key != ALLEGRO_KEY_F3 && key != ALLEGRO_KEY_F6 &&
+            key != ALLEGRO_KEY_F7 && key != ALLEGRO_KEY_F8) {
             break;
         }
         if (key == ALLEGRO_KEY_ESCAPE) {
@@ -259,10 +272,10 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
             manualRelease_.reset();
             fireballPending_ = false;
             rescuePreviewPending_ = false;
-        } else if (key == ALLEGRO_KEY_V) {
+        } else if (key == ALLEGRO_KEY_V && lab_ != Lab::Rivet) {
             rescuePreviewPending_ = true;
-        } else if (key == ALLEGRO_KEY_F6 || key == ALLEGRO_KEY_F7) {
-            const auto target = key == ALLEGRO_KEY_F6 ? Lab::Conveyor : Lab::Elevator;
+        } else if (key == ALLEGRO_KEY_F6 || key == ALLEGRO_KEY_F7 || key == ALLEGRO_KEY_F8) {
+            const auto target = key == ALLEGRO_KEY_F6 ? Lab::Conveyor : key == ALLEGRO_KEY_F7 ? Lab::Elevator : Lab::Rivet;
             lab_ = lab_ == target ? Lab::Movement : target;
             gameplay_.barrels().setEnabled(true);
             resetLab();
@@ -351,6 +364,8 @@ void Application::update(double seconds) {
             labRespawnDelay_ = 0.20;
         } else if (event.type == GameplayEventType::StageGoalReached) {
             gameplay_.startSequence(labDeparture(), course);
+        } else if (event.type == GameplayEventType::RequiredRivetsCleared && lab_ == Lab::Rivet) {
+            gameplay_.startRivetDefeat(rivetLab().defeat);
         }
     }
     if (gameplay_.barrels().enabled() && gameplay_.player().deathCause() == DeathCause::None &&
@@ -366,7 +381,10 @@ void Application::update(double seconds) {
 }
 
 void Application::resetLab() {
-    if (lab_ == Lab::Elevator) {
+    if (lab_ == Lab::Rivet) {
+        const auto& lab = rivetLab();
+        gameplay_.reset(lab.geometry, lab.barrels, lab.combat, lab.markers, events_, {}, {}, lab.course);
+    } else if (lab_ == Lab::Elevator) {
         const auto& lab = elevatorLab();
         auto course = lab.elevators;
         course.seed += elevatorAttempts_++;
@@ -388,18 +406,21 @@ void Application::resetLab() {
 }
 
 const char* Application::labTitle() const {
+    if (lab_ == Lab::Rivet) return rivetTitle;
     if (lab_ == Lab::Elevator) return elevatorTitle;
     if (lab_ == Lab::Conveyor) return conveyorTitle;
     return windowTitle;
 }
 
 const LevelGeometry& Application::labGeometry() const {
+    if (lab_ == Lab::Rivet) return rivetLab().geometry;
     if (lab_ == Lab::Elevator) return elevatorLab().geometry;
     if (lab_ == Lab::Conveyor) return conveyorLab().geometry;
     return movementLab();
 }
 
 const BarrelCourse& Application::labBarrels() const {
+    if (lab_ == Lab::Rivet) return rivetLab().barrels;
     if (lab_ == Lab::Elevator) return elevatorLab().barrels;
     if (lab_ == Lab::Conveyor) return conveyorLab().barrels;
     return movementLabBarrelCourse();
@@ -458,6 +479,29 @@ void Application::refreshDebugTitle(ALLEGRO_DISPLAY* display) {
     const char* labMode = labPaused_ ? "PAUSED" : sequence.completed() ? "COMPLETE" :
                           sequence.started() ? "SEQUENCE" : "PLAYING";
     char title[620];
+    if (lab_ == Lab::Rivet) {
+        const auto& stage = gameplay_.rivets();
+        const auto& live = gameplay_.geometry(labGeometry());
+        const auto* support = gameplay_.player().grounded() ? surface_collision::playerSupportAt(live, feet) : nullptr;
+        const auto side = gameplay_.combat().lastFirefoxSide();
+        const auto phase = sequence.defeatPhase();
+        const char* moment = !phase ? "-" : *phase == KongDefeatPhase::Hold ? "hold" :
+            *phase == KongDefeatPhase::Falling ? "fall" : *phase == KongDefeatPhase::Defeated ? "defeated" : "reunion";
+        std::string states;
+        for (const auto& rivet : stage.rivets()) {
+            states += " " + std::to_string(rivet.id) + (rivet.present ? "+" : "-");
+        }
+        std::snprintf(title, sizeof(title),
+                      "Rivet %s | %s X%.1f Y%.1f Floor %td | Remaining %zu [%s ] Armed %td"
+                      " | Firefox %zu +%zu %s %s | Victory %s | %s",
+                      labMode, stateName(gameplay_.player().state()), feet.x, feet.y,
+                      support ? support - live.platforms.data() : std::ptrdiff_t{-1}, stage.requiredRemaining(), states.c_str(),
+                      stage.armed() ? static_cast<std::ptrdiff_t>(*stage.armed()) : -1,
+                      gameplay_.combat().firefoxCount(), gameplay_.combat().pendingFirefoxes(),
+                      !side ? "-" : *side == SpawnSide::Left ? "left" : "right", fireballLabel, moment, eventLabel);
+        al_set_window_title(display, title);
+        return;
+    }
     if (lab_ == Lab::Elevator) {
         const auto& stage = gameplay_.elevators();
         const auto& level = gameplay_.geometry(labGeometry());
@@ -546,6 +590,8 @@ void Application::render(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* canvas) const
         drawConveyors(level, gameplay_.conveyors(), showCollision_);
     } else if (lab_ == Lab::Elevator) {
         drawElevatorStage(level, gameplay_.elevators(), showCollision_);
+    } else if (lab_ == Lab::Rivet) {
+        drawRivets(gameplay_.rivets(), level, showCollision_);
     }
     const auto& course = labBarrels();
     const auto& sequence = gameplay_.objectives().sequence();
@@ -567,6 +613,14 @@ void Application::render(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* canvas) const
     if (const auto& kong = gameplay_.elevators().kong()) {
         drawStageKong(*kong, sequence.throwerFeet(0));
     }
+    if (const auto& kong = gameplay_.rivets().kong()) {
+        const auto phase = sequence.defeatPhase();
+        if (phase && *phase != KongDefeatPhase::Hold) {
+            drawDefeatKong(*kong, *sequence.throwerFeet(0), *phase != KongDefeatPhase::Falling);
+        } else {
+            drawStageKong(*kong);
+        }
+    }
     for (const auto& barrel : gameplay_.barrels().barrels()) {
         drawBarrel(barrel);
         if (showCollision_) {
@@ -574,7 +628,8 @@ void Application::render(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* canvas) const
         }
     }
     drawStageObjectives(gameplay_.objectives(), showCollision_);
-    drawPlayer(gameplay_.player(), sequence.started());
+    const auto reunionFeet = sequence.reunionPlayerFeet();
+    drawPlayer(gameplay_.player(), sequence.defeatPhase() ? reunionFeet.has_value() : sequence.started(), reunionFeet);
     if (gameplay_.barrels().enabled()) {
         drawStageCombat(gameplay_.combat(), gameplay_.player(), showCollision_);
     }

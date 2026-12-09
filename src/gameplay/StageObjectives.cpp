@@ -29,7 +29,7 @@ bool meetsGoal(const StageGoal& goal, const LevelGeometry& level, const Player& 
             return false;
         }
         const auto& surface = level.platforms[*goal.supportSurface];
-        if (feet.x < surface.left.x || feet.x > surface.right.x ||
+        if (!surface.active || feet.x < surface.left.x || feet.x > surface.right.x ||
             !surface_collision::near(feet.y, surface.heightAt(feet.x))) {
             return false;
         }
@@ -55,7 +55,7 @@ Rect Collectible::hitbox() const {
 
 bool CharacterSequence::start(CharacterCue cue, const BarrelCourse& course,
                               const std::vector<RescueActor>& actors) {
-    if (started() || !(cue.duration > 0.0) || !std::isfinite(cue.duration) ||
+    if (started() || cue.kind == CharacterSequenceKind::KongDefeat || !(cue.duration > 0.0) || !std::isfinite(cue.duration) ||
         (cue.rescueActorIndex && *cue.rescueActorIndex >= actors.size()) ||
         (cue.travel && cue.travel->throwerIndex >= course.throwers.size())) {
         return false;
@@ -69,6 +69,52 @@ bool CharacterSequence::start(CharacterCue cue, const BarrelCourse& course,
     }
     cue_ = cue;
     return true;
+}
+
+bool CharacterSequence::startDefeat(KongDefeatCue cue, Point kong, Point player,
+                                    const std::vector<RescueActor>& actors) {
+    const double duration = cue.hold + cue.fall + cue.impactHold + cue.reunion;
+    if (started() || cue.rescueActorIndex >= actors.size() || !std::isfinite(duration) ||
+        cue.hold < 0 || cue.fall <= 0 || cue.impactHold < 0 || cue.reunion <= 0 || cue.kongLanding.y < kong.y) {
+        return false;
+    }
+    cue_ = CharacterCue{CharacterSequenceKind::KongDefeat, duration, cue.rescueActorIndex};
+    defeat_ = cue;
+    origin_ = kong;
+    playerOrigin_ = player;
+    actorOrigin_ = actors[cue.rescueActorIndex].feet();
+    return true;
+}
+
+std::optional<KongDefeatPhase> CharacterSequence::defeatPhase() const {
+    if (!defeat_) return std::nullopt;
+    if (elapsed_ < defeat_->hold) return KongDefeatPhase::Hold;
+    if (elapsed_ < defeat_->hold + defeat_->fall) return KongDefeatPhase::Falling;
+    if (elapsed_ < defeat_->hold + defeat_->fall + defeat_->impactHold) return KongDefeatPhase::Defeated;
+    return KongDefeatPhase::Reunion;
+}
+
+double CharacterSequence::reunionProgress() const {
+    const double elapsed = elapsed_ - defeat_->hold - defeat_->fall - defeat_->impactHold;
+    return std::clamp(elapsed / (defeat_->reunion * 0.46), 0.0, 1.0);
+}
+
+std::optional<Point> CharacterSequence::reunionPlayerFeet() const {
+    if (defeatPhase() == KongDefeatPhase::Reunion) {
+        return lerp(playerOrigin_, defeat_->reunionMario, reunionProgress());
+    }
+    return std::nullopt;
+}
+
+std::optional<Point> CharacterSequence::reunionActorFeet(std::size_t index) const {
+    if (defeatPhase() == KongDefeatPhase::Reunion && index == defeat_->rescueActorIndex) {
+        return lerp(actorOrigin_, defeat_->reunionPauline, reunionProgress());
+    }
+    return std::nullopt;
+}
+
+bool CharacterSequence::reunionHeartVisible() const {
+    return defeatPhase() == KongDefeatPhase::Reunion && reunionProgress() >= 1.0;
 }
 
 void CharacterSequence::advance(double seconds, std::vector<GameplayEvent>& events) {
@@ -85,6 +131,10 @@ void CharacterSequence::advance(double seconds, std::vector<GameplayEvent>& even
 }
 
 std::optional<Point> CharacterSequence::throwerFeet(std::size_t index) const {
+    if (defeat_ && index == 0) {
+        const double t = std::clamp((elapsed_ - defeat_->hold) / defeat_->fall, 0.0, 1.0);
+        return lerp(origin_, defeat_->kongLanding, t * t);
+    }
     if (!cue_ || !cue_->travel || cue_->travel->throwerIndex != index) {
         return std::nullopt;
     }
@@ -122,7 +172,7 @@ void StageObjectives::reset(const StageMarkers& markers) {
 }
 
 void StageObjectives::update(const LevelGeometry& level, const Player& before, const Player& after,
-                              double seconds, std::vector<GameplayEvent>& events) {
+                              double seconds, std::vector<GameplayEvent>& events, bool checkGoals) {
     if (before.deathCause() != DeathCause::None || after.deathCause() != DeathCause::None) {
         return;
     }
@@ -143,7 +193,7 @@ void StageObjectives::update(const LevelGeometry& level, const Player& before, c
             events.push_back(event);
         }
     }
-    if (!goalReported_) {
+    if (checkGoals && !goalReported_) {
         for (std::size_t i = 0; i < goals_.size(); ++i) {
             if (meetsGoal(goals_[i], level, before, after)) {
                 GameplayEvent event{GameplayEventType::StageGoalReached};

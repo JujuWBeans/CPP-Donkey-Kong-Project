@@ -133,13 +133,13 @@ ALLEGRO_COLOR pixelColor(char pixel, bool blue) {
 
 template <std::size_t Rows>
 void drawPixels(const std::array<std::string_view, Rows>& frame, Point feet, bool flip,
-                bool blue = false) {
+                bool blue = false, bool inverted = false) {
     const int width = static_cast<int>(frame.front().size());
     const float left = std::round(feet.x) - width / 2.0f;
     const float top = std::round(feet.y) - Rows;
     for (std::size_t row = 0; row < Rows; ++row) {
         for (int x = 0; x < width; ++x) {
-            const char pixel = frame[row][flip ? width - 1 - x : x];
+            const char pixel = frame[inverted ? Rows - 1 - row : row][flip ? width - 1 - x : x];
             if (pixel != '.') {
                 al_draw_filled_rectangle(left + x, top + row, left + x + 1, top + row + 1,
                                          pixelColor(pixel, blue));
@@ -191,6 +191,19 @@ void drawStageKong(const StageKong& kong, std::optional<Point> sequenceFeet) {
 
 void drawConveyorKong(const ConveyorKong& kong, std::optional<Point> sequenceFeet) {
     drawStageKong(kong, sequenceFeet);
+}
+
+void drawDefeatKong(const StageKong& kong, Point feet, bool onGround) {
+    drawPixels(onGround ? recovering : preparing, feet, kong.direction < 0, false, true);
+    if (onGround) {
+        const auto color = al_map_rgb(253, 217, 123);
+        const float x = std::round(feet.x);
+        const float y = std::round(feet.y) - gorillaHeight - 5;
+        al_draw_filled_rectangle(x - 5, y + 2, x - 2, y + 3, color);
+        al_draw_filled_rectangle(x - 4, y + 1, x - 3, y + 4, color);
+        al_draw_filled_rectangle(x + 4, y - 1, x + 7, y, color);
+        al_draw_filled_rectangle(x + 5, y - 2, x + 6, y + 1, color);
+    }
 }
 
 void drawBarrel(const Barrel& barrel) {

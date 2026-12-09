@@ -14,6 +14,12 @@ constexpr std::array<Flame, 2> flames{{
     {"...r......", "...ro...r.", "..rro..rr.", "..roorrro.", ".rrorooro.", ".rroyoyrr.",
      "rrooyyyrr.", "rooyeyeorr", "rooyeyeorr", ".royyyyor.", ".rroooorr.", "..rrrrrr.."}
 }};
+constexpr std::array<Flame, 2> foxFlames{{
+    {".r....r...", ".rr..roo..", ".oorrro...", "..ooooorr.", ".royyyyorr", "royeyeyo.r",
+     "royyyyyoor", "rooyyyyorr", ".roooorrr.", "..rrrrrrr.", ".ro...or..", ".rr....r.."},
+    {"..r...r...", ".or..orr..", ".oorrro...", "..ooooorr.", ".royyyyorr", "royeyeyo.r",
+     "royyyyyoor", "rooyyyyorr", ".roooorrr.", "..rrrrrrr.", "..or..o.r.", "...r..rr.."}
+}};
 
 ALLEGRO_COLOR flameColor(char pixel, bool vulnerable) {
     switch (pixel) {
@@ -37,9 +43,10 @@ void drawFireball(const Fireball& fireball, bool vulnerable, bool debug) {
     const double x = std::round(feet.x) - 5.0;
     const double y = std::round(feet.y) - 12.0;
     const int firstRow = fireball.interactive() ? 0 : 4 + (pose == 0 ? 3 : 0);
+    const auto& frame = fireball.kind() == FlameKind::Firefox ? foxFlames[pose] : flames[pose];
     for (int row = firstRow; row < 12; ++row) {
         for (int col = 0; col < 10; ++col) {
-            const char symbol = flames[pose][row][flip ? 9 - col : col];
+            const char symbol = frame[row][flip ? 9 - col : col];
             if (symbol != '.') {
                 filled({x + col, y + row, 1, 1}, flameColor(symbol, vulnerable));
             }

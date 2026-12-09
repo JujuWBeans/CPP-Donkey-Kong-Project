@@ -15,6 +15,9 @@ void drawPlatforms(const LevelGeometry& level) {
     constexpr double braceWidth = 8.0;
 
     for (const auto& surface : level.platforms) {
+        if (!surface.active) {
+            continue;
+        }
         const float body[] = {
             static_cast<float>(surface.left.x), static_cast<float>(surface.left.y + 1.0),
             static_cast<float>(surface.right.x), static_cast<float>(surface.right.y + 1.0),

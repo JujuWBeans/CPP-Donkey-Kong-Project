@@ -15,7 +15,7 @@ public:
 
 private:
     enum class State { MovementLab, Exiting };
-    enum class Lab { Movement, Conveyor, Elevator };
+    enum class Lab { Movement, Conveyor, Elevator, Rivet };
 
     void handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* display);
     void update(double seconds);

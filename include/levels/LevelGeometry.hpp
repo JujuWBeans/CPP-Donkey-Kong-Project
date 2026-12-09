@@ -28,6 +28,7 @@ struct PlatformSurface {
     Point right;  // Strictly to the right of left.
     double surfaceVelocity = 0.0;  // Signed horizontal belt speed in live geometry.
     std::optional<ElevatorMotion> elevator = std::nullopt;
+    bool active = true;  // Live removable surfaces keep their placement index.
 
     double heightAt(double x) const {
         const double fraction = (x - left.x) / (right.x - left.x);

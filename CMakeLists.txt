@@ -23,6 +23,8 @@ add_library(arcade_gameplay STATIC
     src/gameplay/MovementLabLayout.cpp
     src/gameplay/OilDrum.cpp
     src/gameplay/Player.cpp
+    src/gameplay/RivetStage.cpp
+    src/gameplay/RivetLabLayout.cpp
     src/gameplay/SurfaceCollision.cpp
     src/gameplay/SpringHazards.cpp
     src/gameplay/StageCombat.cpp
@@ -41,6 +43,7 @@ add_executable(arcade_foundation
     src/gameplay/ObjectiveSprites.cpp
     src/gameplay/MovementLab.cpp
     src/gameplay/PlayerSprite.cpp
+    src/gameplay/RivetSprites.cpp
     src/ui/PlatformRenderer.cpp
 )
 
@@ -71,4 +74,7 @@ if(BUILD_TESTING)
     add_executable(elevator_tests tests/ElevatorTests.cpp)
     target_link_libraries(elevator_tests PRIVATE arcade_gameplay)
     add_test(NAME elevator_stage COMMAND elevator_tests)
+    add_executable(rivet_tests tests/RivetTests.cpp)
+    target_link_libraries(rivet_tests PRIVATE arcade_gameplay)
+    add_test(NAME rivet_stage COMMAND rivet_tests)
 endif()
