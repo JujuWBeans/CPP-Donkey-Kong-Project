@@ -16,9 +16,20 @@ enum class GameplayEventType {
     BarrelConsumedByOil, SpringBounced
 };
 
+constexpr bool isHazardClearance(GameplayEventType type) {
+    switch (type) {
+    case GameplayEventType::PlayerJumpedOverBarrel:
+    case GameplayEventType::PlayerJumpedOverFireball:
+    case GameplayEventType::PlayerJumpedOverFirefox:
+    case GameplayEventType::PlayerJumpedOverCementTub:
+    case GameplayEventType::PlayerJumpedOverSpring: return true;
+    default: return false;
+    }
+}
+
 enum class HazardKind { None, Barrel, Fireball, CementTub, OilFlame, Spring, LethalRegion, ElevatorBoundary, Firefox, Kong };
 enum class DeathCause { None, Barrel, Fireball, Fall, OutOfBounds, Other, CementTub, OilFlame,
-                        Spring, LethalRegion, ElevatorBoundary, Firefox, Kong };
+                        Spring, LethalRegion, ElevatorBoundary, Firefox, Kong, BonusExpired };
 enum class CharacterSequenceKind { KongDeparture, FinalRescue, KongDefeat };
 
 struct GameplayEvent {
@@ -32,4 +43,6 @@ struct GameplayEvent {
     std::optional<CollectibleKind> collectibleKind = std::nullopt;
     std::optional<CharacterSequenceKind> sequenceKind = std::nullopt;
     bool specialRelease = false;  // BarrelSpawned only: blue or downward.
+    bool blueBarrel = false;      // Confirmed hammer target color.
+    std::size_t jumpAwardId = 0;  // Shared by the facts emitted for a single safe jump.
 };

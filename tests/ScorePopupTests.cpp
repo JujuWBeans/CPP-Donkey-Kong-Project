@@ -21,20 +21,20 @@ void acceptedAwardsOnly() {
     };
     check(consume({GameplayEventType::HammerCollected}) == 0 && popups.active().empty(),
           "collecting a hammer does not create points or a popup");
-    check(consume({GameplayEventType::HazardDestroyedByHammer, 1, 0, HazardKind::Barrel}) == 500,
-          "hammer barrel popup uses the actual 500-point award");
-    check(popups.active().front().kind == ui::ScorePopupKind::Smash && popups.active().front().points == 500,
+    check(consume({GameplayEventType::HazardDestroyedByHammer, 1, 0, HazardKind::Barrel}) == 300,
+          "hammer barrel popup uses the actual wood-barrel award");
+    check(popups.active().front().kind == ui::ScorePopupKind::Smash && popups.active().front().points == 300,
           "hammer awards select the smash presentation");
     popups.update(0.2);
     check(consume({GameplayEventType::PlayerJumpedOverBarrel, 2}) == 100,
           "a confirmed safe clearance creates 100 points");
     GameplayEvent pickup{GameplayEventType::ItemCollected};
     pickup.collectibleKind = CollectibleKind::Purse;
-    check(consume(pickup) == 500 && popups.active().back().kind == ui::ScorePopupKind::Collectible,
+    check(consume(pickup) == 300 && popups.active().back().kind == ui::ScorePopupKind::Collectible,
           "collectibles retain their popup kind and accepted value");
     std::uint64_t displayed = 0;
     for (const auto& popup : popups.active()) displayed += popup.points;
-    check(displayed == session.score() && displayed == 1100, "popup values agree with the score counter");
+    check(displayed == session.score() && displayed == 700, "popup values agree with the score counter");
     const auto count = popups.active().size();
     consume({GameplayEventType::PlayerDeathStarted});
     check(consume(pickup) == 0 && popups.active().size() == count,
@@ -66,9 +66,10 @@ void realPieSmash() {
             if (event.type == GameplayEventType::HazardDestroyedByHammer && event.hazard == HazardKind::CementTub) ++smashes;
         }
     }
-    check(smashes == 1 && stage.conveyors().tubs().empty() && session.score() == 500,
-          "one real hammer-pie collision destroys the pie and awards 500 once");
-    check(popups.active().size() == 1 && popups.active().front().points == 500 &&
+    const auto score = session.score();
+    check(smashes == 1 && stage.conveyors().tubs().empty() && (score == 300 || score == 500 || score == 800),
+          "one real hammer-pie collision destroys the pie and awards one valid special tier");
+    check(popups.active().size() == 1 && popups.active().front().points == score &&
           popups.active().front().kind == ui::ScorePopupKind::Smash,
           "the actual pie destruction event produces the standard white smash popup");
     check(session.consume({GameplayEventType::CementTubConsumed, 0, 2, HazardKind::CementTub}) == 0,
@@ -85,13 +86,14 @@ void fireSpriteAwards() {
         const GameplayEvent smash{GameplayEventType::HazardDestroyedByHammer, 0, 2, kind};
         const auto jumpPoints = session.consume(jump);
         popups.add(jumpPoints, jump.type, {100, 200});
-        check(jumpPoints == 250 && popups.active().front().points == 250 &&
+        check(jumpPoints == 100 && popups.active().front().points == 100 &&
               popups.active().front().kind == ui::ScorePopupKind::Jump,
-              "both fire sprite types award 250 with a jump popup");
+              "both fire sprite types award 100 with a jump popup");
         const auto smashPoints = session.consume(smash);
         popups.add(smashPoints, smash.type, {100, 200});
-        check(smashPoints == 500 && session.score() == 750 && popups.active().back().points == 500,
-              "both fire sprite types award 500 with a hammer popup");
+        check((smashPoints == 300 || smashPoints == 500 || smashPoints == 800) &&
+              session.score() == 100 + smashPoints && popups.active().back().points == smashPoints,
+              "both fire sprite types show their actual special hammer award");
         session.consume({GameplayEventType::PlayerDeathStarted});
         check(session.consume(jump) == 0 && session.consume(smash) == 0,
               "fire sprite points cannot be earned after death");
@@ -102,6 +104,7 @@ void safeFireJump() {
     const LevelGeometry level{{0, 0, 224, 256}, {80, 180}, {{{10, 180}, {210, 180}}}, {}};
     PlayerConfig player;
     player.jumpSpeed = 135;
+    player.jumpHeightScale = 1.0;
     player.gravity = 480;
     player.jumpHorizontalSpeed = 56;
     CombatConfig config;
@@ -122,17 +125,20 @@ void safeFireJump() {
         if (!stage.player().grounded()) check(session.score() == 0 && popups.active().empty(),
                                             "a fire jump earns no points before safe landing");
     }
-    check(stage.player().grounded() && session.lives() == 3 && session.score() == 250 &&
-          popups.active().size() == 1 && popups.active().front().points == 250,
-          "a real safely landed fire jump awards 250 once and produces its popup");
+    check(stage.player().grounded() && session.lives() == 3 && session.score() == 100 &&
+          popups.active().size() == 1 && popups.active().front().points == 100,
+          "a real safely landed fire jump awards 100 once and produces its popup");
 }
 
 void animationAndGrouping() {
     ui::ScorePopups popups;
-    popups.add(100, GameplayEventType::PlayerJumpedOverBarrel, {100, 200});
-    popups.add(100, GameplayEventType::PlayerJumpedOverBarrel, {100, 200});
-    check(popups.active().size() == 1 && popups.active().front().points == 200,
-          "multiple barrels cleared in one jump show one legible combined award");
+    ui::GameSession session;
+    for (const auto& award : session.consumeTick({{GameplayEventType::PlayerJumpedOverBarrel, 1},
+                                                   {GameplayEventType::PlayerJumpedOverBarrel, 2}})) {
+        popups.add(award.points, award.type, {100, 200});
+    }
+    check(popups.active().size() == 1 && popups.active().front().points == 300,
+          "two barrels cleared in one jump show the accepted 300-point tier");
     const auto start = popups.active().front().position();
     popups.update(0.25);
     check(popups.active().front().position().y < start.y && popups.active().front().opacity() == 1.0,

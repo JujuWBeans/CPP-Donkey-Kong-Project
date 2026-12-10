@@ -120,7 +120,7 @@ void landingsAndSeams() {
     check(near(s.player().feet().y, 131), "the newly acquired support moves Mario on the next tick");
     s.step(1, {1, 0, true});
     check(s.player().state() == PlayerState::Jumping && !s.player().supportingElevator() &&
-          near(s.player().velocity().y, -108), "jump releases support without inheriting platform velocity");
+          near(s.player().velocity().y, -118.8), "jump releases support without inheriting platform velocity");
     s.step(36);
     check(s.player().grounded() && !s.player().supportingElevator() && near(s.player().feet().y, 130),
           "a jump from an elevator lands on a stationary platform");

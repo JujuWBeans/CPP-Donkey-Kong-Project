@@ -317,6 +317,7 @@ void fallsAndClearance() {
 
     PlayerConfig jump;
     jump.jumpSpeed = 135;
+    jump.jumpHeightScale = 1.0;
     Player jumper(jump);
     auto level = floorLevel;
     level.playerSpawn = {80, 180};

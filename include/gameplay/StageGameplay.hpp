@@ -50,4 +50,5 @@ private:
     RivetStage rivets_;
     std::size_t authoredPlatformCount_ = 0;
     std::size_t authoredLadderCount_ = 0;
+    std::size_t nextJumpAwardId_ = 1;
 };

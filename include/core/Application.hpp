@@ -66,6 +66,9 @@ private:
     std::optional<ui::CinematicTimeline> cinematic_;
     State state_ = State::MainMenu;
     ui::GameSession session_;
+    ui::GameSession demoSession_{0, true};
+    ui::HighScore highScore_;
+    bool runSetRecord_ = false;
     ui::ScorePopups scorePopups_;
     int menuSelection_ = 0;
     int audioSelection_ = 0;

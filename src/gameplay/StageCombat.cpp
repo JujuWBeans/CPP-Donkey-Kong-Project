@@ -318,7 +318,8 @@ void StageCombat::update(Player& player, BarrelHazards& barrels, const LevelGeom
     }
     const auto fireballHit = updateFireballs(level, before, player, hazards, seconds, events);
     const auto tubHit = conveyors ? conveyors->updateTubs(before, player, hazards.hammer, oilDrums_.size(),
-                                                         seconds, events, hazards.automaticStageSpawns) : 0;
+                                                         seconds, events, hazards.automaticStageSpawns,
+                                                         hazards.difficulty) : 0;
     const auto springHit = elevators ? elevators->springs().update(level, before, player, hazards.difficulty,
                                                                    seconds, events, hazards.automaticStageSpawns) : 0;
     for (std::size_t i = firstHazardEvent; i < events.size(); ++i) {

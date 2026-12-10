@@ -287,7 +287,7 @@ For the course demonstration, trace `RivetStage::update` through a stand-and-lea
 | `PlayerRemovedRivet` | The level updates its rivet objective after the qualifying interaction. The coordinator can pass the event to scoring. |
 | `LevelCompleted` | The level emits once when conditions are satisfied. The coordinator advances the stage and tells scoring to settle any bonus. |
 
-`Player` owns motion, collision response, and player state. `BarrelThrower` owns the original gorilla's behavior and pose timing, and `Barrel` owns rolling, falling, and ladder descents against level-provided surfaces. `Level` owns world geometry, spawns, goals, and stage-specific progress. `ScoreManager` owns score policy, totals, and high scores. `UI` reads a view of score, lives, bonus, and current screen state, then returns actions such as start or pause to the coordinator. Gameplay publishes facts without writing HUD elements or decrementing the total lives.
+`Player` owns motion, including the configurable jump arc. `BarrelThrower` owns throw timing, and `Barrel` owns motion against the level's geometry. `GameSession` consumes gameplay event batches and owns score, lives, board bonus and campaign state. `HighScore` loads and saves the personal best on request from `Application`. The HUD displays those values, and Demo uses an independent temporary run. [Scoring and lifecycle](RUN_SCORING.md)
 
 ## Stage and asset plan
 

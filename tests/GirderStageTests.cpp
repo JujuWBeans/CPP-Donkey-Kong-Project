@@ -70,7 +70,7 @@ void completeClimb() {
         check(stage.player().grounded() && std::abs(stage.player().feet().y - ladder.topY) < 0.00001,
               "each complete ladder dismounts onto the next floor");
     }
-    check(session.score() == 1500 && !stage.combat().hammer().active(),
+    check(session.score() == 900 && !stage.combat().hammer().active(),
           "the main route collects all three items without forcing a hammer pickup");
     walkTo(184);
     check(goals == 1, "the top-floor rescue goal is reachable");

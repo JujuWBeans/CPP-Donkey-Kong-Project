@@ -43,7 +43,7 @@ void addLevelWithoutChangingTheRuntime() {
     const auto& first = newGameLevels().front();
     const std::vector<LevelDefinition> levels{first, next, first};
     StageGameplay gameplay;
-    ui::GameSession session;
+    ui::GameSession session(1200);
     std::vector<GameplayEvent> events;
     levels[0].load(gameplay, events);
     GameplayEvent pickup{GameplayEventType::ItemCollected};
@@ -53,7 +53,7 @@ void addLevelWithoutChangingTheRuntime() {
     check(session.advanceLevel(levels.size()), "append order selects the second level");
     levels[session.levelIndex()].load(gameplay, events);
     session.beginLife();
-    check(session.levelIndex() == 1 && session.score() == 2000 && session.lives() == 4,
+    check(session.levelIndex() == 1 && session.score() == 1200 && session.lives() == 4,
           "moving to the next level preserves score, lives and progress");
     check(gameplay.player().feet().x == 60 && gameplay.barrels().emitters().empty() &&
           gameplay.combat().oilDrums().empty() && gameplay.combat().hammer().pickups().empty() &&
@@ -66,17 +66,17 @@ void addLevelWithoutChangingTheRuntime() {
         session.consume(event);
         goal = goal || event.type == GameplayEventType::StageGoalReached;
     }
-    check(goal && session.score() == 2500 && session.lives() == 4, "a newly added level uses existing goals and scoring");
+    check(goal && session.score() == 1500 && session.lives() == 4, "a newly added level uses existing goals and scoring");
     session.consume({GameplayEventType::PlayerDeathStarted});
     levels[session.levelIndex()].load(gameplay, events);
     session.beginLife();
-    check(session.levelIndex() == 1 && session.lives() == 3 && session.score() == 2500,
+    check(session.levelIndex() == 1 && session.lives() == 3 && session.score() == 1500,
           "death retries the current level without resetting the run");
     check(session.advanceLevel(levels.size()) && session.levelIndex() == 2, "a later slot can reuse an earlier board");
     levels[session.levelIndex()].load(gameplay, events);
     check(gameplay.barrels().emitters().size() == first.barrels.throwers.size() &&
           gameplay.objectives().collectibles().size() == first.markers.collectibles.size() &&
-          session.lives() == 3 && session.score() == 2500, "a repeated provider restores fresh state with run totals intact");
+          session.lives() == 3 && session.score() == 1500, "a repeated provider restores fresh state with run totals intact");
     check(!session.hasNextLevel(levels.size()) && !session.advanceLevel(levels.size()) && session.levelIndex() == 2,
           "clearing the last level cannot advance past the list");
     session.reset();

@@ -7,6 +7,9 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <random>
+#include <set>
+#include <tuple>
 
 namespace ui {
 inline constexpr unsigned maxHeightIndex = 5;
@@ -55,6 +58,7 @@ public:
         }
         return score_ - previousScore;
     }
+    int hazardDifficulty() const;
     std::uint64_t score() const { return score_; }
     int lives() const { return lives_; }
     std::size_t levelIndex() const { return levelIndex_; }
@@ -71,15 +75,13 @@ public:
     }
 
 private:
-    void addScore(std::uint64_t points) {
-        score_ += points;
-        // This flag belongs to the whole run, so respawning cannot rearm the bonus.
-        if (!extraLifeAwarded_ && score_ >= 2000) {
-            ++lives_;
-            extraLifeAwarded_ = true;
-        }
-    }
+    std::uint64_t addScore(std::uint64_t points);
+    bool acceptOnce(const GameplayEvent& event);
+    std::uint64_t pointsFor(const GameplayEvent& event);
+    void recordDeath();
 
+    std::uint64_t extraLifeThreshold_;
+    bool unlimitedLives_;
     std::uint64_t score_ = 0;
     int lives_ = 3;
     bool lifeLost_ = false;

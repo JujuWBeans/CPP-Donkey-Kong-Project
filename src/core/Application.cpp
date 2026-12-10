@@ -106,6 +106,7 @@ const char* deathName(DeathCause cause) {
     case DeathCause::ElevatorBoundary: return "lift endpoint";
     case DeathCause::Firefox: return "firefox";
     case DeathCause::Kong: return "Kong";
+    case DeathCause::BonusExpired: return "Bonus expired";
     }
     return "";
 }
@@ -173,10 +174,20 @@ Application::Application(std::vector<LevelDefinition> levels) : levels_(std::mov
     if (levels_.empty()) throw std::invalid_argument("New Game needs at least one level.");
 }
 
-void Application::run(bool selectDemo) {
+void Application::run(bool selectDemo, std::optional<std::filesystem::path> scoreFile) {
     menuSelection_ = selectDemo ? 1 : 0;
     // Declared first so Allegro outlives the display, canvas, timer and event queue.
     const AllegroSystem allegro;
+    if (!scoreFile) {
+        al_set_org_name("CSE3150");
+        al_set_app_name("CPP-Kong");
+        const std::unique_ptr<ALLEGRO_PATH, decltype(&al_destroy_path)> directory(
+            al_get_standard_path(ALLEGRO_USER_DATA_PATH), al_destroy_path);
+        if (directory) {
+            scoreFile = std::filesystem::u8path(al_path_cstr(directory.get(), '/')) / "high-score.txt";
+        }
+    }
+    highScore_ = ui::HighScore(scoreFile.value_or(std::filesystem::path{}));
 
     if (!al_install_keyboard()) {
         throw std::runtime_error("Could not install the keyboard driver.");
@@ -259,6 +270,7 @@ void Application::run(bool selectDemo) {
         }
     }
     al_stop_timer(timer.get());
+    highScore_.save();
 }
 
 void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* display,
@@ -379,6 +391,7 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
             break;
         }
         if (key == ALLEGRO_KEY_ESCAPE) {
+            highScore_.save();
             state_ = State::MainMenu;
             menuSelection_ = 0;
             spritePreview_ = false;
@@ -461,6 +474,10 @@ void Application::update(double seconds, AudioDirector& audio) {
     const PlayerInput input{right - left, down - up, std::exchange(jumpPending_, false)};
     const auto& level = stageGeometry();
     const auto& course = stageBarrels();
+    if (!demoMode_) {
+        hazardInput_.difficulty = session_.hazardDifficulty();
+        hazardInput_.remainingBonusFraction = session_.remainingBonusFraction();
+    }
     gameplay_.update(level, course, input, hazardInput_, seconds, events_,
                      StageTickMode::Active, gameplay_.barrels().enabled());
     if (!gameplay_.barrels().enabled() && gameplay_.player().hitbox().y >= level.playfield.y + level.playfield.height) {
@@ -469,10 +486,6 @@ void Application::update(double seconds, AudioDirector& audio) {
     }
     bool advanceBoard = false;
     for (const auto& event : events_) {
-        if (!demoMode_) {
-            const auto awarded = session_.consume(event);
-            scorePopups_.add(awarded, event.type, gameplay_.player().feet());
-        }
         if (event.type != GameplayEventType::SpringBounced &&
             (event.type != GameplayEventType::BarrelSpawned ||
             !lastEvent_ || lastEvent_->type == GameplayEventType::PlayerReset ||
@@ -546,6 +559,7 @@ void Application::activateMenu(AudioDirector& audio, ALLEGRO_DISPLAY* display) {
 }
 
 void Application::startGame(AudioDirector& audio, ALLEGRO_DISPLAY* display, bool demo) {
+    highScore_.save();
     leaveDemo();
     demoMode_ = demo;
     if (!demoMode_) {
@@ -579,7 +593,8 @@ void Application::resetStage(AudioDirector& audio) {
     } else {
         currentLevel().load(gameplay_, events_, hazardInput_.automaticStageSpawns);
     }
-    if (!demoMode_) session_.beginLife();
+    if (demoMode_) demoSession_.beginLife();
+    else session_.beginBoard(currentLevel().board);
     labRespawnDelay_ = 0.0;
     labPaused_ = false;
     demoSteps_ = 0;
@@ -783,12 +798,13 @@ void Application::render(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* canvas) const
     else if (spritePreview_) drawSpritePreview(previewTime_, showCollision_, previewLeft_);
     else {
         renderWorld();
+        ui::drawScorePopups(scorePopups_);
         if (demoMode_) drawDemo();
         else {
-            ui::drawScorePopups(scorePopups_);
-            ui::drawHud(session_.score(), session_.lives());
+            ui::drawHud(session_.score(), highScore_.best(), session_.progress().cycle,
+                        session_.lives(), session_.remainingBonus());
         }
-        if (state_ == State::GameOver) ui::drawGameOver();
+        if (state_ == State::GameOver) ui::drawGameOver(session_.score(), runSetRecord_);
         else if (state_ == State::StageClear) ui::drawStageClear(session_.hasNextLevel(levels_.size()));
         else if (labPaused_ && demoPanel_ == DemoPanel::None) ui::drawPaused();
     }

@@ -49,6 +49,7 @@ void text(std::string_view label, int x, int y, ALLEGRO_COLOR color, int scale =
         else if (c == '/') glyph = {{1,2,2,4,8,8,16}};
         else if (c == '-') glyph = {{0,0,0,31,0,0,0}};
         else if (c == '+') glyph = {{0,4,4,31,4,4,0}};
+        else if (c == '=') glyph = {{0,0,31,0,31,0,0}};
         else if (c == '>') glyph = {{16,8,4,2,4,8,16}};
         for (int row = 0; row < 7; ++row) {
             for (int column = 0; column < 5; ++column) {
@@ -65,6 +66,35 @@ void text(std::string_view label, int x, int y, ALLEGRO_COLOR color, int scale =
 void centered(std::string_view label, int y, ALLEGRO_COLOR color, int scale = 1) {
     const int width = (static_cast<int>(label.size()) * 6 - 1) * scale;
     text(label, (224 - width) / 2, y, color, scale);
+}
+
+std::string paddedNumber(std::uint64_t number, std::size_t width) {
+    auto digits = std::to_string(number);
+    if (digits.size() < width) digits.insert(0, width - digits.size(), '0');
+    return digits;
+}
+
+void scoreNumber(std::uint64_t score, int x, int y) {
+    const auto digits = paddedNumber(score, 6);
+    if (digits.size() <= 17) {
+        text(digits, x, y, white());
+        return;
+    }
+    constexpr std::array<std::array<unsigned char, 5>, 10> compact{{
+        {{7,5,5,5,7}}, {{2,6,2,2,7}}, {{7,1,7,4,7}}, {{7,1,7,1,7}}, {{5,5,7,1,1}},
+        {{7,4,7,1,7}}, {{7,4,7,5,7}}, {{7,1,2,2,2}}, {{7,5,7,5,7}}, {{7,5,7,1,7}}
+    }};
+    for (const auto digit : digits) {
+        const auto& glyph = compact[digit - '0'];
+        for (int row = 0; row < 5; ++row) {
+            for (int column = 0; column < 3; ++column) {
+                if (glyph[row] & (4 >> column)) {
+                    al_draw_filled_rectangle(x + column, y + row + 1, x + column + 1, y + row + 2, white());
+                }
+            }
+        }
+        x += 4;
+    }
 }
 
 void button(std::string_view label, int y, bool selected) {
@@ -111,14 +141,15 @@ void drawAudioOptions(int selection, const std::array<float, 3>& volumes,
     centered("ENTER MUTE  ESC BACK", 240, quiet());
 }
 
-void drawHud(std::uint64_t score, int lives) {
-    text("SCORE", 8, 7, al_map_rgb(255, 109, 92));
-    auto digits = std::to_string(score);
-    if (digits.size() < 6) digits.insert(0, 6 - digits.size(), '0');
-    text(digits, 8, 19, white());
-    text("LIVES", 153, 7, cyan());
+void drawHud(std::uint64_t score, std::uint64_t highScore, unsigned cycle, int lives, unsigned bonus) {
+    text("1UP", 8, 5, al_map_rgb(255, 109, 92));
+    text("HIGH SCORE", 117, 5, al_map_rgb(255, 109, 92));
+    scoreNumber(score, 8, 15);
+    scoreNumber(highScore, 117, 15);
+    text("L=" + paddedNumber(cycle, 2), 8, 28, cyan());
+    text("BONUS " + paddedNumber(bonus, 4), 76, 28, bonus <= 1000 ? al_map_rgb(255, 109, 92) : gold());
     for (int i = 0; i < std::clamp(lives, 0, 4); ++i) {
-        drawMarioArt(MarioArt::Idle, {154.0 + i * 18, 34}, Facing::Right);
+        drawMarioArt(MarioArt::Idle, {158.0 + i * 17, 40}, Facing::Right);
     }
 }
 
@@ -160,11 +191,12 @@ void drawPaused() {
     centered("PRESS P TO RESUME", 146, white());
 }
 
-void drawGameOver() {
+void drawGameOver(std::uint64_t score, bool newRecord) {
     al_draw_filled_rectangle(0, 77, 224, 180, al_map_rgba(7, 10, 23, 215));
     centered("GAME OVER", 98, al_map_rgb(255, 109, 92), 2);
-    centered("ENTER FOR NEW GAME", 136, white());
-    centered("ESC FOR MENU", 155, quiet());
+    centered("SCORE " + paddedNumber(score, 6), 123, white());
+    if (newRecord) centered("NEW HIGH SCORE", 137, gold());
+    centered("ENTER NEW GAME  ESC MENU", 159, quiet());
 }
 
 void drawStageClear(bool hasNextLevel) {

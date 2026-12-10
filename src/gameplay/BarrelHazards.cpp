@@ -179,6 +179,7 @@ void BarrelHazards::update(const LevelGeometry& level, const BarrelCourse& cours
                                          old.hitbox(), barrel.hitbox())) {
             events.push_back({GameplayEventType::HazardDestroyedByHammer, barrel.id(), 0,
                               HazardKind::Barrel, DeathCause::None, barrel.contact()});
+            events.back().blueBarrel = barrel.color() == BarrelColor::Blue;
             barrel.consume();
             clearedBarrels_.erase(std::remove(clearedBarrels_.begin(), clearedBarrels_.end(), barrel.id()),
                                   clearedBarrels_.end());

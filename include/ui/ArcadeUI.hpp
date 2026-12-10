@@ -18,10 +18,10 @@ inline constexpr int mainMenuSpacing = 26;
 void drawMainMenu(int selection);
 void drawAudioOptions(int selection, const std::array<float, 3>& volumes,
                       const std::array<bool, 3>& muted);
-void drawHud(std::uint64_t score, int lives);
+void drawHud(std::uint64_t score, std::uint64_t highScore, unsigned cycle, int lives, unsigned bonus);
 void drawScorePopups(const ScorePopups& popups);
 void drawPaused();
-void drawGameOver();
+void drawGameOver(std::uint64_t score, bool newRecord);
 void drawStageClear(bool hasNextLevel);
 void drawOpening(const CinematicTimeline& timeline, const LevelGeometry& geometry, bool guides);
 void drawHeight(BoardProgress progress, std::string_view boardName);

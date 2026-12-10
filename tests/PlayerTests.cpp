@@ -48,7 +48,7 @@ void walkAndJump() {
     check(player.state() == PlayerState::Jumping && player.velocity().y < 0 && !player.grounded(),
           "jump starts upward off the floor");
     steps(player, level, {1, 0, true}, 1);
-    check(near(player.velocity().y, -100) && near(player.feet().x, 70),
+    check(near(player.velocity().y, -110) && near(player.feet().x, 70),
           "second jump edge is ignored and a vertical jump keeps zero horizontal speed");
     double apex = player.feet().y;
     for (int i = 0; i < 45; ++i) {
@@ -71,6 +71,45 @@ void walkAndJump() {
     player.reset(level);
     check(near(player.feet().x, 70) && near(player.velocity().x, 0) && player.grounded() &&
           player.facing() == Facing::Right, "reset clears movement and restores facing");
+}
+
+void jumpHeightAndFallTiming() {
+    const LevelGeometry level{{0, 0, 224, 256}, {80, 180}, {{{8, 180}, {216, 180}}}, {}};
+    const auto sample = [&level](Player player, double expectedVelocity) {
+        player.reset(level);
+        player.update({1, 0, true}, level, tick);
+        check(near(player.velocity().y, expectedVelocity) && near(player.velocity().x, 56),
+              "first jump tick has the measured velocity and unchanged horizontal speed");
+        double height = 0;
+        int frames = 1;
+        while (!player.grounded() && frames < 60) {
+            height = std::max(height, 180 - player.feet().y);
+            player.update({-1, 0, true}, level, tick);
+            ++frames;
+        }
+        check(frames == 28 && near(player.feet().x - 80, 26.1333333333) &&
+              near(player.feet().y, 180), "duration, distance, air restrictions and landing are preserved");
+        return height;
+    };
+    PlayerConfig baseline;
+    baseline.jumpHeightScale = 1.0;
+    const double previous = sample(Player(baseline), -108.0);
+    const double adjusted = sample(Player{}, -118.8);
+    check(near(previous, 13.0666666667) && near(adjusted, 14.3733333333) &&
+          near(adjusted / previous, 1.10), "the measured jump apex grows by ten percent");
+
+    auto falling = level;
+    falling.playerSpawn.y = 146;
+    Player before(baseline);
+    Player after;
+    before.reset(falling);
+    after.reset(falling);
+    for (int i = 0; i < 32; ++i) {
+        before.update({}, falling, tick);
+        after.update({}, falling, tick);
+        check(near(before.feet().y, after.feet().y) && near(before.fallDistance(), after.fallDistance()),
+              "an ordinary fall retains its acceleration, travel and impact measurement");
+    }
 }
 
 void slopesAndEdges() {
@@ -242,6 +281,7 @@ void brokenLadder() {
 int main() {
     try {
         walkAndJump();
+        jumpHeightAndFallTiming();
         slopesAndEdges();
         sweptLandings();
         ladders();

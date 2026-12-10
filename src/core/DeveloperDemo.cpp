@@ -343,7 +343,8 @@ void Application::drawDemo() const {
                     "LEFT/RIGHT KONG X " + std::to_string(previewKongOffset_) :
                 "ENTER PREVIEW  V CLOSE");
     } else {
-        ui::drawDeveloperBadge(demoLevel_ ? "PRODUCTION DEMO" : "LABORATORY DEMO",
+        ui::drawDeveloperBadge(std::string(demoLevel_ ? "PROD DEMO" : "LAB DEMO") +
+                                   "  TEST " + std::to_string(demoSession_.score()),
                                demoStatus_.empty() ? "F1 CONTROLS  F2 BOARDS" : demoStatus_);
     }
 }

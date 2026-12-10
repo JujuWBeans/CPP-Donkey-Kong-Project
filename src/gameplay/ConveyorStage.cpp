@@ -176,7 +176,7 @@ bool ConveyorStage::moveTub(CementTub& tub, double seconds) const {
 }
 
 void ConveyorStage::spawnTubs(const Player& before, const Player& after, double seconds,
-                              std::vector<GameplayEvent>& events, bool manual) {
+                              std::vector<GameplayEvent>& events, int difficulty, bool manual) {
     for (std::size_t i = 0; i < spawnTimers_.size(); ++i) {
         auto& remaining = spawnTimers_[i];
         remaining -= seconds;
@@ -210,14 +210,16 @@ void ConveyorStage::spawnTubs(const Player& before, const Player& after, double 
         tubs_.push_back(tub);
         events.push_back({GameplayEventType::CementTubSpawned, 0, nextId_++, HazardKind::CementTub,
                           DeathCause::None, tub.feet, i});
-        remaining = spawn.interval;
+        const auto band = std::clamp(difficulty, 1, 5) - 1;
+        remaining = std::max(spawn.interval * 0.25, spawn.interval - band * spawn.difficultyIntervalReduction);
         if (manual) return;
     }
 }
 
 std::size_t ConveyorStage::updateTubs(const Player& before, const Player& after,
                                      const std::optional<HitboxSweep>& hammer, std::size_t drumCount,
-                                     double seconds, std::vector<GameplayEvent>& events, bool automatic) {
+                                     double seconds, std::vector<GameplayEvent>& events, bool automatic,
+                                     int difficulty) {
     if (!level_) {
         return 0;
     }
@@ -266,14 +268,14 @@ std::size_t ConveyorStage::updateTubs(const Player& before, const Player& after,
         }
     }
     if (hit == 0 && automatic) {
-        spawnTubs(before, after, seconds, events);
+        spawnTubs(before, after, seconds, events, difficulty);
     }
     return hit;
 }
 
-bool ConveyorStage::spawnTubNow(const Player& player, std::vector<GameplayEvent>& events) {
+bool ConveyorStage::spawnTubNow(const Player& player, std::vector<GameplayEvent>& events, int difficulty) {
     const auto previous = tubs_.size();
-    spawnTubs(player, player, 0.0, events, true);
+    spawnTubs(player, player, 0.0, events, difficulty, true);
     return tubs_.size() > previous;
 }
 
