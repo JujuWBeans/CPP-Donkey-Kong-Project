@@ -240,8 +240,8 @@ void pickupsAndHammerEvents() {
     for (const auto& event : run.history) {
         if (event.type == Event::ItemCollected) session.consume(event);
     }
-    check(run.count(Event::ItemCollected) == 3 && session.score() == 2000 && session.lives() == 4,
-          "all three collectible placements are reachable and scored once by the coordinator");
+    check(run.count(Event::ItemCollected) == 3 && session.score() == 1400 && session.lives() == 3,
+          "the three reachable L=01 pickups add 900 to the 500-point smash without awarding an extra life");
 }
 
 void tubClearanceAndFireballContact() {

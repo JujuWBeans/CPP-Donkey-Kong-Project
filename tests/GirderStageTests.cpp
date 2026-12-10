@@ -42,15 +42,18 @@ void completeClimb() {
     ui::GameSession session;
     std::vector<GameplayEvent> events;
     stage.reset(level, authored.barrels, authored.combat, authored.markers, events);
+    session.beginBoard(authored.board);
     int goals = 0;
     int completions = 0;
     const auto step = [&](PlayerInput input = {}) {
         events.clear();
         stage.update(level, authored.barrels, input, {0, 1, false, false}, tick, events);
+        session.advanceBoardClock(events, stage.player().grounded());
+        session.consumeTick(events);
         for (const auto& event : events) {
-            session.consume(event);
             if (event.type == GameplayEventType::StageGoalReached) {
                 ++goals;
+                check(session.awardCompletionBonus() == 5000, "the rescue awards the remaining bonus");
                 check(stage.startSequence(authored.completion, authored.barrels), "rescue starts the completion sequence");
             }
             if (event.type == GameplayEventType::CharacterSequenceCompleted) ++completions;
@@ -77,7 +80,8 @@ void completeClimb() {
     for (int i = 0; i < authored.completion.duration * 60 + 30; ++i) step();
     check(completions == 1 && stage.objectives().sequence().completed(),
           "the rescue finishes once and can advance the campaign");
-    check(session.lives() == 3 && session.score() == 1500, "completion preserves the run totals");
+    check(session.lives() == 3 && session.score() == 5900 && session.awardCompletionBonus() == 0,
+          "the cinematic preserves the run totals and cannot award the bonus again");
 
     stage.reset(level, authored.barrels, authored.combat, authored.markers, events);
     session.beginLife();

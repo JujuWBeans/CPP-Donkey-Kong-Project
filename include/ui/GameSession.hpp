@@ -7,9 +7,11 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <random>
 #include <set>
 #include <tuple>
+#include <vector>
 
 namespace ui {
 inline constexpr unsigned maxHeightIndex = 5;
@@ -27,36 +29,28 @@ struct BoardProgress {
 using BoardProviders = std::array<std::optional<std::size_t>, 4>;
 const std::vector<BoardType>& usBoardOrder(unsigned cycle);
 
+struct ScoreAward {
+    GameplayEventType type;
+    std::uint64_t points;
+};
+
 // Run totals survive stage resets and respawns; New Game resets the whole run.
 class GameSession {
 public:
-    void reset() {
-        score_ = 0;
-        lives_ = 3;
-        extraLifeAwarded_ = false;
-        levelIndex_ = 0;
-        progress_ = {};
-        beginLife();
-    }
-    void beginLife() { lifeLost_ = false; }
-    std::uint64_t consume(const GameplayEvent& event) {
-        const auto previousScore = score_;
-        if (event.type == GameplayEventType::PlayerDeathStarted && !lifeLost_ && lives_ > 0) {
-            --lives_;
-            lifeLost_ = true;
-        } else if (event.type == GameplayEventType::HazardDestroyedByHammer && !lifeLost_ && lives_ > 0) {
-            if (event.hazard == HazardKind::Barrel || event.hazard == HazardKind::CementTub) addScore(500);
-            else if (event.hazard == HazardKind::Fireball || event.hazard == HazardKind::Firefox) addScore(500);
-        } else if (event.type == GameplayEventType::ItemCollected && event.collectibleKind &&
-                   !lifeLost_ && lives_ > 0) {
-            addScore(500);
-        } else if (event.type == GameplayEventType::PlayerJumpedOverBarrel && !lifeLost_ && lives_ > 0) {
-            addScore(100);
-        } else if ((event.type == GameplayEventType::PlayerJumpedOverFireball ||
-                    event.type == GameplayEventType::PlayerJumpedOverFirefox) && !lifeLost_ && lives_ > 0) {
-            addScore(250);
-        }
-        return score_ - previousScore;
+    explicit GameSession(std::uint64_t extraLifeThreshold = 7000, bool unlimitedLives = false)
+        : extraLifeThreshold_(extraLifeThreshold), unlimitedLives_(unlimitedLives) {}
+    void reset();
+    void beginLife();
+    void beginBoard(BoardType board);
+    std::vector<ScoreAward> consumeTick(const std::vector<GameplayEvent>& events);
+    std::uint64_t consume(const GameplayEvent& event);
+    bool advanceBoardClock(const std::vector<GameplayEvent>& events, bool grounded, bool boardWon = false);
+    std::uint64_t awardCompletionBonus();
+    static constexpr unsigned startingBonusFor(unsigned cycle) { return 4000 + 1000 * std::clamp(cycle, 1u, 4u); }
+    unsigned startingBonus() const { return startingBonus_; }
+    unsigned remainingBonus() const { return remainingBonus_; }
+    double remainingBonusFraction() const {
+        return startingBonus_ ? static_cast<double>(remainingBonus_) / startingBonus_ : 1.0;
     }
     int hazardDifficulty() const;
     std::uint64_t score() const { return score_; }
@@ -88,5 +82,17 @@ private:
     bool extraLifeAwarded_ = false;
     std::size_t levelIndex_ = 0;
     BoardProgress progress_;
+    BoardType board_ = BoardType::Barrels;
+    bool boardActive_ = false;
+    bool boardCleared_ = false;
+    unsigned startingBonus_ = 0;
+    unsigned remainingBonus_ = 0;
+    unsigned boardTicks_ = 0;
+    unsigned bonusPeriod_ = 0;
+    unsigned bonusTicks_ = 0;
+    unsigned expiryTicks_ = 0;
+    bool expiryReported_ = false;
+    std::set<std::tuple<GameplayEventType, HazardKind, std::size_t, std::size_t>> handled_;
+    std::mt19937 awards_{3153};
 };
 } // namespace ui

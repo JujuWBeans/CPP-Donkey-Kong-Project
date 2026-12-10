@@ -145,6 +145,10 @@ The student brief specified fixed-step presentations, New Game and retry integra
 
 The student brief requested an audit of the teammate branches, a production conveyor only if needed, and complete production, Demo and cinematic integration. Codex fetched the accessible refs, found the reusable lab and no production provider, checked the arcade reference, authored Mixing Yard, and registered it through the existing board identity. Codex wrote the original stage art and added deterministic route, event and campaign checks. All 19 baseline suites and all 20 updated suites passed on Windows UCRT64. Codex also exercised the Windows Demo board and its preview, manual spawns, movement-only belt carry, the real goal via a developer positioning fixture, a switch to Hoist Yard and New Game startup. [Board handoff and validation](CONVEYOR_BOARD.md)
 
+## Final QA and GitHub synchronization
+
+The student requested a feature-freeze QA pass and matching versions on the local computer and GitHub. The brief asked for an audit before changes, clean Debug and Release builds, regression tests, a reset soak, honest platform limits, and a written handoff. Codex compared the working tree with the fetched collaboration merge, reproduced the build failures, restored the run scoring and bonus event path, and added the existing record store to the executable’s linked library. Codex updated the two production-board score regressions and recorded the validation and outstanding manual checks. The final report distinguishes the deterministic fixtures from native gameplay observations. [Final quality assurance](FINAL_QA.md)
+
 ## Student contribution log
 
 Each student can record dated entries describing their own design decisions, code or documentation contributions, review findings, and tests they actually ran. Include files or commit IDs when available.

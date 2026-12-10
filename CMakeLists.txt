@@ -63,6 +63,7 @@ add_library(arcade_gameplay STATIC
     src/gameplay/StageValidation.cpp
     src/ui/CinematicTimeline.cpp
     src/ui/GameSession.cpp
+    src/ui/HighScore.cpp
 )
 target_include_directories(arcade_gameplay PUBLIC include)
 

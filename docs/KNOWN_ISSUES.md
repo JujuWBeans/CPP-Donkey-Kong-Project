@@ -2,6 +2,10 @@
 
 Open issues describe the audited repository and its accessible GitHub branches. Teammate work outside those sources remains unknown.
 
+## Current status
+
+The final audit supersedes the historical Phase 7A and Phase 7D-C.1 status below. Production startup, all four board providers, progression, scoring, lives, bonus, and high-score persistence are present. The remaining platform and presentation checks are tracked in [Final quality assurance](FINAL_QA.md).
+
 ## Phase 7D-C.1 status
 
 The rows below preserve the Phase 7A audit. New Game includes original opening and height presentations, automatic board transitions and a US-order route using all four production providers. High scores, the bonus countdown and cycle-to-hazard difficulty mapping remain open. The barrel scheduler uses its neutral bonus approximation when the coordinator omits `HazardInput::remainingBonusFraction`. Tub clearance, rivet removal, Firefox clearance and Kong proximity emit facts for the coordinator's scoring policy. Native macOS and subjective audio validation remain open. [Cinematics](CINEMATICS.md) · [Mixing Yard](CONVEYOR_BOARD.md)
