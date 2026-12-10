@@ -308,6 +308,28 @@ void springCollisions() {
     check(s.player().deathCause() == DeathCause::Spring, "falling Mario can collide with the approaching spring");
 }
 
+void springContactTicks() {
+    Scenario s;
+    auto spring = testSpring({70, 100});
+    spring.speed = 110;
+    spring.bouncePeriod = 0.40;
+    spring.retireX = 158;
+    s.elevators.springs = {spring};
+    s.reset();
+    s.step();
+    s.step(23);
+    check(s.count(Event::SpringBounced) == 0, "a spring impact cannot occur before the bottom");
+    s.step();
+    check(s.count(Event::SpringBounced) == 1 && near(s.springs().front().feet.x, 114) &&
+          near(s.springs().front().phase, 0), "first impact happens on the 24th tick");
+    s.step(24);
+    check(s.count(Event::SpringBounced) == 2 && near(s.springs().front().feet.x, 158) &&
+          s.springs().front().state == SpringState::Retiring, "second impact retires exactly at the route limit");
+    s.step();
+    check(s.count(Event::SpringBounced) == 2 && near(s.springs().front().feet.x, 158) &&
+          near(s.springs().front().feet.y, 103), "retirement drops without more horizontal travel");
+}
+
 void integrationAndReset() {
     Scenario s;
     s.elevators.shafts = {{60, 28, 5, 110, 230, 60, -1, 1, 0, 50}};
@@ -360,6 +382,7 @@ int main() {
         retirementAndFalls();
         springPatterns();
         springCollisions();
+        springContactTicks();
         integrationAndReset();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

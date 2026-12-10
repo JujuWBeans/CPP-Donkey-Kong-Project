@@ -60,11 +60,11 @@ struct ConveyorKongPlacement {
 
 struct ConveyorCourse {
     std::vector<BeltPlacement> belts;
-    std::vector<RetractableLadderPlacement> ladders;
-    std::vector<CementTubRoute> tubRoutes;
-    std::vector<CementTubSpawn> tubSpawns;
+    std::vector<RetractableLadderPlacement> ladders{};
+    std::vector<CementTubRoute> tubRoutes{};
+    std::vector<CementTubSpawn> tubSpawns{};
     std::size_t maxTubs = 4;
-    std::optional<ConveyorKongPlacement> kong;
+    std::optional<ConveyorKongPlacement> kong = std::nullopt;
 };
 
 struct CementTub {
@@ -94,9 +94,9 @@ public:
     const std::vector<CementTub>& tubs() const { return tubs_; }
     const std::vector<double>& beltOffsets() const { return beltOffsets_; }
     const std::optional<ConveyorKong>& kong() const { return kong_; }
+    bool validTubRoute(std::size_t index) const;
 
 private:
-    bool validRoute(std::size_t route) const;
     bool moveTub(CementTub& tub, double seconds) const;
     void spawnTubs(const Player& before, const Player& after, double seconds,
                    std::vector<GameplayEvent>& events);

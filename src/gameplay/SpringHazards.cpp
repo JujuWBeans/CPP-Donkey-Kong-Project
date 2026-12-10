@@ -7,10 +7,12 @@
 #include <algorithm>
 
 namespace {
+constexpr double timeTolerance = 1e-9;
+
 int direction(const SpringPlacement& placement) { return placement.direction < 0 ? -1 : 1; }
 
 bool pastExit(double x, const SpringPlacement& placement) {
-    return direction(placement) * (x - placement.retireX) >= 0.0;
+    return direction(placement) * (x - placement.retireX) >= -surface_collision::defaultTolerance;
 }
 
 // Exact-height contacts still use the stage's existing swept hitbox logic.
@@ -24,7 +26,7 @@ bool advanceSpring(Spring& spring, const SpringPlacement& placement, double seco
         const double timeToBottom = (1.0 - spring.phase) * placement.bouncePeriod;
         const double elapsed = std::min(seconds, timeToBottom);
         spring.feet.x += direction(placement) * placement.speed * elapsed;
-        if (elapsed < timeToBottom) {
+        if (elapsed + timeTolerance < timeToBottom) {
             spring.phase += elapsed / placement.bouncePeriod;
             const double t = spring.phase;
             spring.feet.y = placement.origin.y - 4.0 * placement.bounceHeight * t * (1.0 - t);

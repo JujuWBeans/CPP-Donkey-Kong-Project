@@ -9,7 +9,7 @@
 void drawMovementLab(const LevelGeometry& level) {
     const auto rail = al_map_rgb(107, 137, 173);
     for (const auto& ladder : level.ladders) {
-        if (ladder.visibleTopY) {
+        if (ladder.drawsLowerSection()) {
             continue;
         }
         const double left = ladder.centerX - 3.0;
@@ -27,11 +27,18 @@ void drawMovementLab(const LevelGeometry& level) {
 
 void drawCollisionDebug(const LevelGeometry& level, const Player& player) {
     const auto guide = al_map_rgb(250, 188, 93);
+    const auto barrelGuide = al_map_rgb(104, 168, 230);
     for (const auto& ladder : level.ladders) {
         const double halfWidth = ladder.width / 2.0;
+        if (!ladder.complete && ladder.barrelPathOnIncomplete) {
+            al_draw_line(ladder.centerX, ladder.topY, ladder.centerX, ladder.bottomY, barrelGuide, 1.0);
+        }
+        if (!ladder.playerClimbable) {
+            continue;
+        }
         al_draw_rectangle(ladder.centerX - halfWidth, ladder.accessibleTopY(), ladder.centerX + halfWidth,
                           ladder.bottomY, guide, 1.0);
-        if (ladder.visibleTopY && !ladder.connected()) {
+        if (!ladder.connected()) {
             al_draw_line(ladder.centerX - halfWidth, ladder.topY,
                          ladder.centerX + halfWidth, ladder.topY, guide, 1.0);
         }

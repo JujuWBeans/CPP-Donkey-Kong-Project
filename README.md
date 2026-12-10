@@ -17,7 +17,7 @@ echo "$MSYSTEM"
 pkg-config --modversion allegro-5 allegro_primitives-5 allegro_audio-5 allegro_acodec-5
 cmake -S . -B build -G Ninja
 cmake --build build
-./build/arcade_foundation.exe
+./build/arcade_foundation.exe --lab
 ```
 
 `MSYSTEM` should print `UCRT64`. Install MSYS2's Git with `pacman -S --needed git` if Git is unavailable inside that terminal.
@@ -34,10 +34,12 @@ clang++ --version
 pkg-config --modversion allegro-5 allegro_primitives-5 allegro_main-5 allegro_audio-5 allegro_acodec-5
 cmake -S . -B build -G Ninja
 cmake --build build
-./build/arcade_foundation
+./build/arcade_foundation --lab
 ```
 
 ### Gameplay lab
+
+Use `--lab` to enter the developer fixtures and `--help` to see the available startup option. The no-argument launch reports that the production entry is unavailable. The production provider and screen coordinator are tracked in the [integration report](docs/INTEGRATION.md).
 
 | Control | Action |
 | --- | --- |
@@ -45,7 +47,7 @@ cmake --build build
 | Up / W, Down / S | Enter or move along a ladder when aligned |
 | Space | Jump once per press from the ground |
 | B | Switch between combat and movement-only testing. Clears active hazards. |
-| R | Reset the current lab and its attempt-local gameplay |
+| R | Reset the current lab and clear held gameplay input |
 | 1–5 | Set internal barrel and fireball difficulty |
 | T | Pause or resume automatic throws |
 | O | Toggle the lab oil state |
@@ -70,13 +72,25 @@ The purse, parasol, and hat are lab pickup fixtures. The rescue actor waves on t
 
 ### Tests
 
-Run the deterministic movement, barrel, combat, stage integration, conveyor, elevator, rivet, and audio tests after building:
+Run the deterministic gameplay, configuration, repeated lifecycle, startup and audio tests after building:
 
 ```bash
 ctest --test-dir build --output-on-failure
 ```
 
 The audio tests have no playback device requirement. For a separate device and asset check, run `./build/audio_manager_tests.exe --device` on Windows or `./build/audio_manager_tests --device` on macOS. CMake copies the WAVs into `build/assets/audio`. The game resolves that directory from its executable and can launch from another working directory. If audio is unavailable, gameplay continues in silence and the terminal shows the diagnostic. [Audio design and asset inventory](docs/AUDIO.md)
+
+The Phase 6C audit records later-US arcade reference behavior, project measurements, validation, and production integration questions. [Arcade accuracy audit](docs/ARCADE_ACCURACY.md) · [Teammate handoff](docs/ARCADE_ACCURACY_HANDOFF.md)
+
+For clean diagnostics, select a fresh Ninja build directory per configuration. Change `Debug` and `build-debug` to `Release` and `build-release` for the second run.
+
+```bash
+cmake -S . -B build-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DARCADE_WARNINGS=ON
+cmake --build build-debug
+ctest --test-dir build-debug --output-on-failure
+```
+
+Supported GCC or Clang toolchains can opt into `-DARCADE_SANITIZERS=address,undefined` in a separate build. Configuration probes the requested toolchain and reports missing runtimes. The normal build uses neither option by default. For the deterministic soak, run `./build-debug/stage_lifecycle_tests --soak` (append `.exe` on Windows). [Reliability results](docs/RELIABILITY.md)
 
 Then launch the game and check the application and artwork:
 

@@ -39,8 +39,8 @@ struct FirefoxCourse {
 struct RivetKongPlacement {
     Point feet;
     int direction = 1;
-    std::optional<Rect> contact;
-    std::optional<Rect> jumpProximity;
+    std::optional<Rect> contact = std::nullopt;
+    std::optional<Rect> jumpProximity = std::nullopt;
 };
 
 struct RivetCourse {

@@ -399,6 +399,8 @@ std::optional<StageCombat::FlameHit> StageCombat::updateFireballs(const LevelGeo
             if (firefox) {
                 firefoxRespawns_.push_back(std::max(0.0, firefoxCourse_.respawnDelay) + seconds);
             }
+            clearedFireballs_.erase(std::remove_if(clearedFireballs_.begin(), clearedFireballs_.end(),
+                [id = monster->id()](const auto& pending) { return pending.entityId == id; }), clearedFireballs_.end());
             monster = fireballs_.erase(monster);
             continue;
         }

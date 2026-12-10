@@ -47,6 +47,13 @@ void oilAndPopulation() {
           oil.advance(0.14) == 1 && oil.advance(1) == 0, "staged requests use fixed delay and emit once");
     oil.reset();
     check(!oil.lit() && oil.pending() == 0, "oil reset clears the timer and requests");
+    for (std::size_t arrival = 1; arrival <= 4096; ++arrival) {
+        events.clear();
+        oil.acceptBlue(arrival, 0, 2, events);
+        oil.acceptBlue(arrival, 0, 2, events);
+        check(oil.pending() == 1 && oil.advance(1.0) == 1,
+              "successive ticks each accept one request and ignore same-batch duplicates");
+    }
 
     const LevelGeometry level{{0, 0, 224, 256}, {25, 200},
                               {{{10, 200}, {210, 200}}, {{10, 100}, {210, 100}}}, {}};
@@ -213,10 +220,25 @@ void hammerAndDeath() {
     player.reset(level);
     events.clear();
     step(combat, player, barrels, level, release, events, 7, {0, 0, true});
-    check(player.state() == PlayerState::Jumping && combat.hammer().active() &&
-          count(events, GameplayEventType::HammerCollected) == 1, "airborne pickup preserves upward motion");
-    step(combat, player, barrels, level, release, events, 40);
-    check(player.grounded(), "gravity brings a hammer-carrying jumper back down");
+    check(player.state() == PlayerState::Jumping && !combat.hammer().active() &&
+          !combat.hammer().pickups().front().available &&
+          count(events, GameplayEventType::HammerCollected) == 0,
+          "airborne contact reserves the pickup without starting a swing");
+    for (int i = 0; i < 60 && !player.grounded(); ++i) {
+        step(combat, player, barrels, level, release, events, 1);
+    }
+    check(player.grounded() && combat.hammer().active() &&
+          combat.hammer().remaining() == config.hammer.duration &&
+          count(events, GameplayEventType::HammerCollected) == 1, "safe landing starts the full hammer timer once");
+
+    combat.reset({{}, {}, {{50, 153}}, {}}, release);
+    player.reset(level);
+    events.clear();
+    step(combat, player, barrels, level, release, events, 7, {0, 0, true});
+    check(combat.kill(player, DeathCause::Other, events), "the player can die with a pending pickup");
+    step(combat, player, barrels, level, release, events, 75);
+    check(!combat.hammer().active() && count(events, GameplayEventType::HammerCollected) == 0,
+          "death cancels the pending hammer without activation");
 
     for (const auto barrel : {BarrelRelease{}, BarrelRelease{BarrelColor::Blue, BarrelTrajectory::Rolling},
                             BarrelRelease{BarrelColor::Wood, BarrelTrajectory::Downward}}) {

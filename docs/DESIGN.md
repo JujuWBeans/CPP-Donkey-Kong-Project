@@ -104,8 +104,8 @@ Phase 2B applies the following rules at each reachable ladder entrance:
 
 1. Reject invalid entrances. An eligible barrel takes the ladder while oil is unlit.
 2. With oil lit, skip the ladder when the player's feet are above or within 1 logical pixel below the barrel's contact height.
-3. Draw one byte from the seeded engine. A two-bit bucket passes with probability 25%, 50%, 50%, 75%, or 75% at difficulty 1 through 5.
-4. If the gate passed, descend for alignment within 2 logical pixels or input toward the entrance. Otherwise another pair of bits from that byte gives a conditional 25% fallback. This yields overall unaligned neutral/away odds of 6.25%, 12.5%, 12.5%, 18.75%, and 18.75%.
+3. Draw one byte from the seeded engine. Its lowest two bits pass with probability 25%, 50%, 50%, 75%, or 75% at difficulty 1 through 5.
+4. If the gate passed, descend for alignment within 2 logical pixels or input toward the entrance. Otherwise bits 3 and 4 of that byte give a conditional 25% fallback. This yields overall unaligned neutral/away odds of 6.25%, 12.5%, 12.5%, 18.75%, and 18.75%.
 
 The current input axis applies while walking, jumping, or climbing. Holding both directions cancels to neutral. Our coordinate tolerances, seeded generator, limited cadence variation, wood wild frequency, direct downward paths, route overrides, and settling time are project approximations. Reports describe the blue opening throw and periodic blue barrels. The exact throw cadence and wild trajectories remain unverified for the later U.S. revision. The lab does not simulate hardware RNG, wild bounces, or difficulty increases over time. [Arcade-History ramp-stage notes](https://www.arcade-history.com/game/666/donkey-kong) · [StrategyWiki walkthrough](https://strategywiki.org/wiki/Donkey_Kong/Walkthrough)
 
@@ -131,7 +131,7 @@ For the demo, trace `Barrel::roll`, `BarrelHazards::update`, and the two-barrel 
 
 ### Oil and enemy population
 
-The barrel system already consumes a barrel at the drum. For blue arrivals it emits `BlueBarrelReachedOil` once with the barrel ID. The oil system deduplicates that ID, ignites on the first arrival, and reserves a spawn slot when capacity permits. The default barrel stage uses five total live or pending fireballs. At capacity, the scheduler substitutes wood for automatic blue releases. Blue barrels already in flight can still reach the drum, and their requests are discarded if capacity is full. When oil is lit, later accepted arrivals use the shorter spawn delay. Manual fireball spawning shares the same capacity budget.
+The barrel system consumes a barrel at the drum and emits `BlueBarrelReachedOil` once for a blue arrival. The oil system deduplicates IDs within the current fixed-step batch, ignites on the first arrival, and reserves a spawn slot when capacity permits. The default barrel stage uses five total live or pending fireballs. At capacity, the scheduler substitutes wood for automatic blue releases. Blue barrels already in flight can still reach the drum, and their requests are discarded if capacity is full. When oil is lit, later accepted arrivals use the shorter spawn delay. Manual fireball spawning shares the same capacity budget.
 
 ### Fireball decisions
 
@@ -140,7 +140,7 @@ The barrel system already consumes a barrel at the drum. For blue arrivals it em
 
 ### Hammer, fall damage, and collision order
 
-Pickup contact starts the timer immediately. The player keeps ordinary horizontal movement and runs out the rest of an airborne arc. Hammer pickups wait until Mario leaves Climbing, and an active hammer suppresses jump and climb input. The hammer alternates raised and forward poses. The head drawn on screen matches the attacking rectangle, so rolling hazards can pass under the raised swing and hazards can approach from behind. Barrels, fireballs, and cement tubs support hammer destruction.
+Grounded pickup contact starts the timer immediately. Airborne contact reserves the pickup, then safe landing starts the full timer and emits `HammerCollected`. Death and stage reset clear pending pickups. Climbing blocks collection, and an active hammer suppresses new jump and climb input. The hammer alternates raised and forward poses. The head drawn on screen matches the attacking rectangle, so rolling hazards can pass under the raised swing and hazards can approach from behind. Barrels, fireballs, Firefoxes, and cement tubs support hammer destruction.
 
 Each fixed tick advances timers and moves the player. Out-of-bounds or long landing checks can start death immediately. Pickup contact then determines the live swing. Barrels check their oil arrival before hit resolution. Tubs and fireballs resolve a hammer sweep before checking their body sweep. A destroyed hazard is removed before it can damage the player and reports one event. Simultaneous lethal contacts resolve in barrel, fireball, tub, and oil-flame order. A safe jump clearance is reported on landing. An eligible fireball must be walking on the same continuous surface when crossed. Pending jump credit is cleared on death.
 
@@ -259,7 +259,7 @@ For the course demonstration, trace `RivetStage::update` through a stand-and-lea
 | `PlayerReset` | The lab records a completed reset. Its barrel ID is zero. A production coordinator can emit this event after its own reset. |
 | `BlueBarrelReachedOil` | The arriving blue barrel was consumed. `StageCombat` uses this fact to ignite or request an enemy. |
 | `OilDrumIgnited` / `FireballSpawned` | First ignition and eventual spawn, respectively. A spawn event identifies the new enemy. |
-| `HammerCollected` / `HammerExpired` | Temporary attack begins and ends. Death also clears an active hammer. |
+| `HammerCollected` / `HammerExpired` | Temporary attack begins and ends. Airborne contact emits collection on safe landing. Death clears active and reserved hammers. |
 | `HazardDestroyedByHammer` | A barrel, fireball, or cement tub was removed once. Read its hazard kind and source ID together. |
 | `CementTubSpawned` / `CementTubConsumed` | A tub appeared at an authored spawn or disappeared into an authored drum destination. The placement index is local to the corresponding list. |
 | `PlayerJumpedOverCementTub` | Mario crossed above a tub on the takeoff route and then landed safely on that route. |
@@ -290,3 +290,7 @@ Start with an original barrel-and-ladder stage. Later original stages can exerci
 Place standalone character art under `assets/sprites/characters/`, environment art under `assets/sprites/levels/`, audio under `assets/audio/`, fonts under `assets/fonts/`, and stage data under `assets/levels/`. Use lowercase, case-matching names and relative paths beneath one asset root. CMake stages runtime audio beside the executable and the manager resolves it through Allegro's resources path. Record the author, source, and license for each imported asset.
 
 The application coordinator supplies confirmed tick events and the final presentation state to `AudioDirector`. It maps an accepted jump, walk and climb frames, character poses, and sequence changes to cues. `AudioManager` owns Allegro's mixer and resources. The gameplay library remains usable without Allegro audio or WAV files, and screen transitions remain coordinator decisions. [Audio architecture and routing](AUDIO.md)
+
+Phase 7A adds a development preflight over the existing stage contracts. Run it outside the fixed-step loop before handing new authored data to `StageGameplay::reset`. The lab is launched explicitly with `--lab` while the production entry remains unavailable. [Startup, event ordering and readiness](INTEGRATION.md)
+
+Phase 7B validates the fixed platform count before copying live lift and rivet geometry. Switch providers with `StageGameplay::reset` before ticking the new geometry. The app processes input events in queue order and drops timer events older than the most recent eight ticks after a stall. Each accepted update still uses 1/60 second. [Reliability audit](RELIABILITY.md)

@@ -6,7 +6,7 @@ OilDrum::OilDrum(OilConfig config) : config_(config) {}
 
 void OilDrum::reset() {
     setLit(false);
-    consumed_.clear();
+    consumedThisTick_.clear();
     consumptionFlash_ = 0.0;
 }
 
@@ -24,9 +24,10 @@ void OilDrum::setLit(bool lit) {
 
 void OilDrum::acceptBlue(std::size_t barrelId, std::size_t active, std::size_t capacity,
                          std::vector<GameplayEvent>& events, std::size_t drumIndex) {
-    if (!consumed_.insert(barrelId).second) {
+    if (std::find(consumedThisTick_.begin(), consumedThisTick_.end(), barrelId) != consumedThisTick_.end()) {
         return;
     }
+    consumedThisTick_.push_back(barrelId);
     const bool opening = !lit();
     if (opening) {
         state_ = OilState::Igniting;
@@ -41,6 +42,8 @@ void OilDrum::acceptBlue(std::size_t barrelId, std::size_t active, std::size_t c
 }
 
 std::size_t OilDrum::advance(double seconds) {
+    // The barrel producer retires arrivals after publishing the current batch.
+    consumedThisTick_.clear();
     consumptionFlash_ = std::max(0.0, consumptionFlash_ - seconds);
     if (!lit()) {
         return 0;

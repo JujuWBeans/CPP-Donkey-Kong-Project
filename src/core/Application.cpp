@@ -30,6 +30,7 @@ constexpr int logicalWidth = 224;
 constexpr int logicalHeight = 256;
 constexpr int windowScale = 3;
 constexpr double secondsPerTick = 1.0 / 60.0;
+constexpr std::int64_t maxQueuedTicks = 8;
 constexpr char windowTitle[] = "Gameplay Lab | Arrows/WASD | Space | P Pause | R Reset | F3 Debug | F6 Conveyor | F7 Elevator | F8 Rivet | F9 Sprites";
 constexpr char conveyorTitle[] = "Conveyor Lab | Arrows/WASD | Space Jump | P Pause | R Reset | F3 Debug | F6 Toggle | F7 Elevator";
 constexpr char elevatorTitle[] = "Elevator Lab | Arrows/WASD | Space Jump | P Pause | R Reset | F3 Debug | F6 Conveyor | F7 Toggle";
@@ -231,6 +232,12 @@ void Application::run() {
             update(secondsPerTick, director);
             director.setPaused(state_ != State::MovementLab || labPaused_ || !focused_ || spritePreview_);
             redraw = true;
+            // An OS stall can queue old ticks. Keep recent fixed steps and process input in order.
+            if (event.timer.count > al_get_timer_count(timer.get()) - maxQueuedTicks) {
+                update(secondsPerTick, director);
+                director.setPaused(labPaused_ || !focused_ || spritePreview_);
+                redraw = true;
+            }
         } else if (event.type == ALLEGRO_EVENT_DISPLAY_RESIZE ||
                    event.type == ALLEGRO_EVENT_DISPLAY_EXPOSE) {
             redraw = true;
@@ -302,6 +309,7 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
     }
     case ALLEGRO_EVENT_KEY_DOWN: {
         const int key = event.keyboard.keycode;
+        if (key <= 0 || key >= ALLEGRO_KEY_MAX) break;
         if (std::exchange(keys_[key], true)) {
             break;
         }
@@ -427,7 +435,9 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
         break;
     }
     case ALLEGRO_EVENT_KEY_UP:
-        keys_[event.keyboard.keycode] = false;
+        if (event.keyboard.keycode > 0 && event.keyboard.keycode < ALLEGRO_KEY_MAX) {
+            keys_[event.keyboard.keycode] = false;
+        }
         break;
     default:
         break;
@@ -552,6 +562,8 @@ void Application::resetLab(AudioDirector& audio) {
     session_.beginLife();
     labRespawnDelay_ = 0.0;
     labPaused_ = false;
+    keys_.fill(false);
+    resetPending_ = false;
     rescuePreviewPending_ = false;
     manualRelease_.reset();
     fireballPending_ = false;

@@ -101,6 +101,24 @@ The student-provided brief requested original arcade-inspired synthesis, audio f
 
 Codex wrote the C++ mixer, routing, lab controls, two test suites, deterministic synthesis generator and documentation. The generator wrote original short phrases and effects. The licensed WAVs contain only newly synthesized data, and rerunning the generator reproduced all WAV hashes. The Windows UCRT64 build and all nine CTest suites passed. Native Windows checks measured nonzero mixer data and verified pause, gain, priority and one-shot behavior. A live lab run exercised jumping, ignition, hammer pickup, pause and expiry, rescue preview, death and reset, stage and sprite preview transitions, volume and mute keys, and clean exit. A temporary asset copy with a missing effect and track verified continued playback setup. Subjective listening and native macOS remain unverified. [Audio design and provenance](AUDIO.md)
 
+## Phase 6C
+
+The student-provided brief requested a later-US arcade audit, fixed-step measurements, targeted fixes with deterministic regressions, and a separate production handoff. Codex audited the four gameplay labs and the level contracts, ran the nine baseline tests, and consulted the [annotated arcade listing](https://www.computerarcheology.com/Arcade/DonkeyKong/Code.html), [RAM notes](https://www.computerarcheology.com/Arcade/DonkeyKong/RAMUse.html), [MAME arcade driver](https://github.com/mamedev/mame/blob/master/src/mame/nintendo/dkong.cpp), and [arcade revision notes](https://www.ataricompendium.com/game_library/easter_eggs/arcade/arcadedonkeykong.html).
+
+Codex wrote the audit, handoff, corrections and regression assertions. The changes address the barrel steering mask, permanent broken ladders, spring impact boundaries, airborne hammer activation and stale clearance credit. Codex measured the executable behavior with fixed-step fixtures. It verified all nine CTest suites on Windows UCRT64, the audio device smoke test, and native scripted play across the labs, including 25m departure, lift riding and death, and the rivet reunion. The native runs used lab geometry. Native macOS and subjective listening remain unverified. [Audit and evidence](ARCADE_ACCURACY.md)
+
+## Phase 7A
+
+The student-provided brief asked for production integration where teammate code was available, explicit lab access, configuration checks, repeatable lifecycle validation, and a shared issue register. Codex compared the checkout with GitHub main, the published branch inventory and open pull requests, identified the production dependencies, and ran the nine baseline suites. Codex consulted the [arcade board progression](https://www.computerarcheology.com/Arcade/DonkeyKong/Code.html#advanceToNextBoard) and [bonus expiry sequence](https://www.computerarcheology.com/Arcade/DonkeyKong/Code.html#dispatchBonusExpiredStep) while documenting coordinator expectations.
+
+Codex wrote the launch and input-reset changes, configuration preflight, repeated lifecycle and elevator-route assertions, and the integration documents. The Windows UCRT64 build passed all eleven suites. Native scripted play completed the 25m, 50m and 100m lab sequences and verified 75m riding, death and reset. A separate deterministic test completed the 75m lab with live hazards. The audio device and copied-asset checks passed. No production play or native macOS run was possible in this checkout. [Integration report](INTEGRATION.md)
+
+## Phase 7B
+
+The student-provided brief requested a feature-freeze reliability review, clean Debug and Release builds, compiler and sanitizer checks, and repeated lifecycle validation. Codex inspected the merged baseline, reproduced the Windows path failure with an isolated index extraction, and preserved the historical patch by matching its Git blob hash.
+
+Codex added geometry and timing guards, bounded the blue-barrel deduplication history, tightened partial audio cleanup, added opt-in build diagnostics and wrote focused tests. Codex compared Windows build modes, tested GCC's trap-only undefined-behavior instrumentation after the full runtime link failed, exercised Windows window and lifecycle paths, and recorded limitations and production dependencies. Codex used Allegro's [timer API reference](https://liballeg.org/a5docs/trunk/timer.html) and [Windows activation handling](https://raw.githubusercontent.com/liballeg/allegro5/5.2.11.0/src/win/wwindow.c) to check the event behavior. [Reliability report](RELIABILITY.md)
+
 ## Student contribution log
 
 Each student can record dated entries describing their own design decisions, code or documentation contributions, review findings, and tests they actually ran. Include files or commit IDs when available.

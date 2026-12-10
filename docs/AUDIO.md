@@ -31,7 +31,7 @@ Paths are relative to `assets/audio/sfx/`. Event-only cues use successful gamepl
 | `hazards/oil_feed.wav` | Confirmed wood/blue barrel or cement tub consumption. |
 | `hazards/ignition.wav` | A previously unlit oil drum begins ignition. Stages configured to start lit skip this cue. |
 | `hazards/fireball.wav` | Confirmed fireball or Firefox spawn, including replacement and stage entry. Population-limit rejections publish no spawn event. |
-| `items/hammer_pickup.wav` | Confirmed hammer pickup. |
+| `items/hammer_pickup.wav` | Hammer activation. Grounded contact starts immediately and airborne contact waits for a safe landing. |
 | `hazards/smash.wav` | Confirmed hammer destruction of an eligible barrel, fireball, Firefox or cement tub. |
 | `items/collectible.wav` | Confirmed purse, hat or parasol collection. |
 | `items/rivet.wav` | Confirmed bridge removal, including the final rivet. |
