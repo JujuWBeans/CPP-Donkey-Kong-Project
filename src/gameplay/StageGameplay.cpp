@@ -79,9 +79,9 @@ bool StageGameplay::startSequence(CharacterCue cue, const BarrelCourse& course) 
     if (kong && cue.travel) {
         // Stage-specific Kong occupies character slot zero in the existing sequence API.
         const BarrelCourse actor{{{kong->feet, kong->feet, kong->direction}}};
-        return objectives_.sequence().start(cue, actor, objectives_.actors());
+        return objectives_.sequence().start(cue, actor, objectives_.actors(), player_.feet());
     }
-    return objectives_.sequence().start(cue, course, objectives_.actors());
+    return objectives_.sequence().start(cue, course, objectives_.actors(), player_.feet());
 }
 
 bool StageGameplay::startRivetDefeat(KongDefeatCue cue, bool preview) {

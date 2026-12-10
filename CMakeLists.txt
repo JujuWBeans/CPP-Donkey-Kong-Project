@@ -60,6 +60,8 @@ add_library(arcade_gameplay STATIC
     src/gameplay/StageGameplay.cpp
     src/gameplay/StageObjectives.cpp
     src/gameplay/StageValidation.cpp
+    src/ui/CinematicTimeline.cpp
+    src/ui/GameSession.cpp
 )
 target_include_directories(arcade_gameplay PUBLIC include)
 
@@ -72,6 +74,7 @@ target_link_libraries(arcade_audio PUBLIC arcade_audio_cues PRIVATE PkgConfig::A
 add_executable(arcade_foundation
     src/main.cpp
     src/core/Application.cpp
+    src/core/CinematicPreviews.cpp
     src/core/DeveloperDemo.cpp
     src/gameplay/CombatSprites.cpp
     src/gameplay/ConveyorSprites.cpp
@@ -136,6 +139,9 @@ if(BUILD_TESTING)
     add_executable(stage_lifecycle_tests tests/StageLifecycleTests.cpp)
     target_link_libraries(stage_lifecycle_tests PRIVATE arcade_audio_cues)
     add_test(NAME stage_lifecycle COMMAND stage_lifecycle_tests)
+    add_executable(cinematic_tests tests/CinematicTests.cpp)
+    target_link_libraries(cinematic_tests PRIVATE arcade_audio_cues)
+    add_test(NAME cinematics COMMAND cinematic_tests)
     add_executable(conveyor_tests tests/ConveyorTests.cpp)
     target_link_libraries(conveyor_tests PRIVATE arcade_gameplay)
     add_test(NAME conveyor_stage COMMAND conveyor_tests)

@@ -1,5 +1,6 @@
 #include "core/Application.hpp"
 
+#include "CinematicPreviews.hpp"
 #include "gameplay/ConveyorLab.hpp"
 #include "gameplay/ElevatorLab.hpp"
 #include "gameplay/MovementLab.hpp"
@@ -12,7 +13,6 @@
 namespace {
 constexpr int demoRows = 11;
 constexpr int spawnRows = 11;
-constexpr int sequenceRows = 6;
 constexpr std::array boardTypes{BoardType::Barrels, BoardType::Conveyors, BoardType::Elevators, BoardType::Rivets};
 
 bool upKey(int key) { return key == ALLEGRO_KEY_UP || key == ALLEGRO_KEY_W; }
@@ -20,7 +20,7 @@ bool downKey(int key) { return key == ALLEGRO_KEY_DOWN || key == ALLEGRO_KEY_S; 
 bool acceptKey(int key) { return key == ALLEGRO_KEY_ENTER || key == ALLEGRO_KEY_SPACE; }
 } // namespace
 
-const LevelDefinition& Application::laboratory() const {
+const LevelDefinition& Application::laboratory(Lab lab) {
     static const auto labs = [] {
         std::array<LevelDefinition, 4> definitions;
         auto& movement = definitions[0];
@@ -68,7 +68,7 @@ const LevelDefinition& Application::laboratory() const {
         bridge.board = BoardType::Rivets;
         return definitions;
     }();
-    return labs[static_cast<std::size_t>(lab_)];
+    return labs[static_cast<std::size_t>(lab)];
 }
 
 std::optional<std::size_t> Application::productionIndex(BoardType type) const {
@@ -92,6 +92,10 @@ void Application::leaveDemo() {
     previewPaused_ = false;
     previewLeft_ = false;
     previewTime_ = 0;
+    demoStageLoaded_ = false;
+    previewHeight_ = 0;
+    previewCycle_ = 1;
+    previewKongOffset_ = 0;
     showCollision_ = false;
     hazardInput_ = {};
     keys_.fill(false);
@@ -103,6 +107,8 @@ void Application::chooseDemo(int row, AudioDirector& audio, ALLEGRO_DISPLAY* dis
         leaveDemo();
         menuSelection_ = 0;
         state_ = State::MainMenu;
+        audio.showScreen(AudioScreen::Silent);
+        al_set_window_title(display, "C++ Kong");
         return;
     }
     if (row >= 0 && row < static_cast<int>(boardTypes.size())) {
@@ -120,11 +126,16 @@ void Application::chooseDemo(int row, AudioDirector& audio, ALLEGRO_DISPLAY* dis
     spritePreview_ = row == 8;
     demoPanel_ = row == 9 ? DemoPanel::Sequences : DemoPanel::None;
     panelSelection_ = 0;
-    spawnSurface_ = -1;
+    if (row != 9) spawnSurface_ = -1;
     demoStatus_.clear();
     nextDebugTitleUpdate_ = 0;
-    gameplay_.barrels().setEnabled(true);
-    resetStage(audio);
+    if (row != 9 || !demoStageLoaded_) {
+        gameplay_.barrels().setEnabled(true);
+        resetStage(audio);
+        demoStageLoaded_ = true;
+    } else {
+        audio.beginStage(currentLevel().music, {});
+    }
     al_set_window_title(display, spritePreview_ ? "C++ Kong | Sprite Viewer" : stageTitle());
 }
 
@@ -155,6 +166,10 @@ void Application::spawnForDemo(TestObject kind, std::optional<Point> anchor, Aud
 }
 
 bool Application::handleDemoKey(int key, AudioDirector& audio, ALLEGRO_DISPLAY* display) {
+    if (demoStageBeforePreview_) {
+        if (key == ALLEGRO_KEY_F2) stopCinematicPreview(audio, false);
+        else return handleCinematicPreviewKey(key, audio);
+    }
     if (state_ == State::DemoSelect) {
         if (upKey(key)) demoSelection_ = (demoSelection_ + demoRows - 1) % demoRows;
         else if (downKey(key)) demoSelection_ = (demoSelection_ + 1) % demoRows;
@@ -168,6 +183,7 @@ bool Application::handleDemoKey(int key, AudioDirector& audio, ALLEGRO_DISPLAY* 
         demoStatus_.clear();
         keys_.fill(false);
         state_ = State::DemoSelect;
+        audio.showScreen(AudioScreen::Silent);
         al_set_window_title(display, "C++ Kong | Developer Demo");
         return true;
     }
@@ -209,24 +225,17 @@ bool Application::handleDemoKey(int key, AudioDirector& audio, ALLEGRO_DISPLAY* 
     if (demoPanel_ == DemoPanel::Sequences) {
         if (upKey(key)) panelSelection_ = (panelSelection_ + sequenceRows - 1) % sequenceRows;
         else if (downKey(key)) panelSelection_ = (panelSelection_ + 1) % sequenceRows;
-        else if (acceptKey(key)) {
-            const int sequence = panelSelection_;
-            if (sequence >= 4) demoStatus_ = "PENDING PHASE 7D-C";
-            else {
-                if (sequence == 2 && currentLevel().completion.kind != CharacterSequenceKind::KongDeparture) {
-                    chooseDemo(2, audio, display);
-                } else if (sequence == 3 && !currentLevel().defeat) {
-                    chooseDemo(3, audio, display);
-                }
-                demoPanel_ = DemoPanel::None;
-                resetStage(audio);
-                events_.clear();
-                if (sequence == 0) gameplay_.killPlayer(DeathCause::Other, events_);
-                else if (sequence == 1) gameplay_.startSequence({CharacterSequenceKind::FinalRescue, 1.2, 0}, stageBarrels());
-                else if (sequence == 2) gameplay_.startSequence(stageCompletion(), stageBarrels());
-                else if (currentLevel().defeat) gameplay_.startRivetDefeat(*currentLevel().defeat, true);
-                if (!events_.empty()) audio.consume(++audioTick_, 0, AudioFrame::observe(gameplay_), events_);
+        else if (acceptKey(key)) startCinematicPreview(audio);
+        else if (key == ALLEGRO_KEY_LEFT || key == ALLEGRO_KEY_RIGHT) {
+            const int direction = key == ALLEGRO_KEY_RIGHT ? 1 : -1;
+            if (panelSelection_ == Height) {
+                previewHeight_ = std::clamp(static_cast<int>(previewHeight_) + direction, 0,
+                                            static_cast<int>(ui::maxHeightIndex));
+            } else if (panelSelection_ == ConveyorClear) {
+                previewKongOffset_ = std::clamp(previewKongOffset_ + direction * 8, -96, 96);
             }
+        } else if (panelSelection_ == Height && key >= ALLEGRO_KEY_1 && key <= ALLEGRO_KEY_5) {
+            previewCycle_ = key - ALLEGRO_KEY_1 + 1;
         }
         return true;
     }
@@ -324,9 +333,15 @@ void Application::drawDemo() const {
             "LEFT/RIGHT DECK  D FACE"},
             panelSelection_, demoStatus_.empty() ? deck + (spawnFacing_ > 0 ? " RIGHT" : " LEFT") : demoStatus_);
     } else if (demoPanel_ == DemoPanel::Sequences) {
-        ui::drawDeveloperPanel("SEQUENCES", {"MARIO DEATH", "ORDINARY RESCUE", "KONG DEPARTURE",
-            "RIVET FALL AND REUNION", "OPENING PENDING", "HEIGHT INTRO PENDING"}, panelSelection_,
-            demoStatus_.empty() ? "ENTER PREVIEW  V CLOSE" : demoStatus_);
+        ui::drawDeveloperPanel("SEQUENCES", {"OPENING", "HEIGHT RECORD", "BARREL COMPLETION",
+            "CONVEYOR COMPLETION", "ELEVATOR COMPLETION", "RIVET VICTORY", "MARIO DEATH",
+            "PAULINE REUNION", "ORDINARY RESCUE", "P PAUSE F5 TICK R REPLAY", "F3 GUIDES ESC RETURN"},
+            panelSelection_, panelSelection_ == Height ?
+                "LEFT/RIGHT " + std::to_string(25 * (previewHeight_ + 1)) + " M  1-5 CYCLE " + std::to_string(previewCycle_) :
+                panelSelection_ == ConveyorClear ?
+                    std::string(productionIndex(BoardType::Conveyors) ? "" : "LAB  ") +
+                    "LEFT/RIGHT KONG X " + std::to_string(previewKongOffset_) :
+                "ENTER PREVIEW  V CLOSE");
     } else {
         ui::drawDeveloperBadge(demoLevel_ ? "PRODUCTION DEMO" : "LABORATORY DEMO",
                                demoStatus_.empty() ? "F1 CONTROLS  F2 BOARDS" : demoStatus_);

@@ -9,4 +9,5 @@ void drawBarrelArt(Point feet, BarrelColor color, BarrelState state, double rota
 void drawBarrel(const Barrel& barrel);
 void drawBarrelDebug(const Barrel& barrel);
 void drawStageKong(const StageKong& kong, std::optional<Point> sequenceFeet = std::nullopt, double sequenceTime = 0.0);
+void drawClimbingKong(Point feet, bool alternate);
 void drawDefeatKong(const StageKong& kong, Point feet, bool onGround);

@@ -137,6 +137,10 @@ The student brief requested a Git and regression audit after parallel developmen
 
 Codex ran fresh Windows Debug and Release builds, the 18-suite CTest regression in each configuration, the audio-device smoke test, and a hash comparison of the 28 staged WAVs. Native checks exercised the regular executable for startup, score display, Demo switching and isolation, death, Game Over and restart. Temporary tick-driven native replays completed the production elevator and rivet boards.
 
+## Phase 7D-C
+
+The student brief specified fixed-step presentations, New Game and retry integration, board-specific completion, US-order compatibility and Demo testing. Codex inspected the merged baseline, researched the arcade routing and height data, authored the project's Night Shift and Ascent Record, wired progression through the existing coordinator, and added shared cinematic previews and focused regression tests. The baseline passed 18 Windows UCRT64 suites. The updated build passed all 19. Codex checked the Windows opening, height screen, retries, all nine Demo previews, manual spawning and sprite preview. Codex checked the final climbing pose with the offscreen game renderer. [Implementation and references](CINEMATICS.md)
+
 ## Student contribution log
 
 Each student can record dated entries describing their own design decisions, code or documentation contributions, review findings, and tests they actually ran. Include files or commit IDs when available.

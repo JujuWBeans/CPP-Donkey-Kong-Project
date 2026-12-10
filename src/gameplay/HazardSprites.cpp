@@ -169,6 +169,35 @@ constexpr sprite::Frame<16> defeated{
     ".....oooooooooooo...oooooooooo....", "..........oooooo.....ooooooo......"
 };
 
+// Rear pose with opposing hands and feet. The mirrored step keeps the same origin.
+constexpr sprite::Frame<24> climbing{
+    "...tttt.................",
+    "..otttto................",
+    "..otttto....oooooo......",
+    "..offfoo..ooffffffoo....",
+    "..offfoo..offafffffo....",
+    "...offfo.ooffaaffffo....",
+    "...offfoooffafffffo.....",
+    "...ooffffaafffffo.......",
+    "....offffaffffooffo.....",
+    "....oooffaffffofffoo....",
+    ".....ooffaffffoffffoo...",
+    "......offaffaaooffffo...",
+    "......offafffffooftto...",
+    "......ooffafffooottto...",
+    ".......ooffffffooott....",
+    ".......ooffffffoo.......",
+    ".......oooffffffo.......",
+    ".......offoooffo........",
+    "......offoo.ooffo.......",
+    ".....offoo...offfo......",
+    ".....otto....offfo......",
+    ".....ooo.....offfo......",
+    ".............ottto......",
+    ".............ooooo......"
+};
+static_assert(sprite::rectangular(climbing, 24));
+
 constexpr bool artValid() {
     return sprite::rectangular(idle, gorillaWidth) && sprite::rectangular(idleVariation, gorillaWidth) &&
            sprite::rectangular(preparing, gorillaWidth) && sprite::rectangular(holding, gorillaWidth) &&
@@ -203,6 +232,10 @@ void drawStageKong(const StageKong& kong, std::optional<Point> sequenceFeet, dou
 
 void drawConveyorKong(const ConveyorKong& kong, std::optional<Point> sequenceFeet) {
     drawStageKong(kong, sequenceFeet);
+}
+
+void drawClimbingKong(Point feet, bool alternate) {
+    sprite::draw(climbing, feet, [](char pixel) { return pixelColor(pixel, false); }, alternate);
 }
 
 void drawDefeatKong(const StageKong& kong, Point feet, bool onGround) {

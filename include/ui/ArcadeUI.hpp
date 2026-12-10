@@ -1,6 +1,8 @@
 #pragma once
 
 #include "levels/LevelGeometry.hpp"
+#include "ui/CinematicTimeline.hpp"
+#include "ui/GameSession.hpp"
 #include "ui/ScorePopups.hpp"
 
 #include <array>
@@ -21,6 +23,10 @@ void drawScorePopups(const ScorePopups& popups);
 void drawPaused();
 void drawGameOver();
 void drawStageClear(bool hasNextLevel);
+void drawOpening(const CinematicTimeline& timeline, const LevelGeometry& geometry, bool guides);
+void drawHeight(BoardProgress progress, std::string_view boardName);
+void drawCinematicDebug(std::string_view phase, unsigned tick, bool paused,
+                        std::optional<Point> kong, std::optional<Point> player, std::optional<Point> pauline);
 inline int menuRowAt(Point point) {
     if (point.x < 26 || point.x >= 198) return -1;
     for (int row = 0; row < mainMenuItems; ++row) {

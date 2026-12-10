@@ -2,9 +2,9 @@
 
 Open issues describe the audited repository and its accessible GitHub branches. Teammate work outside those sources remains unknown.
 
-## Phase 7D-B status
+## Phase 7D-C status
 
-The original rows below preserve Phase 7A evidence. New Game, life retry, the HUD, basic scoring and three production providers are now implemented. The production conveyor provider, high scores, bonus countdown, campaign difficulty, US stage order, opening, and height interlude remain open. The coordinator can supply `HazardInput::remainingBonusFraction`; the barrel scheduler uses a documented approximation until that input is available. Rivet removal, Firefox clearance and Kong proximity emit gameplay facts for the coordinator's scoring policy. Native macOS and subjective audio validation remain open. [Phase 7D-B handoff](RIVET_BOARD.md)
+The rows below preserve the Phase 7A audit. New Game includes original opening and height presentations, automatic board transitions and a US-order route using the three available production providers. The production conveyor, high scores, countdown and cycle-to-hazard difficulty mapping remain open. The barrel scheduler uses its neutral bonus approximation when the coordinator omits `HazardInput::remainingBonusFraction`. Rivet removal, Firefox clearance and Kong proximity emit facts for the coordinator's scoring policy. Native macOS and subjective audio validation remain open. [Phase 7D-C handoff](CINEMATICS.md)
 
 | ID · Severity · Owner | Area and reproduction | Expected and observed behavior | Next action and status |
 | --- | --- | --- | --- |
