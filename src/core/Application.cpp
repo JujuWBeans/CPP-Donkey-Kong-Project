@@ -229,13 +229,10 @@ void Application::run() {
         director.setPaused(state_ != State::MovementLab || labPaused_ || !focused_ || spritePreview_);
 
         if (event.type == ALLEGRO_EVENT_TIMER) {
-            update(secondsPerTick, director);
-            director.setPaused(state_ != State::MovementLab || labPaused_ || !focused_ || spritePreview_);
-            redraw = true;
             // An OS stall can queue old ticks. Keep recent fixed steps and process input in order.
             if (event.timer.count > al_get_timer_count(timer.get()) - maxQueuedTicks) {
                 update(secondsPerTick, director);
-                director.setPaused(labPaused_ || !focused_ || spritePreview_);
+                director.setPaused(state_ != State::MovementLab || labPaused_ || !focused_ || spritePreview_);
                 redraw = true;
             }
         } else if (event.type == ALLEGRO_EVENT_DISPLAY_RESIZE ||
