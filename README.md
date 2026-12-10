@@ -43,7 +43,7 @@ Launch without arguments to open the main menu. Choose **New Game** for the gird
 
 In New Game, climb the alternating ladders to rescue Pauline on the top floor. Arrows/WASD move and climb, Space jumps, P pauses, Escape returns to the menu, and R starts a fresh run. Each purse, parasol or hat awards 500 points. A safely landed barrel jump awards 100 per barrel. Collecting a hammer awards no points; smashing barrels or fireballs retains its existing awards. Death spends one life, restores the stage and preserves score. Reaching or passing 2,000 points earns one extra life per run, including a fourth HUD icon when all starting lives remain. The rescue leads to a Level Clear screen; Enter loads the next registered level, or starts a fresh run after the final level. Escape returns to the menu. Demo shortcuts are disabled during New Game.
 
-New Game levels use a shared definition and an ordered list in `src/levels/NewGameLevels.cpp`. See [adding levels and presentation notes](docs/LEVELS_AND_SCORING.md) for the code walkthrough and exact steps.
+New Game levels use a shared definition and an ordered list in `src/levels/NewGameLevels.cpp`.
 
 ### Demo controls
 
