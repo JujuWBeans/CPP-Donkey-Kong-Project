@@ -37,7 +37,7 @@ The defaults approximate compact arcade movement. They were chosen for this proj
 
 | `PlayerConfig` field | Default | Effect |
 | --- | ---: | --- |
-| `walkSpeed` | 56 px/s | Ground pace and horizontal carry when walking off an edge |
+| `walkSpeed` | 40 px/s sustained | Two one-pixel displacement ticks and one pose tick at 60 Hz |
 | `jumpHorizontalSpeed` | 56 px/s | Committed horizontal speed of a directional jump |
 | `jumpSpeed` | 116 px/s | Magnitude of the upward velocity at launch |
 | `gravity` | 480 px/s² | Downward velocity added per second |
@@ -47,7 +47,7 @@ The defaults approximate compact arcade movement. They were chosen for this proj
 
 ### Walking, jumping, and collision
 
-1. Start in `Player::move`. Supported feet allow a jump, ladder entry, or walking in that priority order. Walking requests `direction × walkSpeed × seconds` horizontally. `followSurface` interpolates height as `left.y + (x - left.x) / (right.x - left.x) × (right.y - left.y)`. At an endpoint it continues only onto a surface that extends in the travel direction at the same height. The remaining part of a tick becomes airborne time if the player walks past an unsupported edge.
+1. Start in `Player::move`. Supported feet allow a jump, ladder entry, or walking in that priority order. Walking requests `direction × walkSpeed × 1.5 × seconds` on two displacement ticks, then holds walking displacement on the pose tick. Conveyor carry continues on each tick. `followSurface` interpolates height and continues across an adjoining segment at the same height. The remaining part of the tick becomes airborne time when Mario walks past an unsupported edge.
 2. Read `moveInAir`. A jump sets `vy = -jumpSpeed`. Each tick applies `vy = min(vy + gravity × seconds, maxFallSpeed)`, then moves by velocity times the tick. Ground input at takeoff sets horizontal jump speed, with zero speed for a vertical jump. An edge fall carries the walking speed. Both keep their initial horizontal motion in flight until landing or a side boundary. The default jump reaches about 13 logical pixels above its start.
 3. Trace `firstLanding`. For each platform, subtract surface Y from foot Y at the start and end of the tick. The difference is linear, so the crossing fraction is `-startGap / (endGap - startGap)`. A hit must occur over the segment and be crossed from above while descending. When several segments qualify, use the earliest hit and place the feet at its exact height. Platforms are one-way. Passing through from below or touching a side has no platform collision response. Side playfield limits account for half the hitbox width, and the ceiling accounts for hitbox height.
 
@@ -77,20 +77,20 @@ Teammate review should cover the new header, the feet anchor, endpoint matching,
 | --- | --- |
 | Initial release delay and interval range | 3.1 s first release, then 2.85–3.20 s between releases with capacity available, plus fixed-tick rounding |
 | Preparation, hold, release, recovery | 0.40, 0.30, 0.18, 0.34 s |
-| Maximum active barrels | 4 |
-| Rolling pace and bounds | 43 px/s on flat ground, clamped to 30–62 px/s |
-| Slope speed adjustment | Add 28 px/s × the slope grade measured in the rolling direction |
+| Maximum occupied barrel slots | 10, counting each preparing or holding emitter alongside active barrels |
+| Rolling pace and bounds | 60 px/s on flat ground, clamped to 30–62 px/s |
+| Slope speed adjustment | Zero by default. The slope still sets contact height. |
 | Falling parameters | Horizontal drift 10 px/s, gravity 330 px/s², maximum fall speed 142 px/s |
 | Ladder parameters | 54 px/s descent, ±2 px lateral alignment, 1 px effective-height tolerance |
 | Landing | 0.05 s settling pause. A route's per-platform direction takes precedence over the edge-reversal default. |
 | Throws | 150 px/s down. Wooden wild drops choose −22, 0, or +22 px/s horizontal drift at release. |
 | Clearance limit and random seed | At most 10 px between the player's feet and barrel top at the crossing, seed 3150 |
 
-Set `HazardConfig` when constructing the system. Supply positive movement speeds and phase durations, ordered speed and interval bounds, and nonnegative tolerances. An emitter opens with a blue drop when it names a valid target drum and blue releases are allowed. Later automatic release 8 and its multiples are blue rollers; every 7th, 6th, or 5th release is a wooden wild drop at low, middle, or high difficulty, with blue taking precedence if both are due. The counts are per emitter. Zero disables the corresponding periodic release. Difficulty leaves speeds and cadence unchanged. Separate seeded streams drive timing, steering, and wild drift, so individual ladder decisions cannot change the release cadence or wild paths. The same seed and tick inputs replay on the same standard library. The timing distribution can vary between libraries.
+Set `HazardConfig` when constructing the system. An emitter opens with a blue drop when it names a valid target drum and blue releases are allowed. The project chooses a blue roller on automatic release 8 and its multiples, and a wooden wild drop on every 7th, 6th or 5th release by difficulty, with blue precedence. The counts are per emitter. Difficulty changes cadence and selection while movement speeds stay fixed. `HazardInput::remainingBonusFraction` can slow late releases and prevent new claims at zero. Independent seeded streams drive timing, steering and wild drift. [Phase 7D-B measurements](ARCADE_ACCURACY.md#phase-7d-b-timing-and-barrel-pressure)
 
 ### Rolling, falling, and ladders
 
-1. Both player and barrel use `SurfaceCollision` to follow connected segments and find the earliest landing. The barrel's contact is the bottom center of its 8 × 7 hitbox, inset from the 10 × 8 art on the sides and top. Rolling uses the current slope grade and a signed horizontal step. Connected slopes share a contact height at their seam.
+1. Both player and barrel use `SurfaceCollision` to follow connected segments and find the earliest landing. The barrel's contact is the bottom center of its 8 × 7 hitbox, inset from the 10 × 8 art on the sides and top. Rolling takes a signed horizontal step and snaps the contact to the slope. Connected slopes share a contact height at their seam.
 2. At an unsupported edge, the barrel spends the rest of that tick falling with limited horizontal drift. The sweep compares contact against the platform line and lands at the earliest downward crossing. The barrel settles briefly. It then follows the authored direction for that surface when supplied, or the configured edge-reversal rule. The lab's short left drop needs the small drift to reach the lower floor.
 3. Ladders are eligible by index. A rolling barrel evaluates each center crossing once in travel order. The top must be on the connected route, and the bottom must support further rolling. An incomplete ladder also needs explicit `barrelPathOnIncomplete` permission. A selected barrel stays committed to the descent. It resumes rolling on the landing route.
 4. Barrel color and trajectory are independent. Ordinary rolling and falling preserve the surface rules. A thrown barrel follows a release-time downward path through girders. The opening blue trajectory is aimed at the supplied drum. The drum consumes arriving barrels and reports an event for blue arrivals. The coordinator decides what the event does.
@@ -185,7 +185,7 @@ For the course demo, trace the slot reservation in `OilDrum::acceptBlue`, the tw
 
 ### Arcade fidelity and attempt reset
 
-The arcade references distinguish the climb to a rescue row on non-rivet boards from the last-rivet condition and final reunion. They also describe belongings on boards other than the Ramp Stage. The lab's collectibles are optional fixtures, and the simplified character paths, reaction poses, help timing, and pause control are project choices. Project movement uses a 60 Hz update, 56 px/s walking, and a roughly 13 px jump. A production geometry pass is needed to judge these against the authored stage. [Annotated arcade board completion](https://computerarcheology.com/Arcade/DonkeyKong/Code.html#enterBoardAdvanceAndUnwind) · [Arcade gameplay guide](https://strategywiki.org/wiki/Donkey_Kong/Gameplay) · [Arcade ramp and rivet walkthrough](https://strategywiki.org/wiki/Donkey_Kong/Walkthrough)
+The arcade references distinguish the climb to a rescue row on non-rivet boards from the last-rivet condition and final reunion. The simplified character paths, reaction poses, help timing, and pause control are project choices. Project movement uses a 60 Hz update, 40 px/s sustained walking, and a roughly 13 px jump. The production regressions cover the rescue and defeat routes. [Annotated arcade board completion](https://computerarcheology.com/Arcade/DonkeyKong/Code.html#enterBoardAdvanceAndUnwind) · [Arcade gameplay guide](https://strategywiki.org/wiki/Donkey_Kong/Gameplay) · [Arcade ramp and rivet walkthrough](https://strategywiki.org/wiki/Donkey_Kong/Walkthrough)
 
 The arcade restart path rebuilds the board and may skip the opening intro on a retry. The lab reloads all attempt-local state, including player motion and ladder attachment, actors, pickups, goals, oil, enemies, emitters, effects, and seeded timers. Reviewed evidence supports separating the board retry from the run-level score and life state; exact item and RNG persistence across arcade revisions was not established. The coordinator retains production score, lives, and stage selection and owns any variation in retry policy. [Annotated arcade restart path](https://computerarcheology.com/Arcade/DonkeyKong/Code.html#clearScreenAndSelectIntro)
 
@@ -230,6 +230,8 @@ The spring hitbox follows its visible core and uses swept relative collision for
 For the course presentation, trace `firstPlayerLanding` with two line segments for the foot and platform, follow one slot through `ElevatorStage::advance`, and calculate consecutive spring landing X values from the period and speed in `SpringHazards.cpp`. The tests show which position changes are supported travel, a jump, and an unsupported fall. [Elevator configuration](LEVEL_INTEGRATION.md#elevator-configuration)
 
 ## Rivet stage gameplay
+
+Production `RivetBoard.cpp` authors eight discrete platform segments, five blue decks, a lookout and a central collapse structure. Its shared loader is used by New Game and the developer selector. `BoardType` identifies the board independently of the linear registry index. [Boltworks configuration](RIVET_BOARD.md) · [Developer Demo](DEVELOPER_DEMO.md)
 
 `RivetStage` tracks each placement by index and owns a live geometry copy when a stage has removable segments. A bridge stays present while Mario is standing over it. Same-route departure clears its `PlatformSurface::active` flag, leaves the vector slot intact, and posts `RivetRemoved`. An ordinary jump can finish an armed encounter or cross an intact bridge and remove it after landing on the same connected route. A vertical jump back onto the bridge keeps it armed. The latch accepts at most one removal per tick. It remains available while holding a hammer, subject to the existing prohibition on jumping and climbing with the hammer. Mario uses the same movement, sweep, and fall rules on the resulting opening. Platform rendering and support checks both read the active flag.
 

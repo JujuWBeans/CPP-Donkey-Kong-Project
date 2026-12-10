@@ -23,17 +23,20 @@ struct Attempt {
     std::vector<GameplayEvent> events;
     std::vector<Event> history;
     bool fireballClimbed = false;
+    int elapsed = 0;
 
     void reset() {
         events.clear();
         history.clear();
         fireballClimbed = false;
+        elapsed = 0;
         board.load(gameplay, events);
         session.beginLife();
     }
 
     void step(int frames, PlayerInput input = {}) {
         for (int frame = 0; frame < frames; ++frame) {
+            ++elapsed;
             events.clear();
             gameplay.update(board.geometry, board.barrels, input, {}, tick, events);
             input.jumpPressed = false;
@@ -52,6 +55,20 @@ struct Attempt {
 
     auto count(Event event) const { return std::count(history.begin(), history.end(), event); }
     const Player& player() const { return gameplay.player(); }
+
+    void walkTo(double x) {
+        const int direction = x > player().feet().x ? 1 : -1;
+        for (int i = 0; i < 80 && direction * (x - player().feet().x) > 0.5; ++i) step(1, {direction});
+        check(std::abs(player().feet().x - x) <= 1 && player().grounded(), "reachable deck position");
+    }
+
+    void climbTo(double y) {
+        for (int i = 0; i < 90 && (!player().grounded() || player().feet().y != y); ++i) step(1, {0, -1});
+        if (!player().grounded() || player().feet().y != y) {
+            std::cerr << "climb at " << elapsed << " x " << player().feet().x << " y "
+                      << player().feet().y << " state " << static_cast<int>(player().state()) << '\n';
+        }
+    }
 };
 
 void registeredProductionBoard() {
@@ -79,18 +96,17 @@ void completeRoute(int initialIdleFrames) {
     const auto& player = attempt.player();
     attempt.step(28, {1, 0, true});
     check(player.supportingElevator() == 0, "opening jump lands on the rising lift");
-    attempt.step(9, {1});
+    attempt.step(12, {1});
     const double riseStart = player.feet().y;
-    attempt.step(39);
-    check(player.supportingElevator() == 0 && player.feet().y == riseStart - 19.5,
+    attempt.step(36);
+    check(player.supportingElevator() == 0 && player.feet().y == riseStart - 18,
           "the rising lift carries Mario at 30 pixels per second");
     attempt.step(27, {1, 0, true});
     check(player.grounded() && player.feet().y == 195, "first lift exit lands on the transfer deck");
     attempt.step(14, {1});
     attempt.step(60, {0, -1});
     check(player.grounded() && player.feet().y == 158, "center ladder dismounts on the switchback");
-    attempt.step(17, {1});
-    attempt.step(6);
+    attempt.step(23, {1});
     attempt.step(31, {1, 0, true});
     attempt.step(2, {1});
     check(player.supportingElevator() == 5, "second shaft requires a moving-platform landing");
@@ -100,17 +116,17 @@ void completeRoute(int initialIdleFrames) {
           player.deathCause() == DeathCause::None, "downward carry matches lift speed without accumulating a fall");
     attempt.step(36, {1, 0, true});
     check(player.grounded() && player.feet().y == 174, "jump from the descending lift lands on the east deck");
-    attempt.step(12, {1});
-    attempt.step(70, {0, -1});
+    attempt.walkTo(202);
+    attempt.climbTo(127);
     check(player.grounded() && player.feet().y == 127 && attempt.count(Event::StageGoalReached) == 0,
           "the first east ladder ends below the goal");
-    attempt.step(27, {-1});
-    attempt.step(58);  // Let the next spring clear the upper ladder before climbing.
-    attempt.step(58, {0, -1});
+    attempt.walkTo(177);
+    attempt.step(437 - attempt.elapsed);  // Let the next spring clear the upper ladder before climbing.
+    attempt.climbTo(89);
     check(player.grounded() && player.feet().y == 89 && attempt.count(Event::StageGoalReached) == 0,
           "the spring runway remains below the goal");
-    attempt.step(29, {-1});
-    attempt.step(59, {0, -1});
+    attempt.walkTo(148);
+    attempt.climbTo(53);
     check(player.grounded() && player.feet().y == 53 && attempt.count(Event::StageGoalReached) == 1,
           "final ladder dismount satisfies the supported goal exactly once");
     check(attempt.count(Event::SpringSpawned) >= 4 && attempt.count(Event::SpringRemoved) > 0 &&

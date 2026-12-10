@@ -1,3 +1,3 @@
 #pragma once
 
-void drawSpritePreview(double seconds, bool showGuides);
+void drawSpritePreview(double seconds, bool showGuides, bool left = false);

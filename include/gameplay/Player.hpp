@@ -69,6 +69,7 @@ private:
     std::size_t ladderIndex_ = 0;
     std::optional<std::size_t> elevatorSupport_;
     double animationTime_ = 0.0;
+    int walkPhase_ = 0;
     double fallOriginY_ = 0.0;
     double fallDistance_ = 0.0;
     DeathCause deathCause_ = DeathCause::None;

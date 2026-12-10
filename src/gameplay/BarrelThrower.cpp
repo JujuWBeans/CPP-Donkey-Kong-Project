@@ -17,8 +17,16 @@ ThrowerPose BarrelThrower::pose() const {
     return state_;
 }
 
+double BarrelThrower::timeToRelease(const ThrowerConfig& config) const {
+    if (state_ == ThrowerPose::Holding) return remaining_;
+    if (state_ == ThrowerPose::Preparing) return remaining_ + config.holdDuration;
+    const double recovery = state_ == ThrowerPose::Releasing ? config.recoveryDuration : 0.0;
+    const double idle = state_ == ThrowerPose::Idle ? 0.0 : nextIdle_;
+    return remaining_ + recovery + idle + config.prepareDuration + config.holdDuration;
+}
+
 bool BarrelThrower::update(bool hasCapacity, const ThrowerConfig& config, std::mt19937& random,
-                           double seconds) {
+                           double seconds, double intervalScale) {
     remaining_ = std::max(0.0, remaining_ - seconds);
     if (state_ == ThrowerPose::Idle) {
         idleTime_ += seconds;
@@ -42,7 +50,7 @@ bool BarrelThrower::update(bool hasCapacity, const ThrowerConfig& config, std::m
         }
         state_ = ThrowerPose::Releasing;
         remaining_ = config.releaseDuration;
-        const double interval = std::uniform_real_distribution<double>(
+        const double interval = intervalScale * std::uniform_real_distribution<double>(
             config.minReleaseInterval, config.maxReleaseInterval)(random);
         nextIdle_ = std::max(0.0, interval - config.prepareDuration - config.holdDuration -
                                    config.releaseDuration - config.recoveryDuration);

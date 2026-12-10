@@ -69,6 +69,11 @@ public:
                 const RivetKongPlacement* kong = nullptr);
     bool spawnFireball(const LevelGeometry& level, std::vector<GameplayEvent>& events,
                        std::size_t spawnIndex = 0);
+    bool spawnFirefox(const LevelGeometry& level, const Player& player, std::vector<GameplayEvent>& events) {
+        return spawnFirefox(level, player, player, events);
+    }
+    void clearEnemies();
+    void placeHammer(Point center) { hammer_.addPickup(center); }
     bool kill(Player& player, DeathCause cause, std::vector<GameplayEvent>& events,
               std::size_t sourceId = 0);
     void setOilLit(bool lit, std::size_t drumIndex = 0);

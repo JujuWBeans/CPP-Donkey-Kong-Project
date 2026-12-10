@@ -7,8 +7,8 @@
 #include <random>
 
 struct BarrelConfig {
-    double rollingSpeed = 43.0;
-    double slopeSpeedFactor = 28.0;
+    double rollingSpeed = 60.0;
+    double slopeSpeedFactor = 0.0; // Surface slope sets Y independently of the rolling X step.
     double minRollingSpeed = 30.0;
     double maxRollingSpeed = 62.0;
     double edgeDriftSpeed = 10.0;

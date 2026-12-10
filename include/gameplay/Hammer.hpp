@@ -23,6 +23,7 @@ public:
     explicit Hammer(HammerConfig config = {});
     void reset(const std::vector<Point>& positions);
     void clearAttack();
+    void addPickup(Point center) { pickups_.push_back({center}); }
     void advance(double seconds, std::vector<GameplayEvent>& events);
     bool collect(const Player& before, const Player& after, std::vector<GameplayEvent>& events);
     Rect attackBox(Point feet, Facing facing) const;

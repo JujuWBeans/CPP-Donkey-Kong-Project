@@ -5,8 +5,10 @@
 #include "ui/GameSession.hpp"
 
 #include <array>
+#include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <set>
 #include <stdexcept>
 
 namespace {
@@ -70,7 +72,7 @@ void completeClimb() {
     }
     check(session.score() == 1500 && !stage.combat().hammer().active(),
           "the main route collects all three items without forcing a hammer pickup");
-    for (int i = 0; i < 30 && goals == 0; ++i) step({1});
+    walkTo(184);
     check(goals == 1, "the top-floor rescue goal is reachable");
     for (int i = 0; i < 120; ++i) step();
     check(completions == 1 && stage.objectives().sequence().completed(),

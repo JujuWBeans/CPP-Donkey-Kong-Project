@@ -11,7 +11,7 @@ int main(int argc, char** argv) {
     const std::string_view option = argc == 2 ? argv[1] : "";
     if (option == "--help") {
         std::cout << "Usage: arcade_foundation [--lab]\n"
-                     "New Game starts the girder level; Demo opens the developer gameplay fixtures.\n"
+                     "New Game starts Girder Climb. Demo opens production boards and developer gameplay fixtures.\n"
                      "--lab selects Demo in the main menu.\n";
         return EXIT_SUCCESS;
     }

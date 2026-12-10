@@ -35,6 +35,7 @@ pkg_check_modules(ALLEGRO_AUDIO REQUIRED IMPORTED_TARGET allegro_audio-5 allegro
 
 add_library(arcade_gameplay STATIC
     src/levels/ElevatorBoard.cpp
+    src/levels/RivetBoard.cpp
     src/levels/GirderStage.cpp
     src/levels/NewGameLevels.cpp
     src/gameplay/Barrel.cpp
@@ -71,6 +72,7 @@ target_link_libraries(arcade_audio PUBLIC arcade_audio_cues PRIVATE PkgConfig::A
 add_executable(arcade_foundation
     src/main.cpp
     src/core/Application.cpp
+    src/core/DeveloperDemo.cpp
     src/gameplay/CombatSprites.cpp
     src/gameplay/ConveyorSprites.cpp
     src/gameplay/ElevatorSprites.cpp
@@ -146,6 +148,12 @@ if(BUILD_TESTING)
     add_executable(rivet_tests tests/RivetTests.cpp)
     target_link_libraries(rivet_tests PRIVATE arcade_gameplay)
     add_test(NAME rivet_stage COMMAND rivet_tests)
+    add_executable(rivet_board_tests tests/RivetBoardTests.cpp)
+    target_link_libraries(rivet_board_tests PRIVATE arcade_gameplay)
+    add_test(NAME rivet_board COMMAND rivet_board_tests)
+    add_executable(developer_tools_tests tests/DeveloperToolsTests.cpp)
+    target_link_libraries(developer_tools_tests PRIVATE arcade_gameplay)
+    add_test(NAME developer_tools COMMAND developer_tools_tests)
     add_executable(audio_cue_tests tests/AudioCueTests.cpp)
     target_link_libraries(audio_cue_tests PRIVATE arcade_audio_cues)
     add_test(NAME audio_cues COMMAND audio_cue_tests)

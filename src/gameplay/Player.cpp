@@ -45,6 +45,7 @@ void Player::reset(const LevelGeometry& level) {
     facing_ = Facing::Right;
     ladderIndex_ = 0;
     animationTime_ = 0.0;
+    walkPhase_ = 0;
     fallOriginY_ = feet_.y;
     fallDistance_ = 0.0;
     deathCause_ = DeathCause::None;
@@ -122,7 +123,7 @@ void Player::update(const PlayerInput& input, const LevelGeometry& level, double
         animationTime_ = 0.0;
     }
     // Centering on a slope can change Y before the player starts climbing.
-    if ((state_ == PlayerState::Walking && feet_.x != oldFeet.x) ||
+    if (state_ == PlayerState::Walking ||
         (state_ == PlayerState::Climbing && feet_.x == oldFeet.x && feet_.y != oldFeet.y)) {
         animationTime_ += seconds;
     }
@@ -160,6 +161,11 @@ void Player::move(const PlayerInput& input, const LevelGeometry& level, double s
 
 void Player::walk(int direction, const LevelGeometry& level, double seconds) {
     walkingVelocity_ = direction * config_.walkSpeed;
+    if (direction == 0 || state_ != PlayerState::Walking) walkPhase_ = 0;
+    // Two displacement ticks followed by the pose tick, with belt carry on all three.
+    const bool poseTick = direction != 0 && walkPhase_ == 2;
+    if (direction != 0) walkPhase_ = (walkPhase_ + 1) % 3;
+    const double walkStepSpeed = poseTick ? 0.0 : 1.5 * walkingVelocity_;
     const Point start = feet_;
     const auto* surface = elevatorSupport_ ? elevatorById(level, *elevatorSupport_) : playerSupportAt(level, feet_, direction);
     if (!surface) {
@@ -167,7 +173,7 @@ void Player::walk(int direction, const LevelGeometry& level, double seconds) {
     }
     double remaining = seconds;
     while (remaining > 0.0) {
-        const double speed = walkingVelocity_ + surface->surfaceVelocity;
+        const double speed = walkStepSpeed + surface->surfaceVelocity;
         const double targetX = clampX(level, feet_.x + speed * remaining);
         const double nextX = std::clamp(targetX, surface->left.x, surface->right.x);
         remaining -= speed == 0.0 ? remaining : std::abs((nextX - feet_.x) / speed);
@@ -180,20 +186,20 @@ void Player::walk(int direction, const LevelGeometry& level, double seconds) {
         if (!nextSurface) {
             fallOriginY_ = feet_.y;
             // A belt supplies no airborne force, but carry alone can take us off the edge.
-            velocity_ = {walkingVelocity_ * travel < 0.0 ? 0.0 : walkingVelocity_, 0.0};
+            velocity_ = {walkStepSpeed * travel < 0.0 ? 0.0 : walkStepSpeed, 0.0};
             state_ = PlayerState::Falling;
             elevatorSupport_.reset();
             moveInAir(level, remaining, surface, 1.0 - remaining / seconds);
             return;
         }
-        if ((walkingVelocity_ + nextSurface->surfaceVelocity) * travel <= 0.0) {
+        if ((walkStepSpeed + nextSurface->surfaceVelocity) * travel <= 0.0) {
             break;  // Neither adjoining surface can carry the player across this seam.
         }
         surface = nextSurface;
     }
     elevatorSupport_ = elevatorId(*surface);
     velocity_ = {(feet_.x - start.x) / seconds, (feet_.y - start.y) / seconds};
-    state_ = direction == 0 || feet_.x == start.x ? PlayerState::Idle : PlayerState::Walking;
+    state_ = direction != 0 && (feet_.x != start.x || poseTick) ? PlayerState::Walking : PlayerState::Idle;
 }
 
 void Player::moveInAir(const LevelGeometry& level, double seconds, const PlatformSurface* departed,

@@ -6,6 +6,7 @@ const LevelDefinition& elevatorBoard() {
         result.name = "C++ Kong | Hoist Yard";
         result.music = Music::Elevator;
         result.environment = StageEnvironment::HoistYard;
+        result.board = BoardType::Elevators;
         auto& level = result.geometry;
         enum Deck { Loading, Transfer, Switchback, EastLanding, EastStairs, SpringRun, Lookout };
         level.playfield = {0, 0, 224, 256};

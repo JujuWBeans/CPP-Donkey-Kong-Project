@@ -176,12 +176,12 @@ bool ConveyorStage::moveTub(CementTub& tub, double seconds) const {
 }
 
 void ConveyorStage::spawnTubs(const Player& before, const Player& after, double seconds,
-                             std::vector<GameplayEvent>& events) {
+                              std::vector<GameplayEvent>& events, bool manual) {
     for (std::size_t i = 0; i < spawnTimers_.size(); ++i) {
         auto& remaining = spawnTimers_[i];
         remaining -= seconds;
         const auto& spawn = course_.tubSpawns[i];
-        if (remaining > 0.0 || spawn.interval <= 0.0 || tubs_.size() >= course_.maxTubs ||
+        if ((!manual && remaining > 0.0) || spawn.interval <= 0.0 || tubs_.size() >= course_.maxTubs ||
             !validTubRoute(spawn.route)) {
             continue;
         }
@@ -211,12 +211,13 @@ void ConveyorStage::spawnTubs(const Player& before, const Player& after, double 
         events.push_back({GameplayEventType::CementTubSpawned, 0, nextId_++, HazardKind::CementTub,
                           DeathCause::None, tub.feet, i});
         remaining = spawn.interval;
+        if (manual) return;
     }
 }
 
 std::size_t ConveyorStage::updateTubs(const Player& before, const Player& after,
                                      const std::optional<HitboxSweep>& hammer, std::size_t drumCount,
-                                     double seconds, std::vector<GameplayEvent>& events) {
+                                     double seconds, std::vector<GameplayEvent>& events, bool automatic) {
     if (!level_) {
         return 0;
     }
@@ -264,10 +265,22 @@ std::size_t ConveyorStage::updateTubs(const Player& before, const Player& after,
             ++tub;
         }
     }
-    if (hit == 0) {
+    if (hit == 0 && automatic) {
         spawnTubs(before, after, seconds, events);
     }
     return hit;
+}
+
+bool ConveyorStage::spawnTubNow(const Player& player, std::vector<GameplayEvent>& events) {
+    const auto previous = tubs_.size();
+    spawnTubs(player, player, 0.0, events, true);
+    return tubs_.size() > previous;
+}
+
+void ConveyorStage::clearTubs() {
+    tubs_.clear();
+    takeoff_.reset();
+    cleared_.clear();
 }
 
 void ConveyorStage::finishJump(const Player& player, bool survived, std::vector<GameplayEvent>& events) {

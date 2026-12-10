@@ -6,8 +6,8 @@
 
 #include <allegro5/allegro_primitives.h>
 
-void drawMovementLab(const LevelGeometry& level) {
-    const auto rail = al_map_rgb(107, 137, 173);
+void drawMovementLab(const LevelGeometry& level, bool blue) {
+    const auto rail = blue ? al_map_rgb(240, 181, 105) : al_map_rgb(107, 137, 173);
     for (const auto& ladder : level.ladders) {
         if (ladder.drawsLowerSection()) {
             continue;
@@ -22,7 +22,7 @@ void drawMovementLab(const LevelGeometry& level) {
         }
     }
     drawRetractableLadders(level);
-    ui::drawPlatforms(level);
+    ui::drawPlatforms(level, blue);
 }
 
 void drawCollisionDebug(const LevelGeometry& level, const Player& player) {

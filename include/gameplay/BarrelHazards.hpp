@@ -28,6 +28,8 @@ struct HazardInput {
     bool automaticSpawn = true;
     bool allowBlue = true;
     std::optional<HitboxSweep> hammer = std::nullopt;
+    std::optional<double> remainingBonusFraction = std::nullopt;
+    bool automaticStageSpawns = true;
 };
 
 struct BarrelDecisionTrace {
@@ -38,7 +40,7 @@ struct BarrelDecisionTrace {
 struct HazardConfig {
     BarrelConfig barrel;
     ThrowerConfig thrower;
-    std::size_t maxActive = 4;
+    std::size_t maxActive = 10; // Active barrels plus claimed release slots.
     double maxJumpClearance = 10.0;
     std::uint32_t seed = 3150;
     std::size_t blueEvery = 8;
@@ -67,8 +69,11 @@ public:
     BarrelRelease nextRelease(const BarrelCourse& course, int difficulty, bool allowBlue = true,
                               std::size_t throwerIndex = 0) const;
     const std::optional<BarrelDecisionTrace>& lastDecision() const { return lastDecision_; }
+    const std::vector<BarrelDecisionTrace>& tickDecisions() const { return tickDecisions_; }
     const std::vector<BarrelEmitter>& emitters() const { return emitters_; }
     const std::vector<Barrel>& barrels() const { return barrels_; }
+    std::size_t occupiedSlots() const;
+    std::optional<double> releaseEstimate() const;
 
 private:
     bool releaseAt(const LevelGeometry& level, Point contact, int direction, BarrelRelease release,
@@ -84,6 +89,7 @@ private:
     std::optional<Point> jumpStart_;
     std::size_t nextId_ = 1;
     std::optional<BarrelDecisionTrace> lastDecision_;
+    std::vector<BarrelDecisionTrace> tickDecisions_;
     bool touching_ = false;
     bool enabled_ = true;
     bool releasesAllowed_ = true;

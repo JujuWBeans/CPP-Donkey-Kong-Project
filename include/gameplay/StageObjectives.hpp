@@ -86,6 +86,7 @@ private:
 class StageObjectives {
 public:
     void reset(const StageMarkers& markers);
+    void addCollectible(CollectiblePlacement placement) { collectibles_.push_back({placement}); }
     void update(const LevelGeometry& level, const Player& before, const Player& after,
                 double seconds, std::vector<GameplayEvent>& events, bool checkGoals = true);
     const std::vector<RescueActor>& actors() const { return actors_; }

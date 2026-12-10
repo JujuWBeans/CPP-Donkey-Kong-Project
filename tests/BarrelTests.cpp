@@ -269,6 +269,38 @@ void spawnAndHit() {
           "sweep catches a barrel crossing between frames");
 }
 
+void arcadeSpeedAndReservation() {
+    const LevelGeometry level{{0, 0, 224, 256}, {35, 120},
+        {{{8, 120}, {160, 120}}, {{160, 120}, {219, 127}}}, {}};
+    const BarrelCourse course{{{{200, 120}, {180, 120}, -1}}, {}};
+    const BarrelConfig motion;
+    std::mt19937 random(1);
+    Barrel rolling(1, {25, 120}, 1, level, motion);
+    for (int i = 0; i < 60; ++i) rolling.update(level, {}, motion, random, tick);
+    check(near(rolling.contact().x, 85), "one second of active rolling measures 60 logical pixels");
+
+    Player player;
+    player.reset(level);
+    auto config = quickHazards(10);
+    BarrelHazards hazards(config);
+    hazards.reset(course);
+    std::vector<GameplayEvent> events;
+    step(hazards, player, level, course, {}, events);
+    check(hazards.occupiedSlots() == 1 && hazards.barrels().empty(), "preparing counts as a claimed slot");
+    for (int i = 0; i < 9; ++i) {
+        check(hazards.spawnAt(level, {100 + 2.0 * i, 120}, -1, {}, events), "nine other slots are available");
+    }
+    check(!hazards.spawnAt(level, {120, 120}, -1, {}, events), "manual spawning cannot steal the tenth claimed slot");
+    fill(hazards, player, level, course, 10, events);
+    check(hazards.occupiedSlots() == 10, "publication exchanges a reservation for an active barrel");
+
+    hazards.reset(course);
+    HazardInput emptyBonus;
+    emptyBonus.remainingBonusFraction = 0;
+    for (int i = 0; i < 200; ++i) hazards.update(level, course, player, player, tick, events, emptyBonus);
+    check(hazards.occupiedSlots() == 0, "an exhausted coordinator bonus prevents new claims");
+}
+
 void jumpEvents() {
     const LevelGeometry level{{0, 0, 224, 256}, {80, 120},
                               {{{8, 120}, {219, 120}}, {{8, 146}, {219, 146}}}, {}};
@@ -518,6 +550,7 @@ int main() {
         rollingAndFalling();
         ladderRoutes();
         spawnAndHit();
+        arcadeSpeedAndReservation();
         jumpEvents();
         hitsOffTheGirders();
         destroyedBarrelCannotScoreOnLanding();

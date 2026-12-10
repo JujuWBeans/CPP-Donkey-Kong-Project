@@ -11,6 +11,7 @@ namespace {
 void fill(double left, double top, double right, double bottom, ALLEGRO_COLOR color) {
     al_draw_filled_rectangle(left, top, right, bottom, color);
 }
+}  // namespace
 
 void drawSpring(const Spring& spring, bool debug) {
     constexpr std::array<std::string_view, 7> extended{
@@ -39,8 +40,6 @@ void drawSpring(const Spring& spring, bool debug) {
         al_draw_rectangle(box.x, box.y, box.x + box.width, box.y + box.height, al_map_rgb(255, 221, 141), 1);
     }
 }
-}  // namespace
-
 void drawHoistYard(const LevelGeometry& level, const ElevatorCourse& course) {
     const auto track = al_map_rgb(46, 60, 71);
     const auto frame = al_map_rgb(108, 55, 25);
@@ -89,10 +88,19 @@ void drawHoistYard(const LevelGeometry& level, const ElevatorCourse& course) {
     }
 }
 
-void drawElevatorStage(const LevelGeometry& level, const ElevatorStage& stage, bool debug) {
+void drawLiftDeck(double left, double right, double y, double depth) {
     const auto rail = al_map_rgb(67, 78, 155);
     const auto edge = al_map_rgb(174, 219, 246);
     const auto brace = al_map_rgb(224, 139, 69);
+    fill(left, y, right, y + depth, rail);
+    fill(left, y, right, y + 1, edge);
+    if (right - left >= 8 && depth >= 4) {
+        fill(left + 2, y + 2, left + 4, y + 4, brace);
+        fill(right - 4, y + 2, right - 2, y + 4, brace);
+    }
+}
+
+void drawElevatorStage(const LevelGeometry& level, const ElevatorStage& stage, bool debug) {
     const auto guides = al_map_rgb(125, 232, 213);
     if (debug) {
         for (const auto& shaft : stage.course().shafts) {
@@ -111,12 +119,7 @@ void drawElevatorStage(const LevelGeometry& level, const ElevatorStage& stage, b
         const double x = std::round(surface.left.x);
         const double right = std::round(surface.right.x);
         const double y = std::round(surface.left.y);
-        fill(x, y, right, y + shaft.platformHeight, rail);
-        fill(x, y, right, y + 1, edge);
-        if (right - x >= 8 && shaft.platformHeight >= 4) {
-            fill(x + 2, y + 2, x + 4, y + 4, brace);
-            fill(right - 4, y + 2, right - 2, y + 4, brace);
-        }
+        drawLiftDeck(x, right, y, shaft.platformHeight);
     }
     for (const auto& spring : stage.springs().springs()) {
         drawSpring(spring, debug);

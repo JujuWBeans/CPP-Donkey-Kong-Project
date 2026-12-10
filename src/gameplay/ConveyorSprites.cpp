@@ -63,6 +63,10 @@ void drawConveyors(const LevelGeometry& level, const ConveyorStage& conveyors, b
             al_draw_line(middle + dx, y + 12, middle + dx / 2, y + 14, guide, 1);
         }
     }
+    for (const auto& tub : conveyors.tubs()) drawCementTub(tub, debug);
+}
+
+void drawCementTub(const CementTub& tub, bool debug) {
     constexpr std::array<std::string_view, 7> sprite{
         "...ccccc....", "..chhhccc...", ".chhhcchcc..", "rrrrrrrrrrrr",
         ".dssssssssd.", "..dsdssdjd..", "...dddddd..."
@@ -71,20 +75,18 @@ void drawConveyors(const LevelGeometry& level, const ConveyorStage& conveyors, b
         al_map_rgb(150, 209, 249), al_map_rgb(167, 203, 243), al_map_rgb(221, 169, 114),
         al_map_rgb(255, 225, 159)};
     constexpr std::string_view palette = "dsjrch";
-    for (const auto& tub : conveyors.tubs()) {
-        const double x = std::round(tub.feet.x) - 6;
-        const double y = std::round(tub.feet.y) - 7;
-        for (std::size_t row = 0; row < sprite.size(); ++row) {
-            for (std::size_t col = 0; col < sprite[row].size(); ++col) {
-                const auto shade = palette.find(sprite[row][col]);
-                if (shade != std::string_view::npos) {
-                    al_draw_filled_rectangle(x + col, y + row, x + col + 1, y + row + 1, colors[shade]);
-                }
+    const double x = std::round(tub.feet.x) - 6;
+    const double y = std::round(tub.feet.y) - 7;
+    for (std::size_t row = 0; row < sprite.size(); ++row) {
+        for (std::size_t col = 0; col < sprite[row].size(); ++col) {
+            const auto shade = palette.find(sprite[row][col]);
+            if (shade != std::string_view::npos) {
+                al_draw_filled_rectangle(x + col, y + row, x + col + 1, y + row + 1, colors[shade]);
             }
         }
-        if (debug) {
-            const auto box = tub.hitbox();
-            al_draw_rectangle(box.x, box.y, box.x + box.width, box.y + box.height, guide, 1);
-        }
+    }
+    if (debug) {
+        const auto box = tub.hitbox();
+        al_draw_rectangle(box.x, box.y, box.x + box.width, box.y + box.height, al_map_rgb(113, 242, 206), 1);
     }
 }

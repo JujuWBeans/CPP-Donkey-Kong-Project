@@ -30,11 +30,15 @@ void walkAndJump() {
     Player player;
     player.reset(level);
     check(player.grounded() && near(player.hitbox().y, 184), "grounded spawn and hitbox anchor");
-    steps(player, level, {1}, 10);
-    check(near(player.feet().x, 70 + 56.0 / 6) && player.state() == PlayerState::Walking,
-          "fixed-speed right walk");
+    steps(player, level, {1}, 2);
+    check(near(player.feet().x, 72), "first two walk ticks displace one pixel each");
+    steps(player, level, {1}, 1);
+    check(near(player.feet().x, 72), "the pose tick has no walking displacement");
+    steps(player, level, {1}, 57);
+    check(near(player.feet().x, 110) && player.state() == PlayerState::Walking,
+          "sustained walk measures 40 logical pixels per second");
     check(player.facing() == Facing::Right && player.animationTime() > 0, "right-facing walk animation");
-    steps(player, level, {-1}, 10);
+    steps(player, level, {-1}, 60);
     check(near(player.feet().x, 70) && player.facing() == Facing::Left, "walk left and change facing");
     steps(player, level, {}, 3);
     check(near(player.feet().x, 70) && player.state() == PlayerState::Idle &&
@@ -78,7 +82,7 @@ void slopesAndEdges() {
     };
     Player player;
     player.reset(level);
-    for (int i = 0; i < 110; ++i) {
+    for (int i = 0; i < 153; ++i) {
         steps(player, level, {1}, 1);
         const auto feet = player.feet();
         const auto surface = std::find_if(level.platforms.begin() + 1, level.platforms.end(),
@@ -86,13 +90,13 @@ void slopesAndEdges() {
         check(surface != level.platforms.end() && player.grounded() &&
               near(feet.y, surface->heightAt(feet.x)), "walk stays on a joined flat or sloped segment");
     }
-    steps(player, level, {-1}, 100);
+    steps(player, level, {-1}, 147);
     check(player.grounded() && near(player.feet().y, 100), "reverse across both slopes and seams");
-    steps(player, level, {1}, 114);
+    steps(player, level, {1}, 160);
     check(player.state() == PlayerState::Falling && player.feet().x > 116, "walk off the platform edge");
     steps(player, level, {}, 75);
     check(player.grounded() && near(player.feet().y, 220), "land on the lower platform after the drop");
-    steps(player, level, {1}, 180);
+    steps(player, level, {1}, 300);
     check(near(player.feet().x, 218) && player.state() == PlayerState::Idle,
           "playfield edge stops the hitbox");
 
@@ -115,7 +119,7 @@ void sweptLandings() {
     check(player.grounded() && near(player.feet().y, 51),
           "sweep picks the earliest sloped crossing despite platform order and high speed");
 
-    fastFall.walkSpeed = 600;
+    fastFall.walkSpeed = 400; // 600 px/s on the first displacement tick.
     Player fastWalker(fastFall);
     level.playerSpawn = {20, 100};
     level.platforms = {{{12, 100}, {20, 100}}, {{24, 110}, {26, 110}}};
@@ -172,7 +176,7 @@ void ladders() {
     steps(player, level, {0, 1}, 120);
     check(player.state() == PlayerState::Idle && near(player.feet().x, 65) &&
           near(player.feet().y, 173), "align from the top and exit onto the lower slope");
-    steps(player, level, {1, 1}, 10);
+    steps(player, level, {1, 1}, 12);
     check(player.state() == PlayerState::Walking && player.feet().x > 72,
           "held down at the bottom allows walking and cannot reenter");
 

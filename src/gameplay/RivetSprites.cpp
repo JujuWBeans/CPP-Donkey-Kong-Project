@@ -5,10 +5,20 @@
 #include <algorithm>
 #include <cmath>
 
-void drawRivets(const RivetStage& stage, const LevelGeometry& live, bool debug) {
+void drawRivetHardware(double left, double right, double y) {
     const auto gold = al_map_rgb(243, 177, 58);
     const auto glint = al_map_rgb(255, 232, 144);
     const auto shadow = al_map_rgb(119, 74, 46);
+    const double x = std::round((left + right) * 0.5);
+    al_draw_filled_rectangle(left, y, right, y + 2, gold);
+    al_draw_filled_rectangle(x - 2, y + 2, x + 2, y + 5, shadow);
+    al_draw_filled_rectangle(x - 1, y + 2, x + 1, y + 4, gold);
+    if (right - left >= 3) al_draw_filled_rectangle(left + 1, y, x + 1, y + 1, glint);
+}
+
+void drawRivets(const RivetStage& stage, const LevelGeometry& live, bool debug) {
+    const auto gold = al_map_rgb(243, 177, 58);
+    const auto glint = al_map_rgb(255, 232, 144);
     const auto missing = al_map_rgb(215, 114, 101);
     if (debug && stage.course().kong && stage.course().kong->contact) {
         const auto region = *stage.course().kong->contact;
@@ -21,10 +31,7 @@ void drawRivets(const RivetStage& stage, const LevelGeometry& live, bool debug) 
         const double left = std::round(surface.left.x);
         const double right = std::round(surface.right.x);
         if (rivet.present && surface.active) {
-            al_draw_filled_rectangle(left, y, right, y + 2, gold);
-            al_draw_filled_rectangle(x - 2, y + 2, x + 2, y + 5, shadow);
-            al_draw_filled_rectangle(x - 1, y + 2, x + 1, y + 4, gold);
-            if (right - left >= 3) al_draw_filled_rectangle(left + 1, y, x + 1, y + 1, glint);
+            drawRivetHardware(left, right, y);
         } else if (rivet.flash > 0.0) {
             const double spread = std::floor(2 + 22 * (0.22 - rivet.flash));
             al_draw_filled_rectangle(x - spread, y - spread, x - spread + 2, y - spread + 2, gold);

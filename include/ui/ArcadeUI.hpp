@@ -5,6 +5,9 @@
 
 #include <array>
 #include <cstdint>
+#include <string>
+#include <string_view>
+#include <vector>
 
 namespace ui {
 inline constexpr int mainMenuItems = 4;
@@ -27,4 +30,8 @@ inline int menuRowAt(Point point) {
     return -1;
 }
 int audioRowAt(Point point);
+void drawDeveloperPanel(std::string_view heading, const std::vector<std::string>& rows, int selected,
+                        std::string_view status = {});
+int developerRowAt(Point point, int count);
+void drawDeveloperBadge(std::string_view label, std::string_view status = {});
 } // namespace ui

@@ -1,5 +1,7 @@
 # Phase 7D-A · Hoist Yard
 
+Phase 7D-B revalidated the full live route after the shared 40 px/s walking cadence change. `ElevatorBoardTests.cpp` records the updated timing. Hoist Yard is selectable in Demo and now leads to Boltworks in the linear New Game registry.
+
 Hoist Yard is the second production board in New Game. The Windows baseline at `2790f59` had Girder Climb as its only registered board. The conveyor, elevator and rivet layouts were available through Demo. That baseline passed 14 CTest suites.
 
 ## Stage layout

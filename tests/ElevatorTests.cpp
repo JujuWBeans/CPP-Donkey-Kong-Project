@@ -67,7 +67,7 @@ void ridingAndCirculation() {
     check(near(s.player().feet().y, 200) && near(s.player().feet().x, 76) && s.player().grounded(),
           "ascending lift moves rider vertically once");
     s.step(6, {1});
-    check(near(s.player().feet().x, 81.6) && near(s.player().feet().y, 194) && s.player().supportingElevator() == 0,
+    check(near(s.player().feet().x, 80) && near(s.player().feet().y, 194) && s.player().supportingElevator() == 0,
           "walking preserves moving support and relative foot contact");
     s.step(24);
     check(s.lift(2).elevator->recycled && s.lift(2).elevator->id == 2 && near(s.lift(2).left.y, 230) &&
@@ -174,7 +174,7 @@ void retirementAndFalls() {
     s.level.platforms = {{{104, 175}, {194, 175}}};
     s.level.playerSpawn = {99, 80};
     s.reset();
-    s.step(65, {1});
+    s.step(85, {1});
     check(s.player().deathCause() == DeathCause::Fall && s.count(Event::PlayerDeathStarted) == 1,
           "walking off a lift uses unsupported fall distance and ordinary lethal landings");
 

@@ -170,6 +170,33 @@ void drawStageClear(bool hasNextLevel) {
     centered("ESC FOR MENU", 157, quiet());
 }
 
+void drawDeveloperPanel(std::string_view heading, const std::vector<std::string>& rows, int selected,
+                        std::string_view status) {
+    al_draw_filled_rectangle(4, 5, 220, 251, al_map_rgba(9, 15, 29, 246));
+    al_draw_rectangle(4.5, 5.5, 219.5, 250.5, cyan(), 1);
+    centered(heading, 17, gold(), 2);
+    for (int row = 0; row < static_cast<int>(rows.size()); ++row) {
+        const int y = 41 + row * 16;
+        if (row == selected) {
+            al_draw_filled_rectangle(10, y - 3, 214, y + 10, al_map_rgb(38, 53, 74));
+            text(">", 14, y, gold());
+        }
+        text(rows[row], 24, y, row == selected ? gold() : white());
+    }
+    centered(status.substr(0, 34), 232, cyan());
+}
+
+int developerRowAt(Point point, int count) {
+    if (point.x < 10 || point.x >= 214 || point.y < 38) return -1;
+    const int row = (static_cast<int>(point.y) - 38) / 16;
+    return row < count ? row : -1;
+}
+
+void drawDeveloperBadge(std::string_view label, std::string_view status) {
+    text(label.substr(0, 32), 8, 7, cyan());
+    text(status.substr(0, 32), 8, 18, gold());
+}
+
 int audioRowAt(Point point) {
     if (point.x < 10 || point.x >= 214) return -1;
     for (int row = 0; row < 3; ++row) {

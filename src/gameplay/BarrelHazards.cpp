@@ -4,6 +4,7 @@
 #include "gameplay/SurfaceCollision.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace {
 bool clearsBarrel(const LevelGeometry& level, Point takeoff, Point playerBefore, Point playerAfter,
@@ -42,6 +43,7 @@ void BarrelHazards::reset() {
     jumpStart_.reset();
     touching_ = false;
     lastDecision_.reset();
+    tickDecisions_.clear();
 }
 
 void BarrelHazards::reset(const BarrelCourse& course) {
@@ -86,10 +88,24 @@ bool BarrelHazards::spawnAt(const LevelGeometry& level, Point contact, int direc
     return releaseAt(level, contact, direction, release, nullptr, std::nullopt, events);
 }
 
+std::size_t BarrelHazards::occupiedSlots() const {
+    return barrels_.size() + std::count_if(emitters_.begin(), emitters_.end(),
+        [](const BarrelEmitter& emitter) { return emitter.thrower.hasReservation(); });
+}
+
+std::optional<double> BarrelHazards::releaseEstimate() const {
+    if (!enabled_ || !releasesAllowed_ || emitters_.empty()) return std::nullopt;
+    const auto best = std::min_element(emitters_.begin(), emitters_.end(),
+        [this](const BarrelEmitter& a, const BarrelEmitter& b) {
+            return a.thrower.timeToRelease(config_.thrower) < b.thrower.timeToRelease(config_.thrower);
+        });
+    return best->thrower.timeToRelease(config_.thrower);
+}
+
 bool BarrelHazards::releaseAt(const LevelGeometry& level, Point contact, int direction, BarrelRelease release,
                               const Rect* oil, std::optional<std::size_t> emitter,
                               std::vector<GameplayEvent>& events) {
-    if (!enabled_ || !releasesAllowed_ || barrels_.size() >= config_.maxActive) {
+    if (!enabled_ || !releasesAllowed_ || occupiedSlots() >= config_.maxActive) {
         return false;
     }
     double drift = 0.0;
@@ -116,6 +132,7 @@ bool BarrelHazards::releaseAt(const LevelGeometry& level, Point contact, int dir
 void BarrelHazards::update(const LevelGeometry& level, const BarrelCourse& course,
                            const Player& before, const Player& after, double seconds,
                            std::vector<GameplayEvent>& events, const HazardInput& input) {
+    tickDecisions_.clear();
     if (!enabled_) {
         return;
     }
@@ -138,6 +155,7 @@ void BarrelHazards::update(const LevelGeometry& level, const BarrelCourse& cours
         if (const auto decision = barrel.update(level, course.routing, config_.barrel, random_,
                                                 seconds, steering)) {
             lastDecision_ = BarrelDecisionTrace{barrel.id(), *decision};
+            tickDecisions_.push_back(*lastDecision_);
         }
         const auto drum = std::find_if(course.oilDrums.begin(), course.oilDrums.end(), [&](Rect box) {
             return sweptOverlap(old.hitbox(), barrel.hitbox(), box, box);
@@ -201,9 +219,15 @@ void BarrelHazards::update(const LevelGeometry& level, const BarrelCourse& cours
     }), barrels_.end());
 
     if (input.automaticSpawn && releasesAllowed_) {
+        const double suppliedBonus = input.remainingBonusFraction.value_or(1.0);
+        const double bonus = std::isfinite(suppliedBonus) ? std::clamp(suppliedBonus, 0.0, 1.0) : 1.0;
+        // Approximate pacing until the coordinator supplies its authoritative bonus.
+        const double intervalScale = 1.0 - 0.075 * (std::clamp(input.difficulty, 1, 5) - 1) +
+            0.7 * std::max(0.0, 0.5 - bonus);
         for (std::size_t i = 0; i < emitters_.size(); ++i) {
             auto& emitter = emitters_[i];
-            if (emitter.thrower.update(barrels_.size() < config_.maxActive, config_.thrower, timingRandom_, seconds) &&
+            const bool capacity = emitter.thrower.hasReservation() || (bonus > 0 && occupiedSlots() < config_.maxActive);
+            if (emitter.thrower.update(capacity, config_.thrower, timingRandom_, seconds, intervalScale) &&
                 spawn(level, course, nextRelease(course, input.difficulty, input.allowBlue, i), events, i)) {
                 ++emitter.releases;
             }

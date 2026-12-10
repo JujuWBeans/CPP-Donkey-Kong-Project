@@ -1,6 +1,6 @@
 # CPP-Donkey-Kong-Project
 
-A two-person CSE 3150 C++ project and an Allegro 5 foundation for an original arcade-style platformer inspired by 1981-era Donkey Kong. New Game plays Girder Climb and then Hoist Yard, an elevator board with opposing lifts, springs, a fireball and an upper rescue. Demo preserves the four development layouts and their test controls.
+A two-person CSE 3150 C++ project and an Allegro 5 foundation for an original arcade-style platformer inspired by 1981-era Donkey Kong. New Game plays Girder Climb, Hoist Yard, and Boltworks. Demo offers all three production boards, the four development layouts, and tools for testing gameplay and animation.
 
 ## Requirements
 
@@ -39,15 +39,15 @@ cmake --build build
 
 ### Main menu and New Game
 
-Launch without arguments to open the main menu. Choose **New Game** for the girder stage, **Demo** for the four development layouts, **Audio Options** for volume and mute, or **Quit**. Use Up/Down and Enter, or click a button. `--lab` still works and highlights Demo in the menu; `--help` lists launch options.
+Launch without arguments to open the main menu. Choose **New Game** for the production run, **Demo** for the board selector and testing tools, **Audio Options** for volume and mute, or **Quit**. Use Up/Down and Enter, or click a button. `--lab` highlights Demo in the menu. Run `--help` for launch options.
 
 In New Game, climb the alternating ladders to rescue Pauline on the top floor. Arrows/WASD move and climb, Space jumps, P pauses, Escape returns to the menu, and R starts a fresh run. Each purse, parasol or hat awards 500 points. A safely landed barrel jump awards 100 per barrel. Collecting a hammer awards no points; smashing barrels or fireballs retains its existing awards. Death spends one life, restores the stage and preserves score. Reaching or passing 2,000 points earns one extra life per run, including a fourth HUD icon when all starting lives remain. The rescue leads to a Level Clear screen; Enter loads the next registered level, or starts a fresh run after the final level. Escape returns to the menu. Demo shortcuts are disabled during New Game.
 
-Press Enter after clearing Girder Climb to continue to Hoist Yard. Use the two lift shafts, climb the lower east ladder, then wait for an opening in the springs before ascending to the rescue platform. New Game uses `LevelDefinition` and the ordered list in `src/levels/NewGameLevels.cpp`. [Hoist Yard route and test guide](docs/ELEVATOR_BOARD.md)
+Press Enter after clearing Girder Climb to continue to Hoist Yard, then again after clearing Hoist Yard to enter Boltworks. Use the lift shafts and time the east ladder past the springs in Hoist Yard. Remove all eight fasteners in Boltworks. New Game uses the current ordered list in `src/levels/NewGameLevels.cpp`. [Hoist Yard route](docs/ELEVATOR_BOARD.md) · [Boltworks and Girder Climb](docs/RIVET_BOARD.md)
 
 ### Demo controls
 
-Choose Demo to enter the existing movement lab. F6, F7 and F8 switch to the conveyor, elevator and rivet layouts; pressing the same key again returns to the movement lab. Escape returns to the menu. The following developer controls apply in Demo:
+Choose Demo, then select a production board or one of the four laboratories. The production conveyor remains unavailable. The controls below apply in Demo. [Complete Demo guide](docs/DEVELOPER_DEMO.md)
 
 | Control | Action |
 | --- | --- |
@@ -55,24 +55,25 @@ Choose Demo to enter the existing movement lab. F6, F7 and F8 switch to the conv
 | Up / W, Down / S | Enter or move along a ladder when aligned |
 | Space | Jump once per press from the ground |
 | B | Switch between combat and movement-only testing. Clears active hazards. |
-| R | Reset the current lab and clear held gameplay input |
-| 1–5 | Set internal barrel and fireball difficulty |
-| T | Pause or resume automatic throws |
+| R | Reset the current stage and clear held gameplay input |
+| 1–5 | Set internal hazard difficulty |
+| T / Delete | Toggle all automatic spawns, or clear hazards and turn off automatic spawns |
 | O | Toggle the lab oil state |
 | Z / X / C | Release a regular roller, wild drop, or blue drop |
-| F | Spawn a fireball at the lab oil drum, subject to capacity |
+| F | Spawn a fireball at a supported authored start, subject to capacity |
 | P | Pause or resume the lab, including character sequences |
-| V | Preview the separate final-rescue sequence |
+| V | Open the sequence viewer |
+| F1 / F2 | Open developer controls or the board selector |
 | F3 | Toggle collision guides and window-title telemetry |
-| F6 | Switch between the movement and conveyor labs |
-| F7 | Switch between the movement and elevator labs |
-| F8 | Switch between the movement and rivet labs |
+| F4 / F5 | Open the spawn panel or, while paused, advance one tick |
+| Home / F6 | Jump to Girder Climb or the conveyor lab |
+| F7 / F8 | Jump to production Hoist Yard or Boltworks |
 | F9 | Open or close the developer sprite preview |
 | F10 | Toggle master audio mute |
 | F11 / F12 | Decrease or increase master volume |
 | Escape | Return to the menu |
 
-The left ladder connects the starting floor to the middle walkway. Follow that walkway uphill to the second ladder, which connects the two sloped surfaces. Walk to either end of the middle or top walkway to test falling. F3 shows pink platform lines and gold ladder bounds. The hitbox and feet marker are green when grounded and cyan when jumping, falling, or climbing. The title shows the exact state, grounded status, feet position, and velocity.
+In the Movement Lab, the left ladder connects the starting floor to the middle walkway. Follow that walkway uphill to the second ladder, which connects the two sloped surfaces. Walk to either end of the middle or top walkway to test falling. F3 shows pink platform lines and gold ladder bounds. The hitbox and feet marker are green when grounded and cyan when jumping, falling, or climbing. The title shows the exact state, grounded status, feet position, and velocity.
 
 The blue opener lights the oil drum and queues the first fireball. Hammer pickups are on the floor and the middle walkway. Contact starts an automatic two-pose swing. You can keep walking while powered up. Jumping and starting a ladder climb are unavailable until the hammer expires. The lab waits for the death animation to complete before resetting. Use **T** to pause automatic throws while you test individual hazards. **F3** shows fireball population and decisions, the current hammer attack box and timer, fall distance, death cause, and the earlier barrel diagnostics.
 
@@ -132,7 +133,7 @@ Then launch the game and check the application and artwork:
 
 1. Press **F8** and **F3**. Walk onto the gold lower rivet and stop. The title should show it armed while the visible bridge stays intact. Walk off to finish removal, then jump back across the opening. On another attempt, walk back into the opening to check falling.
 2. Watch the side on which a Firefox appears as you move through the midpoint. After taking the left-side hammer, destroy a Firefox with a forward swing. Move to the opposite side before its replacement arrives. Try a fresh attempt without the hammer and observe a Firefox turn at the gap.
-3. Walk right across the lower rivet, climb the right ladder, and cross the upper rivet to the left. The lab should hold play, drop Kong, and show the reunion. Press **P** to pause partway through and **R** to restore the original structure. **F6** and **F7** reopen the earlier labs.
+3. Walk right across the lower rivet, climb the right ladder, and cross the upper rivet to the left. The lab should hold play, drop Kong, and show the reunion. Press **P** to pause partway through and **R** to restore the original structure. Use **F2** to return to the other laboratories.
 
 #### Visual checks
 
