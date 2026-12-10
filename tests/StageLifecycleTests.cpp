@@ -6,7 +6,9 @@
 #include "gameplay/StageValidation.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <string_view>
 
@@ -149,7 +151,56 @@ void elevatorRouteWithLiveHazards() {
           "elevator departure completes without restarting the stage loop");
 }
 
-void repeatedLifecycle() {
+void topologyAndClockGuards() {
+    const auto& elevator = elevatorLab();
+    ElevatorStage lifts;
+    lifts.reset(elevator.geometry, elevator.elevators);
+    auto shorter = elevator.geometry;
+    shorter.platforms.pop_back();
+    bool liftRejected = false;
+    try { lifts.advance(shorter, tick); }
+    catch (const std::invalid_argument&) { liftRejected = true; }
+    check(liftRejected, "a shorter base geometry cannot overread the lift input");
+
+    const auto& rivet = rivetLab();
+    RivetStage bridges;
+    bridges.reset(rivet.geometry, rivet.course, RivetReset::RestoreAll);
+    auto longer = rivet.geometry;
+    longer.platforms.push_back(longer.platforms.front());
+    bool rivetRejected = false;
+    try { bridges.sync(longer); }
+    catch (const std::invalid_argument&) { rivetRejected = true; }
+    check(rivetRejected, "a longer base geometry cannot overwrite the live rivet geometry");
+    bridges.sync(rivet.geometry);
+    lifts.advance(elevator.geometry, tick);
+
+    StageGameplay stage;
+    std::vector<GameplayEvent> events;
+    stage.reset(elevator.geometry, elevator.barrels, elevator.combat, elevator.markers, events, {}, elevator.elevators);
+    const auto phase = stage.elevators().platforms().front().phaseDistance;
+    events.clear();
+    for (double invalid : {0.0, -tick, std::numeric_limits<double>::infinity(),
+                           std::numeric_limits<double>::quiet_NaN()}) {
+        stage.update(elevator.geometry, elevator.barrels, {1, 0, true}, {}, invalid, events);
+    }
+    check(stage.player().grounded() && stage.elevators().platforms().front().phaseDistance == phase && events.empty(),
+          "invalid clock values leave the attempt unchanged");
+
+    auto ladderLevel = movementLab();
+    ladderLevel.playerSpawn.x = ladderLevel.ladders.front().centerX;
+    stage.reset(ladderLevel, {}, {}, {}, events);
+    stage.update(ladderLevel, {}, {0, -1}, {}, tick, events);
+    check(stage.player().activeLadder().has_value(), "the player holds a live ladder index");
+    ladderLevel.ladders.clear();
+    try {
+        stage.update(ladderLevel, {}, {0, -1}, {}, tick, events);
+        check(false, "a removed ladder must be rejected before the rider dereferences its index");
+    } catch (const std::invalid_argument&) {
+        check(stage.player().activeLadder().has_value(), "rejected geometry leaves the rider unchanged");
+    }
+}
+
+void repeatedLifecycle(int cycles) {
     Attempt attempt;
     const auto& conveyor = conveyorLab();
     const auto& elevator = elevatorLab();
@@ -158,7 +209,7 @@ void repeatedLifecycle() {
     auto hammerStart = movementLab();
     hammerStart.playerSpawn = {122, 224};  // Isolate collection before forcing a lethal outcome.
     const BarrelCourse emptyBarrels;
-    for (int cycle = 0; cycle < 3; ++cycle) {
+    for (int cycle = 0; cycle < cycles; ++cycle) {
         attempt.reset(Music::Girders, hammerStart, barrels, movementLabCombatCourse(), movementLabMarkers());
         attempt.step();
         check(attempt.count(Event::HammerCollected) == 1 && attempt.output.selected == Music::Hammer,
@@ -232,10 +283,19 @@ void repeatedLifecycle() {
 }
 }
 
-int main() {
+int main(int argc, char** argv) {
     try {
+        if (argc == 2 && std::string_view(argv[1]) == "--soak") {
+            constexpr int cycles = 500;
+            const auto start = std::chrono::steady_clock::now();
+            repeatedLifecycle(cycles);
+            const std::chrono::duration<double> elapsed = std::chrono::steady_clock::now() - start;
+            std::cout << cycles << " lifecycle cycles in " << elapsed.count() << " seconds\n";
+            return 0;
+        }
         configurationPreflight();
-        repeatedLifecycle();
+        topologyAndClockGuards();
+        repeatedLifecycle(3);
         elevatorRouteWithLiveHazards();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

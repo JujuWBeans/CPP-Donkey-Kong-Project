@@ -22,9 +22,10 @@ bool over(const PlatformSurface& surface, double x) { return x >= surface.left.x
 void RivetStage::reset(const LevelGeometry& level, const RivetCourse& course, RivetReset resetMode) {
     auto previous = resetMode == RivetReset::PreserveRemoved && !completed_ ? rivets_ : std::vector<Rivet>{};
     course_ = course;
-    live_.reset();
     if (!course_.rivets.empty() || !course_.collapseSurfaces.empty()) {
-        live_ = level;
+        live_.emplace(level);
+    } else {
+        live_.reset();
     }
     rivets_.clear();
     for (std::size_t i = 0; i < course_.rivets.size(); ++i) {
@@ -71,6 +72,9 @@ void RivetStage::reset(const LevelGeometry& level, const RivetCourse& course, Ri
 void RivetStage::sync(const LevelGeometry& level) {
     if (!live_) {
         return;
+    }
+    if (level.platforms.size() != live_->platforms.size()) {
+        throw std::invalid_argument("Rivet platform count changed without a stage reset");
     }
     // Stage placement order and count stay fixed during the attempt.
     std::copy(level.platforms.begin(), level.platforms.end(), live_->platforms.begin());

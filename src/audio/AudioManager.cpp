@@ -163,7 +163,13 @@ void AudioManager::Impl::applyGain() {
     }
 }
 
-AudioManager::AudioManager(AudioConfig config) : impl_(std::make_unique<Impl>()) { impl_->init(config); }
+AudioManager::AudioManager(AudioConfig config) : impl_(std::make_unique<Impl>()) {
+    impl_->init(config);
+    if (config.enabled && !impl_->ready) {
+        // Destroy partial handles immediately. The replacement keeps silent controls available.
+        impl_ = std::make_unique<Impl>();
+    }
+}
 AudioManager::~AudioManager() = default;
 bool AudioManager::available() const { return impl_->ready; }
 bool AudioManager::hasSample(SoundEffect effect) const {

@@ -47,6 +47,13 @@ void oilAndPopulation() {
           oil.advance(0.14) == 1 && oil.advance(1) == 0, "staged requests use fixed delay and emit once");
     oil.reset();
     check(!oil.lit() && oil.pending() == 0, "oil reset clears the timer and requests");
+    for (std::size_t arrival = 1; arrival <= 4096; ++arrival) {
+        events.clear();
+        oil.acceptBlue(arrival, 0, 2, events);
+        oil.acceptBlue(arrival, 0, 2, events);
+        check(oil.pending() == 1 && oil.advance(1.0) == 1,
+              "successive ticks each accept one request and ignore same-batch duplicates");
+    }
 
     const LevelGeometry level{{0, 0, 224, 256}, {25, 200},
                               {{{10, 200}, {210, 200}}, {{10, 100}, {210, 100}}}, {}};

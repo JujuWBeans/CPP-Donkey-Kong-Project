@@ -60,11 +60,11 @@ struct ConveyorKongPlacement {
 
 struct ConveyorCourse {
     std::vector<BeltPlacement> belts;
-    std::vector<RetractableLadderPlacement> ladders;
-    std::vector<CementTubRoute> tubRoutes;
-    std::vector<CementTubSpawn> tubSpawns;
+    std::vector<RetractableLadderPlacement> ladders{};
+    std::vector<CementTubRoute> tubRoutes{};
+    std::vector<CementTubSpawn> tubSpawns{};
     std::size_t maxTubs = 4;
-    std::optional<ConveyorKongPlacement> kong;
+    std::optional<ConveyorKongPlacement> kong = std::nullopt;
 };
 
 struct CementTub {

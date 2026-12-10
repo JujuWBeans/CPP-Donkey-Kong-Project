@@ -12,8 +12,8 @@ class Player;
 
 struct BarrelCourse {
     std::vector<ThrowerPlacement> throwers;
-    BarrelRouting routing;
-    std::vector<Rect> oilDrums;
+    BarrelRouting routing{};
+    std::vector<Rect> oilDrums{};
 };
 
 struct BarrelEmitter {

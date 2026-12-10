@@ -113,6 +113,12 @@ The student-provided brief asked for production integration where teammate code 
 
 Codex wrote the launch and input-reset changes, configuration preflight, repeated lifecycle and elevator-route assertions, and the integration documents. The Windows UCRT64 build passed all eleven suites. Native scripted play completed the 25m, 50m and 100m lab sequences and verified 75m riding, death and reset. A separate deterministic test completed the 75m lab with live hazards. The audio device and copied-asset checks passed. No production play or native macOS run was possible in this checkout. [Integration report](INTEGRATION.md)
 
+## Phase 7B
+
+The student-provided brief requested a feature-freeze reliability review, clean Debug and Release builds, compiler and sanitizer checks, and repeated lifecycle validation. Codex inspected the merged baseline, reproduced the Windows path failure with an isolated index extraction, and preserved the historical patch by matching its Git blob hash.
+
+Codex added geometry and timing guards, bounded the blue-barrel deduplication history, tightened partial audio cleanup, added opt-in build diagnostics and wrote focused tests. Codex compared Windows build modes, tested GCC's trap-only undefined-behavior instrumentation after the full runtime link failed, exercised Windows window and lifecycle paths, and recorded limitations and production dependencies. Codex used Allegro's [timer API reference](https://liballeg.org/a5docs/trunk/timer.html) and [Windows activation handling](https://raw.githubusercontent.com/liballeg/allegro5/5.2.11.0/src/win/wwindow.c) to check the event behavior. [Reliability report](RELIABILITY.md)
+
 ## Student contribution log
 
 Each student can record dated entries describing their own design decisions, code or documentation contributions, review findings, and tests they actually ran. Include files or commit IDs when available.
