@@ -41,7 +41,7 @@ void OilDrum::acceptBlue(std::size_t barrelId, std::size_t active, std::size_t c
     }
 }
 
-std::size_t OilDrum::advance(double seconds) {
+std::size_t OilDrum::advance(double seconds, bool allowSpawn) {
     // The barrel producer retires arrivals after publishing the current batch.
     consumedThisTick_.clear();
     consumptionFlash_ = std::max(0.0, consumptionFlash_ - seconds);
@@ -52,6 +52,7 @@ std::size_t OilDrum::advance(double seconds) {
     if (state_ == OilState::Igniting && age_ >= config_.ignitionDuration) {
         state_ = OilState::Burning;
     }
+    if (!allowSpawn) return 0;
     for (auto& remaining : pending_) {
         remaining -= seconds;
     }

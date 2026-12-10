@@ -1,4 +1,5 @@
 #include "gameplay/StageGameplay.hpp"
+#include "gameplay/SurfaceCollision.hpp"
 
 #include <cmath>
 #include <stdexcept>
@@ -9,7 +10,8 @@ StageGameplay::StageGameplay(PlayerConfig player, HazardConfig barrels, CombatCo
 void StageGameplay::reset(const LevelGeometry& level, const BarrelCourse& barrels,
                           const CombatCourse& combat, const StageMarkers& markers,
                           std::vector<GameplayEvent>& events, const ConveyorCourse& conveyors,
-                          const ElevatorCourse& elevators, const RivetCourse& rivets, RivetReset rivetReset) {
+                          const ElevatorCourse& elevators, const RivetCourse& rivets, RivetReset rivetReset,
+                          bool primeEnemies) {
     conveyors_.reset(level, conveyors);
     elevators_.reset(conveyors_.geometry(level), elevators);
     rivets_.reset(elevators_.geometry(conveyors_.geometry(level)), rivets, rivetReset);
@@ -23,7 +25,7 @@ void StageGameplay::reset(const LevelGeometry& level, const BarrelCourse& barrel
     authoredLadderCount_ = level.ladders.size();
     events.clear();
     events.push_back({GameplayEventType::PlayerReset});
-    combat_.primeFirefoxes(geometry(level), player_, events);
+    if (primeEnemies) combat_.primeFirefoxes(geometry(level), player_, events);
 }
 
 void StageGameplay::update(const LevelGeometry& level, const BarrelCourse& course,
@@ -82,9 +84,67 @@ bool StageGameplay::startSequence(CharacterCue cue, const BarrelCourse& course) 
     return objectives_.sequence().start(cue, course, objectives_.actors());
 }
 
-bool StageGameplay::startRivetDefeat(KongDefeatCue cue) {
-    return rivets_.completed() && rivets_.kong() && player_.deathCause() == DeathCause::None &&
+bool StageGameplay::startRivetDefeat(KongDefeatCue cue, bool preview) {
+    return (preview || rivets_.completed()) && rivets_.kong() && player_.deathCause() == DeathCause::None &&
            objectives_.sequence().startDefeat(cue, rivets_.kong()->feet, player_.feet(), objectives_.actors());
+}
+
+bool StageGameplay::movePlayerForTest(const LevelGeometry& level, Point anchor) {
+    if (objectives_.sequence().started() || rivets_.completed()) return false;
+    const auto& live = geometry(level);
+    if (!surface_collision::playerSupportAt(live, anchor) ||
+        anchor.x <= live.playfield.x + 6 || anchor.x >= live.playfield.x + live.playfield.width - 6 ||
+        anchor.y < live.playfield.y + 16 || anchor.y >= live.playfield.y + live.playfield.height) return false;
+    auto start = live;
+    start.playerSpawn = anchor;
+    player_.reset(start);
+    return player_.grounded();
+}
+
+void StageGameplay::clearTestHazards() {
+    barrels_.reset();
+    combat_.clearEnemies();
+    conveyors_.clearTubs();
+    elevators_.springs().clearActive();
+}
+
+bool StageGameplay::placeTestObject(const LevelGeometry& level, const BarrelCourse& barrels,
+                                    const CombatCourse& combat, TestObject kind, std::optional<Point> anchor,
+                                    int facing, int difficulty, std::vector<GameplayEvent>& events) {
+    if (player_.deathCause() != DeathCause::None || objectives_.sequence().started() || rivets_.completed()) return false;
+    const auto& live = geometry(level);
+    if (kind == TestObject::Firefox) return combat_.spawnFirefox(live, player_, events);
+    if (kind == TestObject::Tub) return conveyors_.spawnTubNow(player_, events);
+    if (kind == TestObject::Spring) return elevators_.springs().spawnNow(live, player_, difficulty, events);
+    const auto usable = [&](Point point) {
+        return surface_collision::supportAt(live, point) &&
+               !overlaps(player_.hitbox(), {point.x - 6, point.y - 16, 12, 16});
+    };
+    if (kind == TestObject::Fireball) {
+        for (std::size_t i = 0; i < combat.fireballSpawns.size(); ++i) {
+            if (usable(combat.fireballSpawns[i].feet) && combat_.spawnFireball(live, events, i)) return true;
+        }
+        return false;
+    }
+    if (kind == TestObject::WoodBarrel || kind == TestObject::BlueBarrel || kind == TestObject::WildBarrel) {
+        const BarrelRelease release{kind == TestObject::BlueBarrel ? BarrelColor::Blue : BarrelColor::Wood,
+            kind == TestObject::WoodBarrel ? BarrelTrajectory::Rolling : BarrelTrajectory::Downward};
+        if (anchor) return usable(*anchor) && barrels_.spawnAt(live, *anchor, facing, release, events);
+        return !barrels.throwers.empty() && usable(barrels.throwers.front().releaseContact) &&
+               barrels_.spawn(live, barrels, release, events);
+    }
+    if (!anchor || !usable(*anchor)) return false;
+    const Point center{anchor->x, anchor->y - 8};
+    if (kind == TestObject::Hammer) {
+        if (combat_.hammer().pickups().size() >= 24) return false;
+        combat_.placeHammer(center);
+    } else {
+        if (objectives_.collectibles().size() >= 24) return false;
+        const auto item = kind == TestObject::Purse ? CollectibleKind::Purse :
+                          kind == TestObject::Hat ? CollectibleKind::Hat : CollectibleKind::Parasol;
+        objectives_.addCollectible({item, center});
+    }
+    return true;
 }
 
 bool StageGameplay::killPlayer(DeathCause cause, std::vector<GameplayEvent>& events, std::size_t sourceId) {

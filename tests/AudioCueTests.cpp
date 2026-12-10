@@ -52,7 +52,7 @@ struct Lab {
 void movement() {
     Lab lab;
     lab.reset();
-    for (int i = 0; i < 13; ++i) lab.step({1});
+    for (int i = 0; i < 10; ++i) lab.step({1});
     check(lab.output.effects == std::vector{Effect::Step, Effect::Step}, "step on alternating walk frames");
     for (int i = 0; i < 30; ++i) lab.step();
     check(lab.output.effects.size() == 2, "standing still is silent");

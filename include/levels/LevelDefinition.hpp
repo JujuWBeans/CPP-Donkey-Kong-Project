@@ -5,7 +5,8 @@
 
 #include <string>
 
-enum class StageEnvironment { Girders, HoistYard };
+enum class StageEnvironment { Girders, HoistYard, Boltworks };
+enum class BoardType { Barrels, Conveyors, Elevators, Rivets };
 
 // Authored data for one New Game level. The existing runtime supplies the behavior.
 struct LevelDefinition {
@@ -21,8 +22,10 @@ struct LevelDefinition {
     CharacterCue completion{CharacterSequenceKind::FinalRescue, 1.5};
     std::optional<KongDefeatCue> defeat;
     StageEnvironment environment = StageEnvironment::Girders;
+    BoardType board = BoardType::Barrels;
 
-    void load(StageGameplay& gameplay, std::vector<GameplayEvent>& events) const {
-        gameplay.reset(geometry, barrels, combat, markers, events, conveyors, elevators, rivets);
+    void load(StageGameplay& gameplay, std::vector<GameplayEvent>& events, bool primeEnemies = true) const {
+        gameplay.reset(geometry, barrels, combat, markers, events, conveyors, elevators, rivets,
+                       RivetReset::RestoreAll, primeEnemies);
     }
 };

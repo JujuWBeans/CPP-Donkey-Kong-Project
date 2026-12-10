@@ -2,6 +2,10 @@
 
 Open issues describe the audited repository and its accessible GitHub branches. Teammate work outside those sources remains unknown.
 
+## Phase 7D-B status
+
+The original rows below preserve Phase 7A evidence. New Game, life retry, the HUD, basic scoring and three production providers are now implemented. The production conveyor provider, high scores, bonus countdown, campaign difficulty, US stage order, opening, and height interlude remain open. The coordinator can supply `HazardInput::remainingBonusFraction`; the barrel scheduler uses a documented approximation until that input is available. Rivet removal, Firefox clearance and Kong proximity emit gameplay facts for the coordinator's scoring policy. Native macOS and subjective audio validation remain open. [Phase 7D-B handoff](RIVET_BOARD.md)
+
 | ID · Severity · Owner | Area and reproduction | Expected and observed behavior | Next action and status |
 | --- | --- | --- | --- |
 | IN-01 · Critical · Developer 2 and shared entry | Launch `arcade_foundation` with no arguments. See `src/main.cpp` and `src/core/Application.cpp`. | Expected the intended production opening and ability to start a game. Observed a production-unavailable diagnostic; `--lab` loads the four developer fixtures. | Bring in the title/menu and screen coordinator, then wire production startup to it. Blocked. |

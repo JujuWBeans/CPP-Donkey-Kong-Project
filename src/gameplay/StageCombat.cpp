@@ -110,6 +110,16 @@ void StageCombat::primeFirefoxes(const LevelGeometry& level, const Player& playe
     }
 }
 
+void StageCombat::clearEnemies() {
+    fireballs_.clear();
+    firefoxRespawns_.clear();
+    flashes_.clear();
+    clearedFireballs_.clear();
+    jumpStart_.reset();
+    nearKongDuringJump_ = false;
+    for (auto& drum : oilDrums_) drum.clearPending();
+}
+
 void StageCombat::advanceFirefoxSpawns(const LevelGeometry& level, const Player& before, const Player& after,
                                       int difficulty, double seconds, std::vector<GameplayEvent>& events) {
     if (firefoxCourse_.spawns.empty()) {
@@ -266,13 +276,13 @@ void StageCombat::update(Player& player, BarrelHazards& barrels, const LevelGeom
     }
 
     for (std::size_t drum = 0; drum < oilDrums_.size(); ++drum) {
-        const auto ready = oilDrums_[drum].advance(seconds);
+        const auto ready = oilDrums_[drum].advance(seconds, hazards.automaticStageSpawns);
         const auto spawn = linkedSpawn(drum);
         for (std::size_t i = 0; spawn && i < ready; ++i) {
             spawnReadyFireball(level, events, *spawn);
         }
     }
-    for (std::size_t i = 0; i < timedFireballs_.size(); ++i) {
+    for (std::size_t i = 0; hazards.automaticStageSpawns && i < timedFireballs_.size(); ++i) {
         auto& remaining = timedFireballs_[i];
         const auto& schedule = course_.timedFireballs[i];
         if (schedule.burningDrum && (*schedule.burningDrum >= oilDrums_.size() ||
@@ -308,9 +318,9 @@ void StageCombat::update(Player& player, BarrelHazards& barrels, const LevelGeom
     }
     const auto fireballHit = updateFireballs(level, before, player, hazards, seconds, events);
     const auto tubHit = conveyors ? conveyors->updateTubs(before, player, hazards.hammer, oilDrums_.size(),
-                                                         seconds, events) : 0;
+                                                         seconds, events, hazards.automaticStageSpawns) : 0;
     const auto springHit = elevators ? elevators->springs().update(level, before, player, hazards.difficulty,
-                                                                   seconds, events) : 0;
+                                                                   seconds, events, hazards.automaticStageSpawns) : 0;
     for (std::size_t i = firstHazardEvent; i < events.size(); ++i) {
         if (events[i].type == GameplayEventType::HazardDestroyedByHammer) {
             flashes_.push_back({events[i].location, config_.flashDuration, events[i].hazard});
@@ -366,7 +376,7 @@ void StageCombat::update(Player& player, BarrelHazards& barrels, const LevelGeom
             nearKongDuringJump_ = true;
         }
         finishJump(level, player, events);
-        advanceFirefoxSpawns(level, before, player, hazards.difficulty, seconds, events);
+        if (hazards.automaticStageSpawns) advanceFirefoxSpawns(level, before, player, hazards.difficulty, seconds, events);
     }
 }
 

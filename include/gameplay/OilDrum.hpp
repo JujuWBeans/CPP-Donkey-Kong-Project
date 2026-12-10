@@ -20,7 +20,8 @@ public:
     void acceptCementTub();
     void acceptBlue(std::size_t barrelId, std::size_t active, std::size_t capacity,
                     std::vector<GameplayEvent>& events, std::size_t drumIndex = 0);
-    std::size_t advance(double seconds);
+    std::size_t advance(double seconds, bool allowSpawn = true);
+    void clearPending() { pending_.clear(); }
 
     OilState state() const { return state_; }
     bool lit() const { return state_ != OilState::Unlit; }

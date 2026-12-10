@@ -25,8 +25,23 @@ const LevelDefinition& girderStage() {
         result.barrels.throwers = {
             {{28, level.platforms[5].heightAt(28)}, {52, level.platforms[5].heightAt(52)}, 1, 0}
         };
-        result.barrels.routing = {{0, 1, 2, 3, 4}, {-1, 1, -1, 1, -1, 1}};
+        // Keep the first five indices as the main alternating player route.
+        const auto link = [&level](std::size_t floor, double x, bool complete, bool climbable) {
+            const double top = level.platforms[floor + 1].heightAt(x);
+            const double bottom = level.platforms[floor].heightAt(x);
+            level.ladders.push_back({x, 10, top, bottom, climbable, complete, !complete,
+                !complete && climbable ? std::optional<double>{bottom - 13} : std::nullopt});
+        };
+        link(0, 76, false, true);
+        link(1, 145, true, true);
+        link(2, 89, false, false);
+        link(3, 152, false, true);
+        link(4, 122, true, true);
+        result.barrels.routing = {{0, 1, 2, 3, 4, 5, 6, 7, 8, 9}, {-1, 1, -1, 1, -1, 1}};
         result.barrels.oilDrums = {{9, level.platforms[0].heightAt(15) - 16, 12, 16}};
+        result.combat.fireballSpawns = {{{27, level.platforms[0].heightAt(27)}, 1}};
+        result.combat.oilFireballSpawns = {0};
+        result.combat.fireballLadders = {0, 1, 2, 3, 4, 6, 9};
         // Hammers sit beyond the main ladder route, so picking one up is optional.
         result.combat.hammerCenters = {
             {192, level.platforms[1].heightAt(192) - 9},

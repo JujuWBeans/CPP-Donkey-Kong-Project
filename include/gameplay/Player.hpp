@@ -13,7 +13,7 @@ struct PlayerInput {
 };
 
 struct PlayerConfig {
-    double walkSpeed = 56.0;       // logical pixels/second
+    double walkSpeed = 40.0;       // Sustained logical pixels/second.
     double jumpSpeed = 116.0;      // initial upward speed
     double gravity = 480.0;        // logical pixels/second squared
     double maxFallSpeed = 160.0;
@@ -69,6 +69,7 @@ private:
     std::size_t ladderIndex_ = 0;
     std::optional<std::size_t> elevatorSupport_;
     double animationTime_ = 0.0;
+    int walkPhase_ = 0;
     double fallOriginY_ = 0.0;
     double fallDistance_ = 0.0;
     DeathCause deathCause_ = DeathCause::None;

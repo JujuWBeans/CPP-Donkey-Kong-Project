@@ -127,21 +127,32 @@ void elevatorRouteWithLiveHazards() {
     Attempt attempt;
     attempt.reset(Music::Elevator, layout.geometry, layout.barrels, layout.combat,
                   layout.markers, {}, layout.elevators);
+    const auto walkTo = [&](double x) {
+        const int direction = x > attempt.stage.player().feet().x ? 1 : -1;
+        for (int i = 0; i < 70 && direction * (x - attempt.stage.player().feet().x) > 0.5; ++i) {
+            attempt.step(1, {direction});
+        }
+    };
+    const auto climbTo = [&](double y) {
+        for (int i = 0; i < 90 && (!attempt.stage.player().grounded() || attempt.stage.player().feet().y != y); ++i) {
+            attempt.step(1, {0, -1});
+        }
+    };
     attempt.step(28, {1, 0, true});
     check(attempt.stage.player().supportingElevator() == 0, "opening jump boards the rising lift");
     attempt.step(8, {1});
     attempt.step(26, {1, 0, true});
     attempt.step(104);  // Wait on the center ledge for the first spring to drop past the ladder.
-    attempt.step(10, {1});
-    attempt.step(65, {0, -1});
+    walkTo(122);
+    climbTo(137);
     check(attempt.stage.player().grounded() && attempt.stage.player().feet().y == 137,
           "center ladder dismounts above the spring retirement lane");
-    attempt.step(16, {1});
+    walkTo(137);
     attempt.step(35, {1, 0, true});
-    attempt.step(16, {1});
-    attempt.step(70, {0, -1});
-    attempt.step(18, {1});
-    attempt.step(60, {0, -1});
+    walkTo(181);
+    climbTo(113);
+    walkTo(198);
+    climbTo(81);
     check(attempt.count(Event::SpringSpawned) > 0 && attempt.count(Event::FireballSpawned) == 1 &&
           attempt.count(Event::PlayerDeathStarted) == 0 && attempt.count(Event::StageGoalReached) == 1,
           "timed traversal crosses the elevator fixture with springs and fireballs active");
@@ -242,7 +253,7 @@ void repeatedLifecycle(int cycles) {
 
         attempt.reset(Music::Conveyor, conveyor.geometry, conveyor.barrels, conveyor.combat,
                       conveyor.markers, conveyor.conveyors);
-        attempt.step(215);
+        attempt.step(135, {-1});
         check(attempt.stage.combat().oilDrums().front().lit() && attempt.stage.combat().fireballs().empty() &&
               attempt.stage.barrels().barrels().empty() && attempt.count(Event::CementTubSpawned) > 0 &&
               attempt.output.selected == Music::Conveyor, "conveyor owns its oil and hazard configuration");
@@ -261,14 +272,17 @@ void repeatedLifecycle(int cycles) {
         check(attempt.stage.rivets().requiredRemaining() == 2 && !attempt.stage.player().supportingElevator() &&
               attempt.stage.elevators().platforms().empty() && attempt.stage.elevators().springs().springs().empty(),
               "rivet load restores bridges and clears lift references");
-        attempt.step(112, {1});
+        // Separate the bridge and presentation lifecycle from the live-enemy production test.
+        attempt.hazards.automaticStageSpawns = false;
+        attempt.step(156, {1});
         attempt.step(100, {0, -1});
-        attempt.step(67, {-1});
+        attempt.step(94, {-1});
         check(attempt.count(Event::RivetRemoved) == 2 && attempt.count(Event::RequiredRivetsCleared) == 1,
               "two actual fixture bridges yield distinct removals and one final objective");
         check(attempt.stage.startRivetDefeat(rivet.defeat) && !attempt.stage.startRivetDefeat(rivet.defeat),
               "the final objective starts one defeat cue");
         attempt.step(240, {1, 0, true}, StageTickMode::Presentation);
+        attempt.hazards.automaticStageSpawns = true;
         check(attempt.count(Event::CharacterSequenceCompleted) == 1 &&
               attempt.stage.objectives().sequence().reunionHeartVisible() &&
               attempt.output.selected == Music::Reunion, "a presentation tick completes exactly one reunion");

@@ -1,9 +1,12 @@
 #include "gameplay/SpritePreview.hpp"
 
 #include "gameplay/CombatSprites.hpp"
+#include "gameplay/ConveyorSprites.hpp"
+#include "gameplay/ElevatorSprites.hpp"
 #include "gameplay/HazardSprites.hpp"
 #include "gameplay/ObjectiveSprites.hpp"
 #include "gameplay/PlayerSprite.hpp"
+#include "gameplay/RivetLab.hpp"
 
 #include <allegro5/allegro_primitives.h>
 
@@ -43,17 +46,18 @@ void marker(Point p, bool show, ALLEGRO_COLOR color) {
 }
 } // namespace
 
-void drawSpritePreview(double time, bool guides) {
+void drawSpritePreview(double time, bool guides, bool left) {
     const auto pale = al_map_rgb(248, 226, 184);
     const auto muted = al_map_rgb(117, 147, 193);
     const auto guide = al_map_rgb(108, 212, 190);
     label("SPRITE PREVIEW", 12, 10, pale);
+    label("P PAUSE   F FACE   ESC EXIT", 105, 10, muted);
     label("MARIO", 12, 26, muted);
     constexpr std::array poses{MarioArt::Idle, MarioArt::Stride, MarioArt::Leap, MarioArt::Fall,
                                 MarioArt::Climb, MarioArt::Raised, MarioArt::Forward, MarioArt::Victory};
     for (std::size_t i = 0; i < poses.size(); ++i) {
         const Point p{18.0 + i * 26, 58};
-        const auto face = (i == 0 || i == 4) && static_cast<int>(time * 2) % 2 ? Facing::Left : Facing::Right;
+        const auto face = left ? Facing::Left : Facing::Right;
         drawMarioArt(poses[i], p, face);
         marker(p, guides, guide);
         if (i == 5 || i == 6) {
@@ -90,7 +94,7 @@ void drawSpritePreview(double time, bool guides) {
     drawFlameArt({184, 190}, FlameKind::Firefox, FireballState::Walking, 1, time, true);
     drawDestructionArt({{209, 190}, alternate ? 0.10 : 0.20, HazardKind::Firefox});
 
-    label("PICKUPS AND OIL", 12, 213, muted);
+    label("PICKUPS AND DEVICES", 12, 207, muted);
     drawCollectibleArt(CollectibleKind::Purse, {20, 238});
     drawCollectibleArt(CollectibleKind::Hat, {47, 238});
     drawCollectibleArt(CollectibleKind::Parasol, {74, 238});
@@ -98,6 +102,13 @@ void drawSpritePreview(double time, bool guides) {
     OilDrum lit;
     lit.setLit(true);
     lit.advance(alternate ? 0.16 : 0.04);
-    drawOilDrum({137, 227, 13, 16}, OilDrum{});
-    drawOilDrum({172, 227, 13, 16}, lit);
+    drawOilDrum({117, 225, 12, 16}, OilDrum{});
+    drawOilDrum({136, 225, 12, 16}, lit);
+    drawCementTub({0, 0, 0, {169, 238}}, guides);
+    const double phase = std::fmod(time * 2.5, 1.0);
+    drawSpring({0, 0, {200, 241 - 34 * phase * (1 - phase)}, 0, phase}, guides);
+    label("LIFT", 12, 248, muted);
+    drawLiftDeck(32, 54, 248, 5);
+    label("RIVET", 67, 248, muted);
+    drawRivetHardware(94, 103, 248);
 }

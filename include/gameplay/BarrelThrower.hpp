@@ -28,10 +28,12 @@ class BarrelThrower {
 public:
     void reset(const ThrowerConfig& config);
     bool update(bool hasCapacity, const ThrowerConfig& config, std::mt19937& random,
-                double seconds);
+                double seconds, double intervalScale = 1.0);
 
     ThrowerPose pose() const;
     double timeRemaining() const { return remaining_; }
+    double timeToRelease(const ThrowerConfig& config) const;
+    bool hasReservation() const { return state_ == ThrowerPose::Preparing || state_ == ThrowerPose::Holding; }
 
 private:
     ThrowerPose state_ = ThrowerPose::Idle;

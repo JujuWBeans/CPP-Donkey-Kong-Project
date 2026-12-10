@@ -68,13 +68,13 @@ void SpringHazards::reset(const std::vector<SpringPlacement>& spawns, std::size_
 }
 
 void SpringHazards::spawn(const LevelGeometry& level, const Player& before, const Player& after,
-                          int difficulty, double seconds, std::vector<GameplayEvent>& events) {
+                          int difficulty, double seconds, std::vector<GameplayEvent>& events, bool manual) {
     for (std::size_t i = 0; i < spawns_.size(); ++i) {
         const auto& placement = spawns_[i];
         auto& timer = timers_[i];
         timer = std::max(0.0, timer - seconds);
         const double interval = placement.intervals[static_cast<std::size_t>(std::clamp(difficulty, 1, 5) - 1)];
-        if (timer > 0.0 || springs_.size() >= cap_ || !(interval > 0.0 && placement.speed > 0.0 &&
+        if ((!manual && timer > 0.0) || springs_.size() >= cap_ || !(interval > 0.0 && placement.speed > 0.0 &&
             placement.bouncePeriod > 0.0 && placement.bounceHeight >= 0.0 && placement.retireSpeed > 0.0 &&
             placement.minOffset <= placement.maxOffset && placement.removalY > placement.origin.y)) {
             continue;
@@ -94,11 +94,12 @@ void SpringHazards::spawn(const LevelGeometry& level, const Player& before, cons
         events.push_back({GameplayEventType::SpringSpawned, 0, nextId_++, HazardKind::Spring,
                           DeathCause::None, point, i});
         timer = interval;
+        if (manual) return;
     }
 }
 
 std::size_t SpringHazards::update(const LevelGeometry& level, const Player& before, const Player& after,
-                                  int difficulty, double seconds, std::vector<GameplayEvent>& events) {
+                                  int difficulty, double seconds, std::vector<GameplayEvent>& events, bool automatic) {
     if (spawns_.empty()) {
         return 0;
     }
@@ -136,10 +137,23 @@ std::size_t SpringHazards::update(const LevelGeometry& level, const Player& befo
             ++spring;
         }
     }
-    if (hit == 0) {
+    if (hit == 0 && automatic) {
         spawn(level, before, after, difficulty, seconds, events);
     }
     return hit;
+}
+
+bool SpringHazards::spawnNow(const LevelGeometry& level, const Player& player, int difficulty,
+                             std::vector<GameplayEvent>& events) {
+    const auto previous = springs_.size();
+    spawn(level, player, player, difficulty, 0.0, events, true);
+    return springs_.size() > previous;
+}
+
+void SpringHazards::clearActive() {
+    springs_.clear();
+    takeoff_.reset();
+    clearances_.clear();
 }
 
 void SpringHazards::finishJump(const LevelGeometry& level, const Player& player, bool survived,

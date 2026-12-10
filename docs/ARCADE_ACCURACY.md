@@ -56,6 +56,31 @@ These 60 Hz checks use the authored Hoist Yard definition. Shared values are the
 | Conveyors | Published latch alternates zero and a one-pixel step, about 30.3 px/s sustained, with row-specific reversal logic. High for the latch. [Conveyor step](https://www.computerarcheology.com/Arcade/DonkeyKong/Code.html#signStepHalfRate) | Demo 15–18 px/s. | Preserved Demo. Production conveyor carry, difficulty and traversal require a production provider and separate measurements. | `ConveyorStage.cpp`, `conveyor_stage` |
 | Campaign | Later US listing advances through a table and wraps to a repeating group. High. [Board advance](https://www.computerarcheology.com/Arcade/DonkeyKong/Code.html#advanceToNextBoard) | A linear Girder Climb registry. | Linear Girder Climb → Hoist Yard. The US table, height interlude, bonus countdown, opening and production rivet victory are pending. | `GameSession.hpp`, `NewGameLevels.cpp`, `new_game_levels`, `elevator_board` |
 
+## Phase 7D-B timing and barrel pressure
+
+The simulation stays at 60 Hz. Arcade frames correspond to approximately 60.606 Hz. The versioned tests use the production presets unless they explicitly reconstruct the old tuning.
+
+| Mechanic | Arcade evidence | Previous → measured project behavior | Source and checks |
+| --- | --- | --- | --- |
+| Walking | Two 1 px moves and a pose frame, about 40.4 px/s. High. [Walk pacing](https://www.computerarcheology.com/Arcade/DonkeyKong/Code.html#beginWalkStep) | 56 continuous → 40 px over 60 ticks, with the 1, 1, 0 displacement cycle and matching three-tick pose updates. Hammer walking uses the same controller. | `Player.cpp`, `MotionFrames.hpp`, `player_movement`, `audio_cues` |
+| Jump, climb, fall | Separate arcade movement routines and disabled new ground actions while airborne. Confidence is higher for the state rules than for direct pixel conversion. [Movement dispatcher](https://www.computerarcheology.com/Arcade/DonkeyKong/Code.html#dispatchMarioMovement) | Retained the previously measured 13.07 px apex, 26.13 px same-level horizontal reach over 28 ticks, 42 px/s climb, and 20 px safe-drop threshold. A walk-off retains its displacement tick's horizontal speed. The production elevator and rivet routes passed with the new ground cadence. | `Player.cpp`, `StageCombat.cpp`, `player_movement`, `elevator_board`, `rivet_board` |
+| Ordinary rolling | One X pixel per active motion frame, then snap to girder Y, about 60.6 px/s. High. [Rolling update](https://www.computerarcheology.com/Arcade/DonkeyKong/Code.html#advanceRollingBarrel) | 43 px/s on flat ground plus a slope multiplier → 60 px displacement in 60 active ticks. Slope modifies Y. The ladder, edge-fall, blue and wild movement parameters remain project approximations. | `Barrel.cpp`, `Barrel.hpp`, `barrel_hazards`, `girder_stage` |
+| Claims and pacing | Ten records, with separate ready and claimed states. An in-flight throw, remaining bonus, starting bonus and difficulty gate scheduling. High for the mechanism. [Claim path](https://www.computerarcheology.com/Arcade/DonkeyKong/Code.html#driveBarrelRelease) · [Bonus-aware scheduler](https://www.computerarcheology.com/Arcade/DonkeyKong/Code.html#scheduleBarrelRelease) | Four active → ten occupied. The cap regression held nine active records and one claim before handoff. The seeded project scheduler increases pace by difficulty and can reduce pace below half bonus. New Game omits the live bonus input. The existing blue opener, eighth-release policy, wild selection and separate steering remain approximations. | `BarrelHazards.cpp`, `BarrelThrower.cpp`, `barrel_hazards`, `girder_stage` |
+| Conveyor travel | One pixel per two relevant frames, with row-specific direction rules. High for the half-rate latch. [Conveyor step](https://www.computerarcheology.com/Arcade/DonkeyKong/Code.html#signStepHalfRate) | 15–18 → 30 px/s on all four lab belt sections. Runtime applies belt carry once per supported tick, with existing reversals, linked tub movement and Kong movement. Steady flat-belt result is 30 px/s idle, 70 px/s with the belt, and 10 px/s against it. The production conveyor is pending. | `ConveyorLabLayout.cpp`, `Player.cpp`, `ConveyorStage.cpp`, `conveyor_stage`, `stage_lifecycle` |
+
+### Girder Climb measurement
+
+Run `ctest --test-dir build -R "^girder_stage$" -V` to reproduce the 60-second scripted observer runs. The observer moves among fixed bottom-deck X positions with scripted steering inputs. This measures hazard pressure independently of Mario's deaths. Each printed group is first ordinary barrel on the lower three / bottom deck (seconds), valid encounters / descents, average visible / peak occupied, oil arrivals, and unique shortcut barrels / all releases. The tuning-only control retains the original five ladders.
+
+| Difficulty and seeds | Baseline first lower / bottom | Tuning-only first lower / bottom | Expanded first lower / bottom | Expanded encounters / descents | Expanded average / peak | Expanded oil and shortcut shares |
+| --- | --- | --- | --- | --- | --- | --- |
+| D1 · 17, 902, 3150 | 19.00–19.17 / 27.22–28.23 | 15.95–16.12 / 22.27–23.02 | 15.02–15.95 / 18.32–21.92 | 121–126 / 13–19 | 3.72–3.99 / 6–7 | 12 arrivals and 5–8 of 19 releases |
+| D4 · 17, 902, 3150 | 18.13–18.78 / 26.35–27.32 | 13.87–15.17 / 20.18–21.68 | 11.38–13.70 / 16.25–16.92 | 127–128 / 47–54 | 3.81–3.92 / 6–7 | 14–16 arrivals and 15–17 of 24 releases |
+
+The lower arrival improves on the matched tuning-only run even when the first arrival within the entire lower-three-deck band ties it. The new routes retire some barrels sooner, so the visible population stays well below the cap in these samples. The production oil regression separately observes the first blue ignition and the linked fireball spawn.
+
+The older tuning averaged 3.06–3.11 visible barrels at D1 and 3.10–3.15 at D4, with four occupied slots at peak. The baseline had 36–37 encounters and 3–6 descents at D1, and 38–39 encounters and 16–20 descents at D4. Six barrels on each D1 run and seven on each D4 run reached the oil.
+
 ## Measured project behavior
 
 Windows UCRT64, 60 fixed updates per second. These values describe scripted project fixtures. The annotated arcade code provides mechanism and selected frame counts, and the internal coordinates, render assumptions, and timing differ.

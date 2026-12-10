@@ -54,13 +54,13 @@ void supportAndReset() {
           "standing on the rivet arms it without removing its support");
     s.step(12);
     check(slot->active, "the rivet stays intact while Mario rests on it");
-    s.step(7, {1});
+    s.step(13, {1});
     check(&s.live().platforms[1] == slot && !slot->active && s.geometry.platforms[1].active &&
           s.player().grounded() && s.game.rivets().removed() == 1 && s.count(Event::RequiredRivetsCleared) == 0,
           "departure deactivates a stable live slot and leaves the authored level intact");
     check(!surface_collision::supportAt(s.live(), {94, 170}) &&
           !surface_collision::firstLanding(s.live(), {94, 160}, {94, 180}), "removed segments give neither support nor a landing");
-    s.step(9, {-1});
+    s.step(16, {-1});
     check(!s.player().grounded() && s.player().feet().y > 170 && s.count(Event::RivetRemoved) == 1,
           "walking back into the gap falls and emits no repeat removal");
 
@@ -127,10 +127,10 @@ void defeatTimeline() {
     const KongDefeatCue cue{0, {164, 220}, {146, 126}, {134, 126}, 0.2, 0.5, 0.2, 0.6};
     check(!s.game.startRivetDefeat(cue) && !s.game.barrels().spawn(s.live(), s.barrels, {}, s.events),
           "rivet stage suppresses barrel releases and gates the defeat sequence");
-    s.step(25, {1});
+    s.step(31, {1});
     check(s.count(Event::RivetRemoved) == 1 && s.game.rivets().requiredRemaining() == 1,
           "each independently configured rivet decrements the required count once");
-    s.step(40, {1});
+    s.step(39, {1});
     check(s.count(Event::RivetRemoved) == 2 && s.count(Event::RequiredRivetsCleared) == 1 &&
           s.count(Event::StageGoalReached) == 0 && s.game.rivets().completed(),
           "the last required rivet emits the sole completion fact without touching Pauline");
@@ -275,9 +275,9 @@ void fixtureRoute() {
     s.course.firefoxes.spawns.clear(); // Isolate the actual fixture's walking and ladder route.
     s.markers = fixture.markers;
     s.reset();
-    s.step(112, {1});
+    s.step(156, {1});
     s.step(100, {0, -1});
-    s.step(67, {-1});
+    s.step(94, {-1});
     check(s.game.rivets().completed() && s.game.startRivetDefeat(fixture.defeat),
           "the lab route reaches both rivets and starts the fixture's defeat cue");
 }

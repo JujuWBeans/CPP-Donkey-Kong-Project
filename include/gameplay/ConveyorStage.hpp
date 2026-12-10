@@ -84,7 +84,9 @@ public:
     void advance(double seconds);
     std::size_t updateTubs(const Player& before, const Player& after,
                            const std::optional<HitboxSweep>& hammer, std::size_t drumCount,
-                           double seconds, std::vector<GameplayEvent>& events);
+                           double seconds, std::vector<GameplayEvent>& events, bool automatic = true);
+    bool spawnTubNow(const Player& player, std::vector<GameplayEvent>& events);
+    void clearTubs();
     void finishJump(const Player& player, bool survived, std::vector<GameplayEvent>& events);
 
     const LevelGeometry& geometry(const LevelGeometry& original) const {
@@ -99,7 +101,7 @@ public:
 private:
     bool moveTub(CementTub& tub, double seconds) const;
     void spawnTubs(const Player& before, const Player& after, double seconds,
-                   std::vector<GameplayEvent>& events);
+                   std::vector<GameplayEvent>& events, bool manual = false);
 
     std::optional<LevelGeometry> level_;
     ConveyorCourse course_;

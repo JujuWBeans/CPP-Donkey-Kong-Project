@@ -55,7 +55,7 @@ void motion() {
     s.step(30);
     check(near(s.feet().x, 60) && s.game.player().grounded(), "idle Mario rides the belt");
     s.step(30, {1});
-    check(near(s.feet().x, 98) && s.game.player().walkingVelocity() == 56, "walking with the belt adds carry");
+    check(near(s.feet().x, 90) && s.game.player().walkingVelocity() == 40, "walking with the belt adds carry");
     s.step(30, {-1});
     check(near(s.feet().x, 80), "walking against the belt subtracts carry");
     s.step(1, {0, 0, true});
@@ -73,7 +73,7 @@ void motion() {
     s.step(15);
     check(near(s.feet().x, 112), "belt movement ends at seam with stopped surface");
     s.step(1, {1});
-    check(near(s.feet().x, 112 + 56 * tick), "walking onto the stopped section uses its own speed");
+    check(near(s.feet().x, 113), "walking onto the stopped section uses its own displacement");
 
     s.level.playerSpawn = {199.9, 180};
     s.conveyors.belts[1].active = true;
@@ -96,6 +96,20 @@ void motion() {
           s.live().platforms[1].surfaceVelocity == -20, "matching periods and offsets reverse together");
     s.reset();
     check(s.live().platforms[0].surfaceVelocity == 20 && near(s.feet().x, 50), "stage reset restores belt phase");
+}
+
+void measureLabBeltSpeed() {
+    const auto& authored = conveyorLab().conveyors.belts;
+    for (const auto& belt : authored) check(belt.speed == 30, "all lab belt sections have a 30 px/s authored speed");
+    for (const int direction : {-1, 0, 1}) {
+        Scenario s;
+        s.level.playerSpawn.x = 100;
+        for (auto& belt : s.conveyors.belts) belt.speed = authored.front().speed;
+        s.reset();
+        s.step(60, {direction});
+        check(near(s.feet().x, 100 + 30 + 40 * direction),
+              "one measured second yields 30 passive, 70 with, and 10 against the lab belt");
+    }
 }
 
 void telescopingLadders() {
@@ -285,6 +299,7 @@ void fireballsKongAndTransition() {
 int main() {
     try {
         motion();
+        measureLabBeltSpeed();
         telescopingLadders();
         tubRoutingAndOil();
         tubEncounters();

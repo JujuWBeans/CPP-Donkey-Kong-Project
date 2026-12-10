@@ -43,7 +43,11 @@ class SpringHazards {
 public:
     void reset(const std::vector<SpringPlacement>& spawns, std::size_t cap, std::uint32_t seed);
     std::size_t update(const LevelGeometry& level, const Player& before, const Player& after,
-                       int difficulty, double seconds, std::vector<GameplayEvent>& events);
+                       int difficulty, double seconds, std::vector<GameplayEvent>& events,
+                       bool automatic = true);
+    bool spawnNow(const LevelGeometry& level, const Player& player, int difficulty,
+                  std::vector<GameplayEvent>& events);
+    void clearActive();
     void finishJump(const LevelGeometry& level, const Player& player, bool survived,
                     std::vector<GameplayEvent>& events);
 
@@ -52,7 +56,7 @@ public:
 
 private:
     void spawn(const LevelGeometry& level, const Player& before, const Player& after,
-               int difficulty, double seconds, std::vector<GameplayEvent>& events);
+               int difficulty, double seconds, std::vector<GameplayEvent>& events, bool manual = false);
 
     std::vector<SpringPlacement> spawns_;
     std::vector<double> timers_;

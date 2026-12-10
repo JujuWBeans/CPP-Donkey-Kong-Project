@@ -16,7 +16,7 @@ const ConveyorLabLayout& conveyorLab() {
         layout.markers.paulineAnchors = {{190, 112}};
         layout.markers.collectibles = {{CollectibleKind::Purse, {111, 158}}};
         layout.markers.goals = {{{176, 111, 17, 3}, 3, std::nullopt}};
-        layout.conveyors.belts = {{0, 18, 1, 3}, {1, 18, 1, 3}, {2, 16}, {3, 15, 1, 3}};
+        layout.conveyors.belts = {{0, 30, 1, 3}, {1, 30, 1, 3}, {2, 30}, {3, 30, 1, 3}};
         layout.conveyors.ladders = {{1, 23, 32, 3, 1}};
         layout.conveyors.tubRoutes = {{{0, 1}, {}}, {{2}, {{{174, 157, 14, 10}, 0}}}};
         layout.conveyors.tubSpawns = {{0, 1, 192, 2.5, 5, -1}, {1, 2, 57, 2, 4, 1}};

@@ -2,9 +2,7 @@
 
 #include "audio/AudioManager.hpp"
 #include "gameplay/CombatSprites.hpp"
-#include "gameplay/ConveyorLab.hpp"
 #include "gameplay/ConveyorSprites.hpp"
-#include "gameplay/ElevatorLab.hpp"
 #include "gameplay/ElevatorSprites.hpp"
 #include "gameplay/HazardSprites.hpp"
 #include "gameplay/MovementLab.hpp"
@@ -31,11 +29,7 @@ constexpr int logicalHeight = 256;
 constexpr int windowScale = 3;
 constexpr double secondsPerTick = 1.0 / 60.0;
 constexpr std::int64_t maxQueuedTicks = 8;
-constexpr char windowTitle[] = "Gameplay Lab | Arrows/WASD | Space | P Pause | R Reset | F3 Debug | F6 Conveyor | F7 Elevator | F8 Rivet | F9 Sprites";
-constexpr char conveyorTitle[] = "Conveyor Lab | Arrows/WASD | Space Jump | P Pause | R Reset | F3 Debug | F6 Toggle | F7 Elevator";
-constexpr char elevatorTitle[] = "Elevator Lab | Arrows/WASD | Space Jump | P Pause | R Reset | F3 Debug | F6 Conveyor | F7 Toggle";
-constexpr char rivetTitle[] = "Rivet Lab | Arrows/WASD | Space | P Pause | R Reset | F3 Debug | F8 Toggle";
-constexpr char previewTitle[] = "Sprite preview | P Pause | Left/Right Step | F3 Guides | F9 Return";
+constexpr char windowTitle[] = "C++ Kong";
 
 const char* stateName(PlayerState state) {
     switch (state) {
@@ -231,13 +225,15 @@ void Application::run(bool selectDemo) {
         al_wait_for_event(queue.get(), &event);
         handleEvent(event, display.get(), director, audio);
         refreshAudioSettings(audio);
-        director.setPaused(state_ != State::Playing || labPaused_ || !focused_ || spritePreview_);
+        director.setPaused(state_ != State::Playing || labPaused_ || !focused_ || spritePreview_ ||
+                           demoPanel_ != DemoPanel::None);
 
         if (event.type == ALLEGRO_EVENT_TIMER) {
             // An OS stall can queue old ticks. Keep recent fixed steps and process input in order.
             if (event.timer.count > al_get_timer_count(timer.get()) - maxQueuedTicks) {
                 update(secondsPerTick, director);
-                director.setPaused(state_ != State::Playing || labPaused_ || !focused_ || spritePreview_);
+                director.setPaused(state_ != State::Playing || labPaused_ || !focused_ || spritePreview_ ||
+                                   demoPanel_ != DemoPanel::None);
                 redraw = true;
             }
         } else if (event.type == ALLEGRO_EVENT_DISPLAY_RESIZE ||
@@ -270,9 +266,6 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
         focused_ = false;
         keys_.fill(false);
         jumpPending_ = false;
-        manualRelease_.reset();
-        fireballPending_ = false;
-        rescuePreviewPending_ = false;
         break;
     case ALLEGRO_EVENT_DISPLAY_SWITCH_IN:
         focused_ = true;
@@ -292,6 +285,9 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
                 menuSelection_ = row;
                 activateMenu(director, display);
             }
+        } else if (state_ == State::DemoSelect) {
+            const int row = ui::developerRowAt(point, 11);
+            if (row >= 0) chooseDemo(row, director, display);
         } else if (state_ == State::AudioOptions) {
             const int row = ui::audioRowAt(point);
             if (row == 3) state_ = State::MainMenu;
@@ -350,6 +346,7 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
             }
             break;
         }
+        if (demoMode_ && handleDemoKey(key, director, display)) break;
         if (state_ == State::GameOver || state_ == State::StageClear) {
             if (key == ALLEGRO_KEY_ENTER) {
                 if (state_ == State::StageClear && !demoMode_ && session_.advanceLevel(levels_.size())) {
@@ -363,28 +360,9 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
             else if (key == ALLEGRO_KEY_ESCAPE) state_ = State::MainMenu;
             break;
         }
-        if (demoMode_ && key == ALLEGRO_KEY_F9) {
-            spritePreview_ = !spritePreview_;
-            previewPaused_ = false;
-            keys_.fill(false);
-            keys_[key] = true;
-            jumpPending_ = false;
-            fireballPending_ = false;
-            manualRelease_.reset();
-            al_set_window_title(display, spritePreview_ ? previewTitle : stageTitle());
-            break;
-        }
-        if (spritePreview_ && key != ALLEGRO_KEY_ESCAPE) {
-            if (key == ALLEGRO_KEY_P) previewPaused_ = !previewPaused_;
-            if (key == ALLEGRO_KEY_F3) showCollision_ = !showCollision_;
-            if (key == ALLEGRO_KEY_RIGHT) previewTime_ += 1.0 / 8.0;
-            if (key == ALLEGRO_KEY_LEFT) previewTime_ = std::max(0.0, previewTime_ - 1.0 / 8.0);
-            break;
-        }
         if ((labPaused_ || gameplay_.objectives().sequence().started()) &&
             key != ALLEGRO_KEY_ESCAPE && key != ALLEGRO_KEY_P &&
-            key != ALLEGRO_KEY_R && key != ALLEGRO_KEY_F3 && key != ALLEGRO_KEY_F6 &&
-            key != ALLEGRO_KEY_F7 && key != ALLEGRO_KEY_F8) {
+            key != ALLEGRO_KEY_R) {
             break;
         }
         if (key == ALLEGRO_KEY_ESCAPE) {
@@ -402,48 +380,7 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
         } else if (key == ALLEGRO_KEY_P) {
             labPaused_ = !labPaused_;
             jumpPending_ = false;
-            manualRelease_.reset();
-            fireballPending_ = false;
-            rescuePreviewPending_ = false;
-        } else if (!demoMode_) {
-            break;
-        } else if (key == ALLEGRO_KEY_V && lab_ != Lab::Rivet) {
-            rescuePreviewPending_ = true;
-        } else if (key == ALLEGRO_KEY_F6 || key == ALLEGRO_KEY_F7 || key == ALLEGRO_KEY_F8) {
-            const auto target = key == ALLEGRO_KEY_F6 ? Lab::Conveyor : key == ALLEGRO_KEY_F7 ? Lab::Elevator : Lab::Rivet;
-            lab_ = lab_ == target ? Lab::Movement : target;
-            gameplay_.barrels().setEnabled(true);
-            resetStage(director);
-            nextDebugTitleUpdate_ = 0.0;
-            al_set_window_title(display, stageTitle());
-        } else if (key == ALLEGRO_KEY_B && lab_ == Lab::Movement) {
-            gameplay_.barrels().setEnabled(!gameplay_.barrels().enabled());
-            gameplay_.combat().reset(movementLabCombatCourse(), movementLabBarrelCourse());
-            manualRelease_.reset();
-            fireballPending_ = false;
-            lastEvent_.reset();
-        } else if (key >= ALLEGRO_KEY_1 && key <= ALLEGRO_KEY_5) {
-            hazardInput_.difficulty = key - ALLEGRO_KEY_1 + 1;
-        } else if (key == ALLEGRO_KEY_T) {
-            hazardInput_.automaticSpawn = !hazardInput_.automaticSpawn;
-        } else if (key == ALLEGRO_KEY_O) {
-            if (!gameplay_.combat().oilDrums().empty()) {
-                gameplay_.combat().setOilLit(!gameplay_.combat().oilDrums().front().lit());
-            }
-        } else if (key == ALLEGRO_KEY_F) {
-            fireballPending_ = true;
-        } else if (key == ALLEGRO_KEY_Z) {
-            manualRelease_ = BarrelRelease{};
-        } else if (key == ALLEGRO_KEY_X) {
-            manualRelease_ = BarrelRelease{BarrelColor::Wood, BarrelTrajectory::Downward};
-        } else if (key == ALLEGRO_KEY_C) {
-            manualRelease_ = BarrelRelease{BarrelColor::Blue, BarrelTrajectory::Downward};
-        } else if (key == ALLEGRO_KEY_F3) {
-            showCollision_ = !showCollision_;
-            nextDebugTitleUpdate_ = 0.0;
-            if (!showCollision_) {
-                al_set_window_title(display, stageTitle());
-            }
+            demoSteps_ = 0;
         }
         break;
     }
@@ -463,18 +400,20 @@ void Application::update(double seconds, AudioDirector& audio) {
         if (!previewPaused_) previewTime_ += seconds;
         return;
     }
+    if (demoPanel_ != DemoPanel::None) return;
     events_.clear();
     if (std::exchange(resetPending_, false)) {
         resetStage(audio);
         return;
     }
     if (labPaused_) {
-        return;
+        if (demoSteps_ == 0) return;
+        --demoSteps_;
     }
     if (labRespawnDelay_ > 0.0) {
         labRespawnDelay_ -= seconds;
         if (labRespawnDelay_ <= 0.0) {
-            if (session_.lives() == 0) state_ = State::GameOver;
+            if (!demoMode_ && session_.lives() == 0) state_ = State::GameOver;
             else resetStage(audio);
         }
         return;
@@ -486,19 +425,14 @@ void Application::update(double seconds, AudioDirector& audio) {
     const PlayerInput input{right - left, down - up, std::exchange(jumpPending_, false)};
     const auto& level = stageGeometry();
     const auto& course = stageBarrels();
-    if (std::exchange(rescuePreviewPending_, false)) {
-        gameplay_.startSequence({CharacterSequenceKind::FinalRescue, 1.1, 0, std::nullopt}, course);
-    }
     gameplay_.update(level, course, input, hazardInput_, seconds, events_,
                      StageTickMode::Active, gameplay_.barrels().enabled());
     if (!gameplay_.barrels().enabled() && gameplay_.player().hitbox().y >= level.playfield.y + level.playfield.height) {
         resetStage(audio);
         return;
     }
-    const auto release = std::exchange(manualRelease_, std::nullopt);
-    const bool spawnFireball = std::exchange(fireballPending_, false);
     for (const auto& event : events_) {
-        session_.consume(event);
+        if (!demoMode_) session_.consume(event);
         if (event.type != GameplayEventType::SpringBounced &&
             (event.type != GameplayEventType::BarrelSpawned ||
             !lastEvent_ || lastEvent_->type == GameplayEventType::PlayerReset ||
@@ -512,18 +446,7 @@ void Application::update(double seconds, AudioDirector& audio) {
         } else if (event.type == GameplayEventType::CharacterSequenceCompleted && !demoMode_) {
             state_ = State::StageClear;
         } else if (event.type == GameplayEventType::RequiredRivetsCleared) {
-            if (demoMode_ && lab_ == Lab::Rivet) gameplay_.startRivetDefeat(rivetLab().defeat);
-            else if (!demoMode_ && currentLevel().defeat) gameplay_.startRivetDefeat(*currentLevel().defeat);
-        }
-    }
-    if (gameplay_.barrels().enabled() && gameplay_.player().deathCause() == DeathCause::None &&
-        !gameplay_.objectives().sequence().started()) {
-        if (release && gameplay_.barrels().spawn(level, course, *release, events_) &&
-            (!lastEvent_ || lastEvent_->type == GameplayEventType::PlayerReset)) {
-            lastEvent_ = events_.back();
-        }
-        if (spawnFireball && gameplay_.combat().spawnFireball(level, events_)) {
-            lastEvent_ = events_.back();
+            if (currentLevel().defeat) gameplay_.startRivetDefeat(*currentLevel().defeat);
         }
     }
     audio.consume(++audioTick_, seconds, AudioFrame::observe(gameplay_), events_);
@@ -547,9 +470,10 @@ void Application::activateMenu(AudioDirector& audio, ALLEGRO_DISPLAY* display) {
 }
 
 void Application::startGame(AudioDirector& audio, ALLEGRO_DISPLAY* display, bool demo) {
+    leaveDemo();
     demoMode_ = demo;
     session_.reset();
-    state_ = State::Playing;
+    state_ = demo ? State::DemoSelect : State::Playing;
     lab_ = Lab::Movement;
     hazardInput_ = {};
     keys_.fill(false);
@@ -557,80 +481,54 @@ void Application::startGame(AudioDirector& audio, ALLEGRO_DISPLAY* display, bool
     spritePreview_ = false;
     showCollision_ = false;
     gameplay_.barrels().setEnabled(true);
-    resetStage(audio);
-    al_set_window_title(display, stageTitle());
+    if (demo) al_set_window_title(display, "C++ Kong | Developer Demo");
+    else {
+        resetStage(audio);
+        al_set_window_title(display, stageTitle());
+    }
 }
 
 void Application::resetStage(AudioDirector& audio) {
-    if (!demoMode_) {
-        currentLevel().load(gameplay_, events_);
-    } else if (lab_ == Lab::Rivet) {
-        const auto& lab = rivetLab();
-        gameplay_.reset(lab.geometry, lab.barrels, lab.combat, lab.markers, events_, {}, {}, lab.course);
-    } else if (lab_ == Lab::Elevator) {
-        const auto& lab = elevatorLab();
-        auto course = lab.elevators;
-        course.seed += elevatorAttempts_++;
-        gameplay_.reset(lab.geometry, lab.barrels, lab.combat, lab.markers, events_, {}, course);
-    } else if (lab_ == Lab::Conveyor) {
-        const auto& lab = conveyorLab();
-        gameplay_.reset(lab.geometry, lab.barrels, lab.combat, lab.markers, events_, lab.conveyors);
+    if (demoMode_ && !demoLevel_ && lab_ == Lab::Elevator) {
+        auto definition = laboratory();
+        definition.elevators.seed += elevatorAttempts_++;
+        definition.load(gameplay_, events_, hazardInput_.automaticStageSpawns);
     } else {
-        gameplay_.reset(movementLab(), movementLabBarrelCourse(), movementLabCombatCourse(),
-                        movementLabMarkers(), events_);
+        currentLevel().load(gameplay_, events_, hazardInput_.automaticStageSpawns);
     }
     session_.beginLife();
     labRespawnDelay_ = 0.0;
     labPaused_ = false;
+    demoSteps_ = 0;
     keys_.fill(false);
     resetPending_ = false;
-    rescuePreviewPending_ = false;
-    manualRelease_.reset();
-    fireballPending_ = false;
     jumpPending_ = false;
     lastEvent_ = events_.back();
-    const auto music = !demoMode_ ? currentLevel().music :
-                       lab_ == Lab::Rivet ? Music::Rivets : lab_ == Lab::Conveyor ? Music::Conveyor :
-                       lab_ == Lab::Elevator ? Music::Elevator : Music::Girders;
     const auto audioFrame = AudioFrame::observe(gameplay_);
-    audio.beginStage(music, audioFrame);
+    audio.beginStage(currentLevel().music, audioFrame);
     audio.setPaused(state_ != State::Playing || !focused_ || spritePreview_);
     audio.consume(++audioTick_, 0.0, audioFrame, events_);
 }
 
 const LevelDefinition& Application::currentLevel() const {
+    if (demoMode_) return demoLevel_ ? levels_.at(*demoLevel_) : laboratory();
     return levels_.at(session_.levelIndex());
 }
 
 const char* Application::stageTitle() const {
-    if (!demoMode_) return currentLevel().name.c_str();
-    if (lab_ == Lab::Rivet) return rivetTitle;
-    if (lab_ == Lab::Elevator) return elevatorTitle;
-    if (lab_ == Lab::Conveyor) return conveyorTitle;
-    return windowTitle;
+    return currentLevel().name.c_str();
 }
 
 const LevelGeometry& Application::stageGeometry() const {
-    if (!demoMode_) return currentLevel().geometry;
-    if (lab_ == Lab::Rivet) return rivetLab().geometry;
-    if (lab_ == Lab::Elevator) return elevatorLab().geometry;
-    if (lab_ == Lab::Conveyor) return conveyorLab().geometry;
-    return movementLab();
+    return currentLevel().geometry;
 }
 
 const BarrelCourse& Application::stageBarrels() const {
-    if (!demoMode_) return currentLevel().barrels;
-    if (lab_ == Lab::Rivet) return rivetLab().barrels;
-    if (lab_ == Lab::Elevator) return elevatorLab().barrels;
-    if (lab_ == Lab::Conveyor) return conveyorLab().barrels;
-    return movementLabBarrelCourse();
+    return currentLevel().barrels;
 }
 
 const CharacterCue& Application::stageCompletion() const {
-    if (!demoMode_) return currentLevel().completion;
-    if (lab_ == Lab::Elevator) return elevatorLab().departure;
-    if (lab_ == Lab::Conveyor) return conveyorLab().departure;
-    return movementLabDeparture();
+    return currentLevel().completion;
 }
 
 void Application::refreshDebugTitle(ALLEGRO_DISPLAY* display) {
@@ -677,10 +575,15 @@ void Application::refreshDebugTitle(ALLEGRO_DISPLAY* display) {
     const char* oilLabel = oil == OilState::Burning ? "on" : oil == OilState::Igniting ? "igniting" : "off";
     const auto& hammer = gameplay_.combat().hammer();
     const auto& sequence = gameplay_.objectives().sequence();
+    const auto releaseEstimate = hazardInput_.automaticSpawn ? gameplay_.barrels().releaseEstimate() : std::nullopt;
+    char timing[40] = "Release disabled";
+    if (releaseEstimate) {
+        std::snprintf(timing, sizeof(timing), "Release in %.2fs if slot free", *releaseEstimate);
+    }
     const char* labMode = labPaused_ ? "PAUSED" : sequence.completed() ? "COMPLETE" :
                           sequence.started() ? "SEQUENCE" : "PLAYING";
     char title[620];
-    if (lab_ == Lab::Rivet) {
+    if (currentLevel().board == BoardType::Rivets) {
         const auto& stage = gameplay_.rivets();
         const auto& live = gameplay_.geometry(stageGeometry());
         const auto* support = gameplay_.player().grounded() ? surface_collision::playerSupportAt(live, feet) : nullptr;
@@ -693,9 +596,9 @@ void Application::refreshDebugTitle(ALLEGRO_DISPLAY* display) {
             states += " " + std::to_string(rivet.id) + (rivet.present ? "+" : "-");
         }
         std::snprintf(title, sizeof(title),
-                      "Rivet %s | %s X%.1f Y%.1f Floor %td | Remaining %zu [%s ] Armed %td"
+                      "%s | %s | %s X%.1f Y%.1f Floor %td | Remaining %zu [%s ] Armed %td"
                       " | Firefox %zu +%zu %s %s | Victory %s | %s",
-                      labMode, stateName(gameplay_.player().state()), feet.x, feet.y,
+                      stageTitle(), labMode, stateName(gameplay_.player().state()), feet.x, feet.y,
                       support ? support - live.platforms.data() : std::ptrdiff_t{-1}, stage.requiredRemaining(), states.c_str(),
                       stage.armed() ? static_cast<std::ptrdiff_t>(*stage.armed()) : -1,
                       gameplay_.combat().firefoxCount(), gameplay_.combat().pendingFirefoxes(),
@@ -703,7 +606,7 @@ void Application::refreshDebugTitle(ALLEGRO_DISPLAY* display) {
         al_set_window_title(display, title);
         return;
     }
-    if (lab_ == Lab::Elevator) {
+    if (currentLevel().board == BoardType::Elevators) {
         const auto& stage = gameplay_.elevators();
         const auto& level = gameplay_.geometry(stageGeometry());
         const auto ride = gameplay_.player().supportingElevator();
@@ -731,9 +634,9 @@ void Application::refreshDebugTitle(ALLEGRO_DISPLAY* display) {
                           spring.state == SpringState::Bouncing ? "bounce" : "drop", spring.phase, spring.offset);
         }
         std::snprintf(title, sizeof(title),
-                      "Elevator %s | %s X%.1f Y%.1f | Ground %s Floor %td Rider %td Fall %.1f %s"
+                      "%s | %s | %s X%.1f Y%.1f | Ground %s Floor %td Rider %td Fall %.1f %s"
                       " | %s | D%d seed %lu Springs %zu %s | %s",
-                      labMode, stateName(gameplay_.player().state()), feet.x, feet.y,
+                      stageTitle(), labMode, stateName(gameplay_.player().state()), feet.x, feet.y,
                       gameplay_.player().grounded() ? "yes" : "no",
                       floor ? floor - level.platforms.data() : std::ptrdiff_t{-1},
                       ride ? static_cast<std::ptrdiff_t>(*ride) : std::ptrdiff_t{-1},
@@ -743,30 +646,33 @@ void Application::refreshDebugTitle(ALLEGRO_DISPLAY* display) {
         al_set_window_title(display, title);
         return;
     }
-    if (lab_ == Lab::Conveyor) {
+    if (currentLevel().board == BoardType::Conveyors) {
         const auto& conveyors = gameplay_.conveyors();
-        const auto& level = conveyors.geometry(conveyorLab().geometry);
+        const auto& level = gameplay_.geometry(stageGeometry());
         const auto* surface = gameplay_.player().grounded() ? surface_collision::supportAt(level, feet) : nullptr;
-        const auto ladder = gameplay_.player().activeLadder().value_or(conveyorLab().conveyors.ladders.front().ladder);
+        const auto& movingLadders = conveyors.course().ladders;
+        const auto ladder = gameplay_.player().activeLadder().value_or(movingLadders.empty() ? 0 : movingLadders.front().ladder);
+        const auto* connection = ladder < level.ladders.size() ? &level.ladders[ladder] : nullptr;
         const auto& tubs = conveyors.tubs();
         const auto route = tubs.empty() ? -1 : static_cast<int>(tubs.front().route);
         std::snprintf(title, sizeof(title),
-                      "Conveyor %s | %s X%.1f Y%.1f | Floor %td Belt %+.1f Walk %+.1f Xvel %+.1f"
+                      "%s | %s | %s X%.1f Y%.1f | Floor %td Belt %+.1f Walk %+.1f Xvel %+.1f"
                       " | Tub %zu route %d | L%zu %s Y%.1f | Kong %s | Oil %s | %s",
-                      labMode, stateName(gameplay_.player().state()), feet.x, feet.y,
+                      stageTitle(), labMode, stateName(gameplay_.player().state()), feet.x, feet.y,
                       surface ? surface - level.platforms.data() : std::ptrdiff_t{-1},
                       surface ? surface->surfaceVelocity : 0.0, gameplay_.player().walkingVelocity(), velocity.x,
-                      tubs.size(), route, ladder, level.ladders[ladder].connected() ? "linked" : "gap",
-                      level.ladders[ladder].accessibleTopY(), conveyors.kong()->beating ? "beat" : "ride",
+                      tubs.size(), route, ladder, !connection ? "-" : connection->connected() ? "linked" : "gap",
+                      connection ? connection->accessibleTopY() : 0.0,
+                      !conveyors.kong() ? "-" : conveyors.kong()->beating ? "beat" : "ride",
                       oilLabel, eventLabel);
         al_set_window_title(display, title);
         return;
     }
     std::snprintf(title, sizeof(title),
-                  "%s | D%d oil %s | Fireballs %zu +%zu %s | Hammer %s %.1fs | %s | Fall %.1f death %s"
+                  "%s | %s | D%d oil %s | Fireballs %zu +%zu %s | Hammer %s %.1fs | %s | Fall %.1f death %s"
                   " | auto %s seed %lu | %s | %s"
-                  " | %s Grounded %s Feet %.1f, %.1f Velocity %.1f, %.1f | %s %.1fs | Barrels %zu",
-                  labMode, hazardInput_.difficulty, oilLabel, gameplay_.combat().fireballs().size(), gameplay_.combat().pendingFireballs(),
+                  " | %s Grounded %s Feet %.1f, %.1f Velocity %.1f, %.1f | %s %.1fs | Barrels %zu Slots %zu | %s",
+                  stageTitle(), labMode, hazardInput_.difficulty, oilLabel, gameplay_.combat().fireballs().size(), gameplay_.combat().pendingFireballs(),
                   fireballLabel, !hammer.active() ? "off" :
                       hammer.pose() == HammerPose::Raised ? "raised" : "forward", hammer.remaining(),
                   eventLabel, gameplay_.player().fallDistance(), deathName(gameplay_.player().deathCause()),
@@ -776,24 +682,26 @@ void Application::refreshDebugTitle(ALLEGRO_DISPLAY* display) {
                   feet.x, feet.y, velocity.x, velocity.y,
                   gameplay_.barrels().enabled() && !emitters.empty() ? poseName(emitters.front().thrower.pose()) : "No active thrower",
                   gameplay_.barrels().enabled() && !emitters.empty() ? emitters.front().thrower.timeRemaining() : 0.0,
-                  gameplay_.barrels().barrels().size());
+                  gameplay_.barrels().barrels().size(), gameplay_.barrels().occupiedSlots(), timing);
     al_set_window_title(display, title);
 }
 
 void Application::render(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* canvas) const {
     al_set_target_bitmap(canvas);
-    const bool hoistYard = !demoMode_ && currentLevel().environment == StageEnvironment::HoistYard &&
-                          (state_ == State::Playing || state_ == State::StageClear || state_ == State::GameOver);
-    al_clear_to_color(hoistYard ? al_map_rgb(0, 0, 0) : al_map_rgb(11, 12, 24));
+    const bool showingBoard = state_ == State::Playing || state_ == State::StageClear || state_ == State::GameOver;
+    const bool darkBoard = showingBoard && currentLevel().environment != StageEnvironment::Girders;
+    al_clear_to_color(darkBoard ? al_map_rgb(0, 0, 0) : al_map_rgb(11, 12, 24));
     if (state_ == State::MainMenu) ui::drawMainMenu(menuSelection_);
     else if (state_ == State::AudioOptions) ui::drawAudioOptions(audioSelection_, audioVolumes_, audioMuted_);
-    else if (spritePreview_) drawSpritePreview(previewTime_, showCollision_);
+    else if (state_ == State::DemoSelect) drawDemo();
+    else if (spritePreview_) drawSpritePreview(previewTime_, showCollision_, previewLeft_);
     else {
         renderWorld();
-        ui::drawHud(session_.score(), session_.lives());
+        if (demoMode_) drawDemo();
+        else ui::drawHud(session_.score(), session_.lives());
         if (state_ == State::GameOver) ui::drawGameOver();
         else if (state_ == State::StageClear) ui::drawStageClear(session_.hasNextLevel(levels_.size()));
-        else if (labPaused_) ui::drawPaused();
+        else if (labPaused_ && demoPanel_ == DemoPanel::None) ui::drawPaused();
     }
 
     al_set_target_backbuffer(display);
@@ -815,11 +723,11 @@ void Application::renderWorld() const {
     const auto& authored = stageGeometry();
     const auto& level = gameplay_.geometry(authored);
     const auto& sequence = gameplay_.objectives().sequence();
-    const bool showGuides = showCollision_ && !sequence.started();
-    if (!demoMode_ && currentLevel().environment == StageEnvironment::HoistYard) {
+    const bool showGuides = demoMode_ && showCollision_ && !sequence.started();
+    if (currentLevel().environment == StageEnvironment::HoistYard) {
         drawHoistYard(level, gameplay_.elevators().course());
     } else {
-        drawMovementLab(level);
+        drawMovementLab(level, currentLevel().environment == StageEnvironment::Boltworks);
     }
     // Each renderer reads its own course; empty courses draw nothing.
     drawConveyors(level, gameplay_.conveyors(), showGuides);
@@ -873,6 +781,9 @@ void Application::renderWorld() const {
     }
     if (showGuides) {
         drawCollisionDebug(level, gameplay_.player());
+        if (const auto anchor = demoAnchor()) {
+            al_draw_circle(anchor->x, anchor->y - 4, 4, al_map_rgb(96, 225, 248), 1);
+        }
         for (std::size_t i = 0; i < course.oilDrums.size(); ++i) {
             const auto area = gameplay_.combat().oilFlameRegion(i);
             if (area && gameplay_.combat().oilDrums()[i].lit()) {

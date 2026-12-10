@@ -20,8 +20,9 @@ public:
     void run(bool selectDemo = false);
 
 private:
-    enum class State { MainMenu, AudioOptions, Playing, GameOver, StageClear, Exiting };
+    enum class State { MainMenu, AudioOptions, DemoSelect, Playing, GameOver, StageClear, Exiting };
     enum class Lab { Movement, Conveyor, Elevator, Rivet };
+    enum class DemoPanel { None, Help, Spawn, Sequences };
 
     void handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* display,
                      AudioDirector& director, AudioManager& audio);
@@ -38,6 +39,14 @@ private:
     const LevelGeometry& stageGeometry() const;
     const BarrelCourse& stageBarrels() const;
     const CharacterCue& stageCompletion() const;
+    const LevelDefinition& laboratory() const;
+    std::optional<std::size_t> productionIndex(BoardType type) const;
+    void chooseDemo(int row, AudioDirector& audio, ALLEGRO_DISPLAY* display);
+    bool handleDemoKey(int key, AudioDirector& audio, ALLEGRO_DISPLAY* display);
+    void drawDemo() const;
+    std::optional<Point> demoAnchor() const;
+    void spawnForDemo(TestObject kind, std::optional<Point> anchor, AudioDirector& audio);
+    void leaveDemo();
 
     std::vector<LevelDefinition> levels_;
     State state_ = State::MainMenu;
@@ -50,12 +59,9 @@ private:
     StageGameplay gameplay_;
     std::vector<GameplayEvent> events_;
     std::optional<GameplayEvent> lastEvent_;
-    std::optional<BarrelRelease> manualRelease_;
     HazardInput hazardInput_;
-    bool fireballPending_ = false;
     bool resetPending_ = false;
     bool labPaused_ = false;
-    bool rescuePreviewPending_ = false;
     bool jumpPending_ = false;
     bool showCollision_ = false;
     bool spritePreview_ = false;
@@ -63,6 +69,15 @@ private:
     bool focused_ = true;
     double previewTime_ = 0.0;
     bool demoMode_ = false;
+    std::optional<std::size_t> demoLevel_;
+    DemoPanel demoPanel_ = DemoPanel::None;
+    int demoSelection_ = 0;
+    int panelSelection_ = 0;
+    int spawnSurface_ = -1;
+    int spawnFacing_ = 1;
+    bool previewLeft_ = false;
+    unsigned demoSteps_ = 0;
+    std::string demoStatus_;
     Lab lab_ = Lab::Movement;
     std::uint32_t elevatorAttempts_ = 0;
     double nextDebugTitleUpdate_ = 0.0;

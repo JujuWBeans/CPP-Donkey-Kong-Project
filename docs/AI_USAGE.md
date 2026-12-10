@@ -125,6 +125,12 @@ The student briefs requested a playable production elevator board, research on l
 
 Codex authored the original Hoist Yard geometry and code-drawn scenery, registered it through the existing board provider, and wrote the production route and timing tests. The baseline passed 14 Windows UCRT64 CTest suites and the updated build passed 15. Native Windows scenarios used the regular executable for Girder Climb and temporary launchers with the same application and production Hoist Yard provider for a pit retry and a fixed-tick input replay to Level Clear. The graphical replay led to widening the center ladder and changing the departure path to clear the HUD. [Board design and validation](ELEVATOR_BOARD.md)
 
+## Phase 7D-B
+
+The student brief requested a production eight-rivet level, additions to the existing barrel ladder network, measured arcade timing, and a developer mode for testing the same production definitions and the legacy fixtures. Codex inspected the clean `feature/production-rivet-stage` baseline, ran all 15 baseline Windows suites, and checked the [annotated walking step](https://www.computerarcheology.com/Arcade/DonkeyKong/Code.html#beginWalkStep), [barrel scheduler](https://www.computerarcheology.com/Arcade/DonkeyKong/Code.html#scheduleBarrelRelease), [arcade RAM notes](https://www.computerarcheology.com/Arcade/DonkeyKong/RAMUse.html), and [rivet-board description](https://www.mariowiki.com/100m).
+
+Codex authored the original Boltworks geometry and visual palette, added production ladder routes and the oil-to-fireball link, implemented arcade-rate ground cycles and occupied barrel reservations, and wired developer panels and commands through the existing application. Codex added reproducible barrel pressure measurements and tests for stage traversal, spawn validation, automatic scheduling and cleanup. The updated Windows UCRT64 build passed all 17 CTest suites. The native checks used the regular build for the Demo selectors and controls and a temporary input replay for the full Boltworks clear. The replay informed the position of the final heart and reunion below the lives display. [Stage and integration notes](RIVET_BOARD.md) · [Developer controls](DEVELOPER_DEMO.md)
+
 ## Student contribution log
 
 Each student can record dated entries describing their own design decisions, code or documentation contributions, review findings, and tests they actually ran. Include files or commit IDs when available.

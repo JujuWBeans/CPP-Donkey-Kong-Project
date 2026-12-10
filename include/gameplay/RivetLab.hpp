@@ -13,3 +13,4 @@ struct RivetLabLayout {
 
 const RivetLabLayout& rivetLab();
 void drawRivets(const RivetStage& stage, const LevelGeometry& live, bool debug);
+void drawRivetHardware(double left, double right, double y);
