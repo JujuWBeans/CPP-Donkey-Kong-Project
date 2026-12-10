@@ -81,6 +81,17 @@ The lower arrival improves on the matched tuning-only run even when the first ar
 
 The older tuning averaged 3.06–3.11 visible barrels at D1 and 3.10–3.15 at D4, with four occupied slots at peak. The baseline had 36–37 encounters and 3–6 descents at D1, and 38–39 encounters and 16–20 descents at D4. Six barrels on each D1 run and seven on each D4 run reached the oil.
 
+### Synchronized ladder network
+
+The same six seeded trials were rerun after combining both developers' ladder designs. The combined board has 19 routes. The original five-ladder baseline and the tuning-only control are unchanged.
+
+| Difficulty | First ordinary barrel on lower three / bottom | Encounters / descents | Average visible / peak occupied | Oil arrivals and unique shortcut barrels |
+| --- | --- | --- | --- | --- |
+| D1 | 13.37–14.83 s / 18.15–21.42 s | 183–217 / 22–30 | 3.29–3.70 / 6 | 12–13 arrivals and 8–13 of 19 releases |
+| D4 | 9.30–11.37 s / 12.70–16.03 s | 148–177 / 56–66 | 3.02–3.43 / 5–6 | 16–17 arrivals and 18–19 of 24 releases |
+
+The combined layout reached the bottom ahead of the tuning-only control for every measured seed. The seeded observer holds a scripted bottom-deck position and steering input, so these figures measure pressure in a repeatable fixture. The production regression separately checks that the opening blue barrel produces the oil ignition and fireball events. [Synchronization audit](SYNCHRONIZATION_AUDIT.md)
+
 ## Measured project behavior
 
 Windows UCRT64, 60 fixed updates per second. These values describe scripted project fixtures. The annotated arcade code provides mechanism and selected frame counts, and the internal coordinates, render assumptions, and timing differ.

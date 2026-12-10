@@ -34,7 +34,7 @@ void completeClimb() {
     const auto issues = validateStageConfiguration(level, authored.barrels, authored.combat, authored.markers);
     for (const auto& issue : issues) std::cerr << issue << '\n';
     check(issues.empty(), "new-game level passes configuration validation");
-    check(level.platforms.size() == 6 && level.ladders.size() == 15,
+    check(level.platforms.size() == 6 && level.ladders.size() == 19,
           "new game has its own complete six-floor climb");
     check(&level != &movementLab(), "new game and the movement demo use separate level data");
 
@@ -107,30 +107,42 @@ void barrelsUseAllFloors() {
 
 void additionalLaddersKeepChanceRouting() {
     const auto& authored = girderStage();
-    StageGameplay gameplay;
-    std::vector<GameplayEvent> events;
-    authored.load(gameplay, events);
-    check(gameplay.combat().oilDrums().front().lit(),
-          "the first level starts with the oil lit so the existing random ladder gates apply");
     const auto& level = authored.geometry;
+    check(authored.barrels.routing.eligibleLadders.size() == level.ladders.size(),
+          "all authored ladders are registered with barrel steering");
     std::mt19937 random(3150);
     int full = 0;
     int broken = 0;
+    int climbableStubs = 0;
+    std::size_t expectedIndex = 0;
     for (const auto index : authored.barrels.routing.eligibleLadders) {
+        check(index == expectedIndex++, "barrel ladder indices are unique and follow the authored list");
         const auto& ladder = level.ladders.at(index);
+        for (std::size_t row = 0; row + 1 < level.platforms.size(); ++row) {
+            const auto& lower = level.platforms[row];
+            const auto& upper = level.platforms[row + 1];
+            if (lower.heightAt(ladder.centerX) != ladder.bottomY || upper.heightAt(ladder.centerX) != ladder.topY) continue;
+            for (std::size_t next = index + 1; next < level.ladders.size(); ++next) {
+                const auto& other = level.ladders[next];
+                if (lower.heightAt(other.centerX) != other.bottomY || upper.heightAt(other.centerX) != other.topY) continue;
+                check(std::abs(ladder.centerX - other.centerX) >= (ladder.width + other.width) / 2,
+                      "ladders connecting the same decks have separate interaction columns");
+            }
+        }
         if (ladder.connected()) {
             ++full;
             continue;
         }
         ++broken;
-        check(!ladder.playerClimbable && ladder.barrelPathOnIncomplete,
-              "half ladders are explicitly enabled barrel routes, not complete Mario shortcuts");
+        check(ladder.barrelPathOnIncomplete, "half ladders are explicitly enabled barrel routes");
+        if (ladder.playerClimbable) ++climbableStubs;
         auto fixture = level;
         fixture.playerSpawn = {ladder.centerX, ladder.bottomY};
         Player player;
         player.reset(fixture);
         player.update({0, -1}, fixture, tick);
-        check(player.state() != PlayerState::Climbing, "Mario cannot climb an authored upper stub from the floor");
+        check((player.state() == PlayerState::Climbing) == ladder.playerClimbable,
+              "only climbable lower stubs accept Mario from the floor");
         int descents = 0;
         int passes = 0;
         for (int trial = 0; trial < 512; ++trial) {
@@ -149,7 +161,159 @@ void additionalLaddersKeepChanceRouting() {
         }
         check(descents > 0 && passes > descents, "broken ladder descents are possible but never forced for every barrel");
     }
-    check(full == 10 && broken == 5, "the first level has ten full ladders and five half ladders");
+    check(full == 11 && broken == 8 && climbableStubs == 2,
+          "the combined board has alternate full climbs, upper stubs, and climbable lower stubs");
+}
+
+void newLadderConnections() {
+    const auto& board = girderStage();
+    auto geometry = board.geometry;
+    const auto& lower = geometry.platforms.front();
+    const auto& stub = geometry.ladders[15];
+    Player player;
+    geometry.playerSpawn = {stub.centerX, lower.heightAt(stub.centerX)};
+    player.reset(geometry);
+    for (int frame = 0; frame < 150; ++frame) player.update({0, -1}, geometry, tick);
+    check(player.activeLadder() == 15 && player.feet().y == stub.accessibleTopY() &&
+          player.feet().y > stub.topY && stub.barrelPathOnIncomplete,
+          "the production lower stub stops Mario below its supported barrel entrance");
+    geometry.playerSpawn = {stub.centerX, stub.topY};
+    player.reset(geometry);
+    player.update({0, 1}, geometry, tick);
+    check(!player.activeLadder() && player.grounded(), "Mario cannot enter the incomplete link from above");
+
+    const auto& alternate = geometry.ladders[7];
+    geometry.playerSpawn = {alternate.centerX, alternate.bottomY};
+    player.reset(geometry);
+    for (int frame = 0; frame < 150; ++frame) player.update({0, -1}, geometry, tick);
+    check(alternate.connected() && player.grounded() && player.feet().y == alternate.topY,
+          "the added complete route connects two real production girders");
+    for (const auto index : board.combat.fireballLadders) {
+        check(geometry.ladders[index].connected(), "the oil fireball is limited to complete routes");
+    }
+}
+
+struct Pressure {
+    double lowerThree = 0;
+    double bottom = 0;
+    int encounters = 0;
+    int descents = 0;
+    std::size_t released = 0;
+    std::size_t peak = 0;
+    double average = 0;
+    int oil = 0;
+    std::set<std::size_t> shortcutBarrels;
+};
+
+Pressure measurePressure(int seed, int difficulty, bool originalLadders, bool originalTuning) {
+    auto stage = girderStage();
+    HazardConfig config;
+    config.seed = seed;
+    if (originalLadders) {
+        stage.geometry.ladders.resize(5);
+        stage.barrels.routing.eligibleLadders.resize(5);
+    }
+    if (originalTuning) {
+        config.maxActive = 4;
+        config.barrel.rollingSpeed = 43;
+        config.barrel.slopeSpeedFactor = 28;
+        const double scale = 1.0 - 0.075 * (difficulty - 1);
+        config.thrower.minReleaseInterval /= scale;
+        config.thrower.maxReleaseInterval /= scale;
+    }
+    BarrelHazards barrels(config);
+    barrels.reset(stage.barrels);
+    Player player;
+    HazardInput input;
+    input.difficulty = difficulty;
+    std::vector<GameplayEvent> events;
+    Pressure result;
+    constexpr int frames = 3600;
+    for (int frame = 1; frame <= frames; ++frame) {
+        constexpr std::array anchors{89.0, 145.0, 76.0, 152.0};
+        const auto i = (frame / 150) % anchors.size();
+        auto geometry = stage.geometry;
+        const double x = anchors[i];
+        geometry.playerSpawn = {x, geometry.platforms.front().heightAt(x)};
+        player.reset(geometry);
+        input.horizontal = i % 2 ? 1 : -1;
+        events.clear();
+        barrels.update(stage.geometry, stage.barrels, player, player, tick, events, input);
+        for (const auto& event : events) {
+            if (event.type == GameplayEventType::BlueBarrelReachedOil) input.oilLit = true;
+            if (event.type == GameplayEventType::BlueBarrelReachedOil ||
+                event.type == GameplayEventType::BarrelConsumedByOil) ++result.oil;
+            if (event.type == GameplayEventType::BarrelSpawned) ++result.released;
+        }
+        for (const auto& trace : barrels.tickDecisions()) {
+            const auto& decision = trace.decision;
+            if (decision.reason != LadderReason::Invalid) ++result.encounters;
+            if (!decision.descends()) continue;
+            ++result.descents;
+            if (decision.ladderIndex >= 5) result.shortcutBarrels.insert(trace.barrelId);
+        }
+        for (const auto& barrel : barrels.barrels()) {
+            if (barrel.color() != BarrelColor::Wood || barrel.trajectory() != BarrelTrajectory::Rolling) continue;
+            const auto feet = barrel.contact();
+            for (std::size_t row = 0; row < 3; ++row) {
+                const auto& deck = stage.geometry.platforms[row];
+                if (feet.x < deck.left.x || feet.x > deck.right.x ||
+                    std::abs(feet.y - deck.heightAt(feet.x)) > 0.000001) continue;
+                if (result.lowerThree == 0) result.lowerThree = frame * tick;
+                if (result.bottom == 0 && row == 0) result.bottom = frame * tick;
+            }
+        }
+        result.peak = std::max(result.peak, barrels.occupiedSlots());
+        result.average += barrels.barrels().size();
+    }
+    result.average /= frames;
+    return result;
+}
+
+void pressureAndOil() {
+    const auto& authored = girderStage();
+    for (const int difficulty : {1, 4}) {
+        for (const int seed : {17, 902, 3150}) {
+            const auto old = measurePressure(seed, difficulty, true, true);
+            const auto control = measurePressure(seed, difficulty, true, false);
+            const auto updated = measurePressure(seed, difficulty, false, false);
+            check(updated.peak <= 10 && updated.oil > 0 && updated.bottom > 0 && updated.lowerThree > 0,
+                  "updated hazard pressure reaches the lower stage and respects occupied capacity");
+            check(old.bottom > updated.bottom && old.lowerThree > updated.lowerThree,
+                  "ordinary barrels reach the lower floors sooner than the baseline");
+            check(!updated.shortcutBarrels.empty() && updated.descents > 0,
+                  "the new routes can induce real shortcuts");
+            const auto row = [](const Pressure& p) {
+                std::cout << p.lowerThree << '/' << p.bottom << ' ' << p.encounters << '/' << p.descents
+                          << ' ' << p.average << '/' << p.peak << ' ' << p.oil << ' '
+                          << p.shortcutBarrels.size() << '/' << p.released;
+            };
+            std::cout << "D" << difficulty << " seed " << seed << " baseline ";
+            row(old);
+            std::cout << " tuning only ";
+            row(control);
+            std::cout << " expanded ";
+            row(updated);
+            std::cout << '\n';
+        }
+    }
+
+    StageGameplay gameplay;
+    std::vector<GameplayEvent> events;
+    authored.load(gameplay, events);
+    check(gameplay.movePlayerForTest(authored.geometry, {96, authored.geometry.platforms[0].heightAt(96)}),
+          "test observer starts away from the oil");
+    bool ignited = false;
+    bool fireball = false;
+    for (int frame = 0; frame < 370; ++frame) {
+        events.clear();
+        gameplay.update(authored.geometry, authored.barrels, {}, {}, tick, events);
+        for (const auto& event : events) {
+            ignited |= event.type == GameplayEventType::OilDrumIgnited;
+            fireball |= event.type == GameplayEventType::FireballSpawned;
+        }
+    }
+    check(ignited && fireball, "the production blue opener both ignites the drum and emits a fireball");
 }
 } // namespace
 
@@ -159,6 +323,8 @@ int main() {
         completeClimb();
         barrelsUseAllFloors();
         additionalLaddersKeepChanceRouting();
+        newLadderConnections();
+        pressureAndOil();
         std::cout << "Passed menu targets, full girder climb, pickups, rescue, retry and barrel route.\n";
         return 0;
     } catch (const std::exception& error) {

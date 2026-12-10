@@ -1,5 +1,9 @@
 # Phase 7A production integration
 
+## Synchronization audit
+
+PR #20 combined production Boltworks and expanded Demo with the teammate's alternate ladders and score popups. The audit restores a single active stage-loading path, retains accepted score popups in New Game, and verifies the shared physics and ladder registration. [Current synchronization report](SYNCHRONIZATION_AUDIT.md)
+
 ## Phase 7D-B update
 
 The linear New Game order is Girder Climb, Hoist Yard, and Boltworks. The provider's `BoardType` lets a future coordinator select or repeat those boards by identity. The production conveyor board, campaign order, height introduction, and bonus countdown remain open. Demo's selector uses those same providers independently of the New Game index.

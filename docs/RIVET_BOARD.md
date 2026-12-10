@@ -21,15 +21,15 @@ A route that reaches all eight starts on ladder X 36, then crosses the next thre
 
 ## Girder Climb
 
-The six surfaces and their slopes, object placements and main alternating ladder route are retained. The network expands from five to ten ladders, all registered in barrel routing. The first five indices continue to identify the main route. Added complete ladders are also authorized for fireballs. The original stage inspired the mix of complete and incomplete routes. [Arcade 25m reference](https://www.mariowiki.com/25m)
+The six surfaces and their slopes, object placements and main alternating ladder route are retained. The synchronized network has 19 ladders, all registered in barrel routing. The first five indices continue to identify the main route. All 11 complete ladders are authorized for fireballs. The original stage inspired the mix of complete and incomplete routes. [Synchronization audit](SYNCHRONIZATION_AUDIT.md) · [Arcade 25m reference](https://www.mariowiki.com/25m)
 
-| Index | X | Faces | Type |
-| --- | ---: | --- | --- |
-| 5 | 76 | Bottom and second decks | Climbable lower stub, barrel descent |
-| 6 | 145 | Second and third decks | Complete, player/fireball/barrel route |
-| 7 | 89 | Third and fourth decks | Broken upper section, barrels only |
-| 8 | 152 | Fourth and fifth decks | Climbable lower stub, barrel descent |
-| 9 | 122 | Fifth and top decks | Complete, player/fireball/barrel route |
+| Deck pair | Original complete X | Alternate complete X | Upper stub X | Climbable lower stub X |
+| --- | ---: | --- | --- | --- |
+| Bottom and second | 180 | 76 | 128 | 88 |
+| Second and third | 44 | 148 | 96 | — |
+| Third and fourth | 180 | 76 | 89, 128 | — |
+| Fourth and fifth | 44 | 148 | 96 | 164 |
+| Fifth and top | 180 | 76, 114 | 128 | — |
 
 All endpoints follow their sloped supports. The lower stubs expose 13 px of climbable ladder from below. The blue opener now has a configured oil-to-fireball link at X 27 of the starting deck. Oil capacity checks and the existing hammer and collectible events continue through the shared gameplay systems. For measured arrival and population comparisons, see [Arcade accuracy](ARCADE_ACCURACY.md#phase-7d-b-timing-and-barrel-pressure).
 

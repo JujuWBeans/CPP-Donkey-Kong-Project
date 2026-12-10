@@ -32,14 +32,28 @@ const LevelDefinition& Application::laboratory() const {
         movement.completion = movementLabDeparture();
 
         const auto& conveyor = conveyorLab();
-        definitions[1] = {"C++ Kong | Conveyor Lab", conveyor.geometry, conveyor.barrels,
-            conveyor.combat, conveyor.markers, conveyor.conveyors, {}, {}, Music::Conveyor, conveyor.departure};
-        definitions[1].board = BoardType::Conveyors;
+        auto& belts = definitions[1];
+        belts.name = "C++ Kong | Conveyor Lab";
+        belts.geometry = conveyor.geometry;
+        belts.barrels = conveyor.barrels;
+        belts.combat = conveyor.combat;
+        belts.markers = conveyor.markers;
+        belts.conveyors = conveyor.conveyors;
+        belts.music = Music::Conveyor;
+        belts.completion = conveyor.departure;
+        belts.board = BoardType::Conveyors;
 
         const auto& elevator = elevatorLab();
-        definitions[2] = {"C++ Kong | Elevator Lab", elevator.geometry, elevator.barrels,
-            elevator.combat, elevator.markers, {}, elevator.elevators, {}, Music::Elevator, elevator.departure};
-        definitions[2].board = BoardType::Elevators;
+        auto& lifts = definitions[2];
+        lifts.name = "C++ Kong | Elevator Lab";
+        lifts.geometry = elevator.geometry;
+        lifts.barrels = elevator.barrels;
+        lifts.combat = elevator.combat;
+        lifts.markers = elevator.markers;
+        lifts.elevators = elevator.elevators;
+        lifts.music = Music::Elevator;
+        lifts.completion = elevator.departure;
+        lifts.board = BoardType::Elevators;
 
         const auto& rivet = rivetLab();
         auto& bridge = definitions[3];

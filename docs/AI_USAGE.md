@@ -131,6 +131,12 @@ The student brief requested a production eight-rivet level, additions to the exi
 
 Codex authored the original Boltworks geometry and visual palette, added production ladder routes and the oil-to-fireball link, implemented arcade-rate ground cycles and occupied barrel reservations, and wired developer panels and commands through the existing application. Codex added reproducible barrel pressure measurements and tests for stage traversal, spawn validation, automatic scheduling and cleanup. The updated Windows UCRT64 build passed all 17 CTest suites. The native checks used the regular build for the Demo selectors and controls and a temporary input replay for the full Boltworks clear. The replay informed the position of the final heart and reunion below the lives display. [Stage and integration notes](RIVET_BOARD.md) · [Developer controls](DEVELOPER_DEMO.md)
 
+## Synchronization audit
+
+The student brief requested a Git and regression audit after parallel development. Codex inspected local history and the historical combined diff, verified live GitHub refs and PR #20, and reproduced the application compile failure. Codex restored the active stage loader and Demo isolation, combined the production ladder routes, and reinstated the documented walking and gravity defaults. The teammate's accepted score awards, popups and their tests were preserved. Codex combined both ladder regression suites, checked stable board identities and repeated provider loading, and measured the revised ladder network with the existing seeded pressure harness. [Audit evidence and validation](SYNCHRONIZATION_AUDIT.md)
+
+Codex ran fresh Windows Debug and Release builds, the 18-suite CTest regression in each configuration, the audio-device smoke test, and a hash comparison of the 28 staged WAVs. Native checks exercised the regular executable for startup, score display, Demo switching and isolation, death, Game Over and restart. Temporary tick-driven native replays completed the production elevator and rivet boards.
+
 ## Student contribution log
 
 Each student can record dated entries describing their own design decisions, code or documentation contributions, review findings, and tests they actually ran. Include files or commit IDs when available.

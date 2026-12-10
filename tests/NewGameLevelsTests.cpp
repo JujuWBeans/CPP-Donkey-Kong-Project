@@ -3,6 +3,7 @@
 #include "ui/GameSession.hpp"
 
 #include <iostream>
+#include <set>
 #include <stdexcept>
 
 namespace {
@@ -13,8 +14,10 @@ void check(bool condition, const char* reason) {
 void registeredLevelsAreValid() {
     const auto& levels = newGameLevels();
     check(!levels.empty(), "New Game always has a starting level");
+    std::set<BoardType> registered;
     for (const auto& level : levels) {
         check(!level.name.empty(), "each level has a window title");
+        check(registered.insert(level.board).second, "each production board identity has one provider");
         const auto issues = validateStageConfiguration(level.geometry, level.barrels, level.combat,
             level.markers, level.conveyors, level.elevators, level.rivets);
         for (const auto& issue : issues) std::cerr << level.name << ": " << issue << '\n';
@@ -27,6 +30,8 @@ void registeredLevelsAreValid() {
         if (level.defeat) check(gameplay.rivets().kong().has_value(), "a defeat cue needs an authored Kong");
         else check(gameplay.startSequence(level.completion, level.barrels), "the authored completion cue can run");
     }
+    check(registered.count(BoardType::Barrels) && registered.count(BoardType::Elevators) &&
+          registered.count(BoardType::Rivets), "existing production boards remain registered");
 }
 
 void addLevelWithoutChangingTheRuntime() {
@@ -35,7 +40,8 @@ void addLevelWithoutChangingTheRuntime() {
     next.geometry = {{0, 0, 224, 256}, {60, 200}, {{{12, 200}, {210, 200}}}, {}};
     next.markers.collectibles = {{CollectibleKind::Hat, {60, 192}}};
     next.markers.goals = {{{56, 199, 8, 3}, 0}};
-    const std::vector<LevelDefinition> levels{newGameLevels().front(), next};
+    const auto& first = newGameLevels().front();
+    const std::vector<LevelDefinition> levels{first, next, first};
     StageGameplay gameplay;
     ui::GameSession session;
     std::vector<GameplayEvent> events;
@@ -66,7 +72,12 @@ void addLevelWithoutChangingTheRuntime() {
     session.beginLife();
     check(session.levelIndex() == 1 && session.lives() == 3 && session.score() == 2500,
           "death retries the current level without resetting the run");
-    check(!session.hasNextLevel(levels.size()) && !session.advanceLevel(levels.size()) && session.levelIndex() == 1,
+    check(session.advanceLevel(levels.size()) && session.levelIndex() == 2, "a later slot can reuse an earlier board");
+    levels[session.levelIndex()].load(gameplay, events);
+    check(gameplay.barrels().emitters().size() == first.barrels.throwers.size() &&
+          gameplay.objectives().collectibles().size() == first.markers.collectibles.size() &&
+          session.lives() == 3 && session.score() == 2500, "a repeated provider restores fresh state with run totals intact");
+    check(!session.hasNextLevel(levels.size()) && !session.advanceLevel(levels.size()) && session.levelIndex() == 2,
           "clearing the last level cannot advance past the list");
     session.reset();
     check(session.levelIndex() == 0 && session.lives() == 3 && session.score() == 0, "New Game returns to level one");
