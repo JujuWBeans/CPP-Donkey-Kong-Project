@@ -32,7 +32,7 @@ void completeClimb() {
     const auto issues = validateStageConfiguration(level, authored.barrels, authored.combat, authored.markers);
     for (const auto& issue : issues) std::cerr << issue << '\n';
     check(issues.empty(), "new-game level passes configuration validation");
-    check(level.platforms.size() == 6 && level.ladders.size() == 5,
+    check(level.platforms.size() == 6 && level.ladders.size() == 15,
           "new game has its own complete six-floor climb");
     check(&level != &movementLab(), "new game and the movement demo use separate level data");
 
@@ -60,7 +60,9 @@ void completeClimb() {
         for (int i = 0; i < 240 && (x - stage.player().feet().x) * direction > 0.1; ++i) step({direction});
         check(std::abs(stage.player().feet().x - x) < 1.0, "reachable walk between ladders");
     };
-    for (const auto& ladder : level.ladders) {
+    // Follow the original route; appended ladders are alternate climbs or broken stubs.
+    for (std::size_t i = 0; i < 5; ++i) {
+        const auto& ladder = level.ladders[i];
         walkTo(ladder.centerX);
         for (int i = 0; i < 120 && stage.player().feet().y > ladder.topY + 0.00001; ++i) step({0, -1});
         check(stage.player().grounded() && std::abs(stage.player().feet().y - ladder.topY) < 0.00001,
@@ -100,6 +102,53 @@ void barrelsUseAllFloors() {
     }
     for (const auto reached : visited) check(reached, "barrels reach every floor instead of falling outside the stage");
 }
+
+void additionalLaddersKeepChanceRouting() {
+    const auto& authored = girderStage();
+    StageGameplay gameplay;
+    std::vector<GameplayEvent> events;
+    authored.load(gameplay, events);
+    check(gameplay.combat().oilDrums().front().lit(),
+          "the first level starts with the oil lit so the existing random ladder gates apply");
+    const auto& level = authored.geometry;
+    std::mt19937 random(3150);
+    int full = 0;
+    int broken = 0;
+    for (const auto index : authored.barrels.routing.eligibleLadders) {
+        const auto& ladder = level.ladders.at(index);
+        if (ladder.connected()) {
+            ++full;
+            continue;
+        }
+        ++broken;
+        check(!ladder.playerClimbable && ladder.barrelPathOnIncomplete,
+              "half ladders are explicitly enabled barrel routes, not complete Mario shortcuts");
+        auto fixture = level;
+        fixture.playerSpawn = {ladder.centerX, ladder.bottomY};
+        Player player;
+        player.reset(fixture);
+        player.update({0, -1}, fixture, tick);
+        check(player.state() != PlayerState::Climbing, "Mario cannot climb an authored upper stub from the floor");
+        int descents = 0;
+        int passes = 0;
+        for (int trial = 0; trial < 512; ++trial) {
+            const double x = ladder.centerX - 1;
+            double top = ladder.topY;
+            for (const auto& surface : level.platforms) {
+                if (ladder.centerX >= surface.left.x && ladder.centerX <= surface.right.x &&
+                    std::abs(surface.heightAt(ladder.centerX) - ladder.topY) < 0.00001) top = surface.heightAt(x);
+            }
+            Barrel barrel(1, {x, top}, 1, level, {});
+            const auto decision = barrel.update(level, authored.barrels.routing, {}, random, 0.05,
+                {{ladder.centerX + 20, ladder.bottomY}, 0, 1, true});
+            check(decision && decision->ladderIndex == index, "the added half ladder uses the existing center-crossing decision");
+            if (barrel.state() == BarrelState::DescendingLadder) ++descents;
+            else if (barrel.state() == BarrelState::Rolling) ++passes;
+        }
+        check(descents > 0 && passes > descents, "broken ladder descents are possible but never forced for every barrel");
+    }
+    check(full == 10 && broken == 5, "the first level has ten full ladders and five half ladders");
+}
 } // namespace
 
 int main() {
@@ -107,6 +156,7 @@ int main() {
         menuTargets();
         completeClimb();
         barrelsUseAllFloors();
+        additionalLaddersKeepChanceRouting();
         std::cout << "Passed menu targets, full girder climb, pickups, rescue, retry and barrel route.\n";
         return 0;
     } catch (const std::exception& error) {

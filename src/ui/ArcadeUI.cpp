@@ -118,6 +118,36 @@ void drawHud(std::uint64_t score, int lives) {
     }
 }
 
+void drawScorePopups(const ScorePopups& popups) {
+    for (const auto& popup : popups.active()) {
+        const auto label = "+" + std::to_string(popup.points);
+        const int width = static_cast<int>(label.size()) * 6 - 1;
+        const auto position = popup.position();
+        const int x = static_cast<int>(std::round(std::clamp(position.x - width / 2.0, 2.0, 222.0 - width)));
+        const int y = static_cast<int>(std::round(std::clamp(position.y, 43.0, 245.0)));
+        const double alpha = popup.opacity();
+        const auto color = [alpha](int r, int g, int b) {
+            return al_map_rgba(static_cast<unsigned char>(r * alpha),
+                               static_cast<unsigned char>(g * alpha),
+                               static_cast<unsigned char>(b * alpha),
+                               static_cast<unsigned char>(255 * alpha));
+        };
+        const auto outline = color(6, 9, 20);
+        for (int dy = -1; dy <= 1; ++dy) {
+            for (int dx = -1; dx <= 1; ++dx) {
+                if (dx || dy) text(label, x + dx, y + dy, outline);
+            }
+        }
+        const auto ink = color(255, 255, 255);
+        text(label, x, y, ink);
+        if (popup.age < 0.12) {
+            const int sparkleX = x + width + 4;
+            al_draw_line(sparkleX - 2, y + 3, sparkleX + 2, y + 3, ink, 1);
+            al_draw_line(sparkleX, y + 1, sparkleX, y + 5, ink, 1);
+        }
+    }
+}
+
 void drawPaused() {
     // Draw only glyph pixels: the world remains visible through the entire logo.
     centered("PAUSED", 119, al_map_rgb(8, 11, 20), 3);
