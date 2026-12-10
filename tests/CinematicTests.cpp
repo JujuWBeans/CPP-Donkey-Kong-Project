@@ -136,6 +136,10 @@ void ordinaryBoardsUseTheirOwnAnchors() {
     for (const auto& board : newGameLevels()) {
         if (board.board == Board::Barrels) checkDeparture(board, board.barrels.throwers.front().feet);
         if (board.board == Board::Elevators) checkDeparture(board, board.elevators.kong->feet);
+        if (board.board == Board::Conveyors) {
+            const auto& placement = *board.conveyors.kong;
+            checkDeparture(board, {placement.startX, board.geometry.platforms[placement.platform].heightAt(placement.startX)});
+        }
     }
     const auto& lab = conveyorLab();
     LevelDefinition conveyor;

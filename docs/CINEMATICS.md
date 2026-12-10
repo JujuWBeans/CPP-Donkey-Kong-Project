@@ -22,7 +22,7 @@ The starting point was `0577c5f`, with the expanded Girder Climb ladders, score 
 | 4 | Barrels → Conveyors → Barrels → Elevators → Rivets |
 | 5 and later | Barrels → Conveyors → Barrels → Elevators → Barrels → Rivets |
 
-The shipping campaign skips the unavailable Conveyor slots. Height starts at 25 m, advances once per played board and tops out at 150 m. A retry uses the current height and board and preserves the run score with the life already spent. The gauge shows a separate cycle number and destination because the same board can be visited at several heights. Internal hazard difficulty remains a separate input. [US order and height labels](https://www.ataricompendium.com/game_library/easter_eggs/arcade/arcadedonkeykong.html) · [Annotated progression and height state](https://computerarcheology.com/Arcade/DonkeyKong/RAMUse.html)
+All four providers are now registered. Mixing Yard fills the conveyor slot from cycle 3. Height starts at 25 m, advances once per played board and tops out at 150 m. A retry uses the current height and board and preserves the run score with the life already spent. The gauge shows a separate cycle number and destination because the same board can be visited at several heights. Internal hazard difficulty remains a separate input. [US order and height labels](https://www.ataricompendium.com/game_library/easter_eggs/arcade/arcadedonkeykong.html) · [Annotated progression and height state](https://computerarcheology.com/Arcade/DonkeyKong/RAMUse.html)
 
 ## Opening and completion timing
 
@@ -38,6 +38,7 @@ Night Shift uses the project's original pixel art. Kong carries Pauline up a sid
 | Ascent Record | 108 ticks / 1.80 s | Introduction track and then the board load |
 | Girder Climb | 192 ticks / 3.20 s | Live Kong origin, top-deck approach, pickup and return up the maintenance ladder |
 | Conveyor Lab, Hoist Yard | 90 ticks / 1.50 s each | Current conveyor or lift-board position and the board's configured departure |
+| Mixing Yard | 159 ticks / 2.65 s | Current upper-belt position, rescue signal and an exit from the lookout |
 | Boltworks | 159 ticks / 2.65 s | 18 tick hold, 51 tick collapse and fall, 24 tick impact hold, 66 tick reunion |
 
 These are project timings and authored choreography. The annotated US listing documents 32 hardware frames for individual ordinary interlude pose holds, about 0.528 s at 60.606 Hz. It also documents distinct board handlers, a bounded index from 0 through 5, and an opening flag that death clears before another height interlude. The project plays the full opening only for a fresh run. Individual historical opening, fall and interlude durations were not measured against footage. [Opening and retry selection](https://computerarcheology.com/Arcade/DonkeyKong/Code.html#clearScreenAndSelectIntro) · [Board-specific interlude](https://computerarcheology.com/Arcade/DonkeyKong/Code.html#dispatchBoardClearedInterlude) · [Arcade machine timing](https://adb.arcadeitalia.net/dettaglio_mame.php?game_name=dkong)
@@ -54,7 +55,7 @@ The Windows UCRT64 build passed all 19 suites. The graphical Windows run showed 
 
 For a graphical follow-up, clear Girder Climb and all eight Boltworks fasteners in a live run. Observe the transition into cycle 2, then lose a life and check that the height stays fixed. In Demo, preview each sequence, verify the phase and origin readouts, and open F4 and F9 after closing a preview.
 
-Developer 2 can add the production conveyor by registering its `LevelDefinition` with `BoardType::Conveyors` in `src/levels/NewGameLevels.cpp`. Configure Kong's path, Pauline, the goal and its `CharacterCue` in that provider. Coordinate bonus policy, difficulty mapping and high scores in `GameSession` and `Application`. [Level configuration](LEVEL_INTEGRATION.md) · [Collaboration](COLLABORATION.md)
+Mixing Yard supplies Kong's travel bounds, Pauline, the goal and its `CharacterCue` through its `BoardType::Conveyors` provider. Production and Conveyor Completion in Demo use this setup. Coordinate bonus policy, difficulty mapping and high scores in `GameSession` and `Application`. [Conveyor board](CONVEYOR_BOARD.md) · [Collaboration](COLLABORATION.md)
 
 ## File map
 

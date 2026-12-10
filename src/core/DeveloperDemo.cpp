@@ -303,7 +303,7 @@ bool Application::handleDemoKey(int key, AudioDirector& audio, ALLEGRO_DISPLAY* 
 void Application::drawDemo() const {
     if (state_ == State::DemoSelect) {
         ui::drawDeveloperPanel("DEMO SELECT", {"GIRDER CLIMB",
-            productionIndex(BoardType::Conveyors) ? "PRODUCTION CONVEYOR" : "CONVEYOR UNAVAILABLE",
+            productionIndex(BoardType::Conveyors) ? "MIXING YARD" : "CONVEYOR UNAVAILABLE",
             "HOIST YARD", "BOLTWORKS", "MOVEMENT LAB", "CONVEYOR LAB", "ELEVATOR LAB", "RIVET LAB",
             "SPRITE VIEWER", "SEQUENCE VIEWER", "MAIN MENU"}, demoSelection_,
             demoStatus_.empty() ? "UP/DOWN  ENTER OR CLICK" : demoStatus_);

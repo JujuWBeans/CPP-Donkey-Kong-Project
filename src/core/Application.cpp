@@ -832,16 +832,19 @@ void Application::renderWorld() const {
     const auto& level = gameplay_.geometry(authored);
     const auto& sequence = gameplay_.objectives().sequence();
     const bool showGuides = demoMode_ && showCollision_;
+    const auto& course = stageBarrels();
+    const bool mixingYard = currentLevel().environment == StageEnvironment::MixingYard;
     if (currentLevel().environment == StageEnvironment::HoistYard) {
         drawHoistYard(level, gameplay_.elevators().course());
+    } else if (mixingYard) {
+        drawMixingYard(level, course.oilDrums);
     } else {
         drawMovementLab(level, currentLevel().environment == StageEnvironment::Boltworks);
     }
     // Each renderer reads its own course; empty courses draw nothing.
-    drawConveyors(level, gameplay_.conveyors(), showGuides);
+    drawConveyors(level, gameplay_.conveyors(), showGuides, mixingYard);
     drawElevatorStage(level, gameplay_.elevators(), showGuides);
     drawRivets(gameplay_.rivets(), level, showGuides);
-    const auto& course = stageBarrels();
     for (std::size_t i = 0; i < course.oilDrums.size(); ++i) {
         drawOilDrum(course.oilDrums[i], gameplay_.combat().oilDrums()[i], gameplay_.combat().oilFlameRegion(i));
     }

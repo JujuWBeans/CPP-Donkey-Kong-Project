@@ -1,12 +1,12 @@
 # Developer Demo
 
-Choose **Demo** from the main menu. Select with arrows or W/S and Enter, or click a row. The production choices use the same `LevelDefinition` as New Game. Girder Climb, Hoist Yard, and Boltworks are playable. The production conveyor board is currently unavailable. The four labeled laboratories remain available, including the Conveyor Lab.
+Choose **Demo** from the main menu. Select with arrows or W/S and Enter, or click a row. Girder Climb, Mixing Yard, Hoist Yard and Boltworks use the same `LevelDefinition` as New Game. The four labeled laboratories remain available, including the Conveyor Lab.
 
 | Control | Action |
 | --- | --- |
 | F1 | Show or close the controls and hazard count panel. |
 | F2 | Open the board selector. Escape leaves the selector for the main menu. |
-| Home, F6, F7, F8 | Load Girder Climb, conveyors, Hoist Yard, or Boltworks. F6 loads the Conveyor Lab while the production board is unavailable. |
+| Home, F6, F7, F8 | Load Girder Climb, Mixing Yard, Hoist Yard or Boltworks. |
 | F3 | Draw collision and ladder guides, and show stage-specific telemetry in the window title. |
 | F4 | Open the live spawn panel. |
 | P, F5 | Pause or resume. Each F5 press while paused runs one fixed update. Hold a direction or press Space before stepping to test input, or step a character sequence. |

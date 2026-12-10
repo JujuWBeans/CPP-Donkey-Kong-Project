@@ -34,6 +34,7 @@ pkg_check_modules(ALLEGRO REQUIRED IMPORTED_TARGET allegro-5>=5.2 allegro_primit
 pkg_check_modules(ALLEGRO_AUDIO REQUIRED IMPORTED_TARGET allegro_audio-5 allegro_acodec-5)
 
 add_library(arcade_gameplay STATIC
+    src/levels/ConveyorBoard.cpp
     src/levels/ElevatorBoard.cpp
     src/levels/RivetBoard.cpp
     src/levels/GirderStage.cpp
@@ -145,6 +146,9 @@ if(BUILD_TESTING)
     add_executable(conveyor_tests tests/ConveyorTests.cpp)
     target_link_libraries(conveyor_tests PRIVATE arcade_gameplay)
     add_test(NAME conveyor_stage COMMAND conveyor_tests)
+    add_executable(conveyor_board_tests tests/ConveyorBoardTests.cpp)
+    target_link_libraries(conveyor_board_tests PRIVATE arcade_gameplay)
+    add_test(NAME conveyor_board COMMAND conveyor_board_tests)
     add_executable(elevator_tests tests/ElevatorTests.cpp)
     target_link_libraries(elevator_tests PRIVATE arcade_gameplay)
     add_test(NAME elevator_stage COMMAND elevator_tests)

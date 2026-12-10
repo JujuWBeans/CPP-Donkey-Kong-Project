@@ -31,6 +31,8 @@ For Phase 7D-B, Developer 1 owns the Boltworks production geometry, Firefox pres
 
 For Phase 7D-C, Developer 1 owns sequence art, timing and Demo previews. Review the coordinator change in `src/ui/GameSession.cpp` and screen handoffs in `src/core/Application.cpp` with Developer 2. The production conveyor provider, campaign difficulty policy and completion bonus belong to Developer 2. The Girder Climb change attaches cinematic anchors to the existing top deck. [Cinematic handoff](CINEMATICS.md)
 
+Phase 7D-C.1 moves the Mixing Yard production layout and conveyor presentation to Developer 1 for joint review. Developer 2 retains campaign policy, scoring, lives, HUD, high scores and bonus. The fetched teammate branches carried no conveyor layout to recover. The new provider uses the shared course and existing campaign identifiers. [Mixing Yard handoff](CONVEYOR_BOARD.md)
+
 The production renderer can call `drawStageCombat` or use its separate object and foreground draws around the player. If a level configures a lethal oil flame, pass its region to `drawOilDrum` so the art follows the same boundary. The developer sprite preview uses F9. [Visual design and origins](VISUAL_DESIGN.md)
 
 For Phase 6B, Developer 2 can connect screen entry, stage selection, the bonus-warning flag, pause, focus and settings controls to the audio manager and director. Use the existing gameplay event batch, with one submission after each simulation update and sequence decision. Review the two new presentation facts and the optional `specialRelease` field if the production coordinator uses exhaustive event switches. Developer 1 owns the cues, mixer, synthesis generator and asset set. [Audio integration example](AUDIO.md#production-handoff)
