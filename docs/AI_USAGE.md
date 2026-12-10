@@ -101,6 +101,12 @@ The student-provided brief requested original arcade-inspired synthesis, audio f
 
 Codex wrote the C++ mixer, routing, lab controls, two test suites, deterministic synthesis generator and documentation. The generator wrote original short phrases and effects. The licensed WAVs contain only newly synthesized data, and rerunning the generator reproduced all WAV hashes. The Windows UCRT64 build and all nine CTest suites passed. Native Windows checks measured nonzero mixer data and verified pause, gain, priority and one-shot behavior. A live lab run exercised jumping, ignition, hammer pickup, pause and expiry, rescue preview, death and reset, stage and sprite preview transitions, volume and mute keys, and clean exit. A temporary asset copy with a missing effect and track verified continued playback setup. Subjective listening and native macOS remain unverified. [Audio design and provenance](AUDIO.md)
 
+## Phase 6C
+
+The student-provided brief requested a later-US arcade audit, fixed-step measurements, targeted fixes with deterministic regressions, and a separate production handoff. Codex audited the four gameplay labs and the level contracts, ran the nine baseline tests, and consulted the [annotated arcade listing](https://www.computerarcheology.com/Arcade/DonkeyKong/Code.html), [RAM notes](https://www.computerarcheology.com/Arcade/DonkeyKong/RAMUse.html), [MAME arcade driver](https://github.com/mamedev/mame/blob/master/src/mame/nintendo/dkong.cpp), and [arcade revision notes](https://www.ataricompendium.com/game_library/easter_eggs/arcade/arcadedonkeykong.html).
+
+Codex wrote the audit, handoff, corrections and regression assertions. The changes address the barrel steering mask, permanent broken ladders, spring impact boundaries, airborne hammer activation and stale clearance credit. Codex measured the executable behavior with fixed-step fixtures. It verified all nine CTest suites on Windows UCRT64, the audio device smoke test, and native scripted play across the labs, including 25m departure, lift riding and death, and the rivet reunion. The native runs used lab geometry. Native macOS and subjective listening remain unverified. [Audit and evidence](ARCADE_ACCURACY.md)
+
 ## Student contribution log
 
 Each student can record dated entries describing their own design decisions, code or documentation contributions, review findings, and tests they actually ran. Include files or commit IDs when available.

@@ -20,6 +20,7 @@ void Hammer::reset(const std::vector<Point>& positions) {
 void Hammer::clearAttack() {
     remaining_ = 0.0;
     elapsed_ = 0.0;
+    pendingPickup_.reset();
 }
 
 void Hammer::advance(double seconds, std::vector<GameplayEvent>& events) {
@@ -33,21 +34,28 @@ void Hammer::advance(double seconds, std::vector<GameplayEvent>& events) {
 }
 
 bool Hammer::collect(const Player& before, const Player& after, std::vector<GameplayEvent>& events) {
-    if (active() || after.state() == PlayerState::Climbing) {
+    if (active() || after.state() == PlayerState::Climbing || after.deathCause() != DeathCause::None) {
         return false;
     }
-    for (std::size_t i = 0; i < pickups_.size(); ++i) {
-        auto& pickup = pickups_[i];
-        if (pickup.available && sweptOverlap(before.hitbox(), after.hitbox(), pickup.hitbox(),
-                                             pickup.hitbox())) {
-            pickup.available = false;
-            remaining_ = config_.duration;
-            elapsed_ = 0.0;
-            events.push_back({GameplayEventType::HammerCollected, 0, i + 1});
-            return true;
+    if (!pendingPickup_) {
+        for (std::size_t i = 0; i < pickups_.size(); ++i) {
+            auto& pickup = pickups_[i];
+            if (pickup.available && sweptOverlap(before.hitbox(), after.hitbox(), pickup.hitbox(),
+                                                 pickup.hitbox())) {
+                pickup.available = false;
+                pendingPickup_ = i;
+                break;
+            }
         }
     }
-    return false;
+    if (!pendingPickup_ || !after.grounded()) {
+        return false;
+    }
+    remaining_ = config_.duration;
+    elapsed_ = 0.0;
+    events.push_back({GameplayEventType::HammerCollected, 0, *pendingPickup_ + 1});
+    pendingPickup_.reset();
+    return true;
 }
 
 HammerPose Hammer::pose() const {

@@ -78,6 +78,8 @@ ctest --test-dir build --output-on-failure
 
 The audio tests have no playback device requirement. For a separate device and asset check, run `./build/audio_manager_tests.exe --device` on Windows or `./build/audio_manager_tests --device` on macOS. CMake copies the WAVs into `build/assets/audio`. The game resolves that directory from its executable and can launch from another working directory. If audio is unavailable, gameplay continues in silence and the terminal shows the diagnostic. [Audio design and asset inventory](docs/AUDIO.md)
 
+The Phase 6C audit records later-US arcade reference behavior, project measurements, validation, and production integration questions. [Arcade accuracy audit](docs/ARCADE_ACCURACY.md) · [Teammate handoff](docs/ARCADE_ACCURACY_HANDOFF.md)
+
 Then launch the game and check the application and artwork:
 
 1. Press **F3**, then **R** with automatic throws enabled. Watch the blue barrel land, the oil ignite, and the first fireball emerge after its delay. Press **T** to pause automatic throws and **C** to feed another blue barrel to the drum. Compare with **Z**, which releases a regular barrel.

@@ -209,6 +209,30 @@ void ladderAtSlopeSeam() {
     check(player.grounded() && near(player.feet().x, 65) && near(player.feet().y, 173),
           "reenter from the other slope and dismount at the bottom seam");
 }
+
+void brokenLadder() {
+    LevelGeometry level{{0, 0, 224, 256}, {60, 160},
+                        {{{20, 96}, {140, 96}}, {{20, 160}, {140, 160}}},
+                        {{60, 10, 96, 160, true, false, true}}};
+    Player player;
+    player.reset(level);
+    steps(player, level, {0, -1}, 120);
+    check(player.state() == PlayerState::Climbing && near(player.feet().y, 128),
+          "a climbable broken ladder stops at its lower stub");
+    steps(player, level, {}, 15);
+    check(near(player.feet().y, 128) && near(player.velocity().y, 0), "waiting on a stub is stable");
+    steps(player, level, {0, 1}, 60);
+    check(player.grounded() && near(player.feet().y, 160), "reverse to the lower platform");
+
+    level.ladders.front().visibleTopY = 137;
+    player.reset(level);
+    steps(player, level, {0, -1}, 60);
+    check(near(player.feet().y, 137), "authored lower stub endpoint overrides the midpoint");
+    level.playerSpawn.y = 96;
+    player.reset(level);
+    steps(player, level, {0, 1}, 60);
+    check(player.grounded() && near(player.feet().y, 96), "no upper entry into a disconnected lower stub");
+}
 }  // namespace
 
 int main() {
@@ -218,6 +242,7 @@ int main() {
         sweptLandings();
         ladders();
         ladderAtSlopeSeam();
+        brokenLadder();
         std::cout << "Passed walking/jumping, slopes/edges, swept landings, and ladders.\n";
         return 0;
     } catch (const std::exception& error) {

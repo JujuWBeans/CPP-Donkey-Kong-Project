@@ -38,4 +38,5 @@ private:
     std::vector<HammerPickup> pickups_;
     double remaining_ = 0.0;
     double elapsed_ = 0.0;
+    std::optional<std::size_t> pendingPickup_;
 };

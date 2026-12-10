@@ -153,6 +153,8 @@ void BarrelHazards::update(const LevelGeometry& level, const BarrelCourse& cours
                                   static_cast<std::size_t>(drum - course.oilDrums.begin())});
             }
             barrel.consume();
+            clearedBarrels_.erase(std::remove(clearedBarrels_.begin(), clearedBarrels_.end(), barrel.id()),
+                                  clearedBarrels_.end());
             continue;
         }
         if (input.hammer && sweptOverlap(input.hammer->before, input.hammer->after,
@@ -160,6 +162,8 @@ void BarrelHazards::update(const LevelGeometry& level, const BarrelCourse& cours
             events.push_back({GameplayEventType::HazardDestroyedByHammer, barrel.id(), 0,
                               HazardKind::Barrel, DeathCause::None, barrel.contact()});
             barrel.consume();
+            clearedBarrels_.erase(std::remove(clearedBarrels_.begin(), clearedBarrels_.end(), barrel.id()),
+                                  clearedBarrels_.end());
             continue;
         }
         const bool endContact = overlaps(after.hitbox(), barrel.hitbox());

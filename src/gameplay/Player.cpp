@@ -225,9 +225,10 @@ void Player::moveInAir(const LevelGeometry& level, double seconds, const Platfor
 bool Player::enterLadder(int direction, const LevelGeometry& level) {
     for (std::size_t i = 0; i < level.ladders.size(); ++i) {
         const auto& ladder = level.ladders[i];
-        if (!ladder.playerClimbable || std::abs(feet_.x - ladder.centerX) > ladder.width / 2.0 ||
+        if (!ladder.playerClimbable || ladder.topY >= ladder.bottomY ||
+            std::abs(feet_.x - ladder.centerX) > ladder.width / 2.0 ||
             clampX(level, ladder.centerX) != ladder.centerX ||
-            (direction > 0 && ladder.visibleTopY && !ladder.connected())) {
+            (direction > 0 && !ladder.connected())) {
             continue;
         }
         const double entryY = direction < 0 ? ladder.bottomY : ladder.topY;
@@ -257,10 +258,11 @@ void Player::climb(int direction, const LevelGeometry& level, double seconds) {
             feet_ = followSurface(level, feet_, targetX);
         } else {
             // A rung can retract behind an attached player. Up waits for its return.
-            const double top = direction < 0 ? std::min(feet_.y, ladder.accessibleTopY()) : ladder.topY;
+            const double accessibleTop = std::clamp(ladder.accessibleTopY(), ladder.topY, ladder.bottomY);
+            const double top = direction < 0 ? std::min(feet_.y, accessibleTop) : ladder.topY;
             feet_.y = std::clamp(feet_.y + direction * config_.climbSpeed * seconds, top, ladder.bottomY);
             const double exitY = direction < 0 ? ladder.topY : ladder.bottomY;
-            if (feet_.y == exitY && (direction > 0 || !ladder.visibleTopY || ladder.connected()) &&
+            if (feet_.y == exitY && (direction > 0 || ladder.connected()) &&
                 supportAt(level, feet_)) {
                 state_ = PlayerState::Idle;
                 velocity_ = {};
