@@ -108,6 +108,8 @@ bool BarrelHazards::releaseAt(const LevelGeometry& level, Point contact, int dir
     barrels_.emplace_back(nextId_, contact, direction, level, config_.barrel, release, drift);
     events.push_back({GameplayEventType::BarrelSpawned, nextId_++, 0, HazardKind::Barrel,
                       DeathCause::None, contact, emitter});
+    events.back().specialRelease = release.color == BarrelColor::Blue ||
+                                   release.trajectory == BarrelTrajectory::Downward;
     return true;
 }
 
@@ -143,6 +145,10 @@ void BarrelHazards::update(const LevelGeometry& level, const BarrelCourse& cours
         if (drum != course.oilDrums.end()) {
             if (barrel.color() == BarrelColor::Blue) {
                 events.push_back({GameplayEventType::BlueBarrelReachedOil, barrel.id(), 0, HazardKind::Barrel,
+                                  DeathCause::None, barrel.contact(),
+                                  static_cast<std::size_t>(drum - course.oilDrums.begin())});
+            } else {
+                events.push_back({GameplayEventType::BarrelConsumedByOil, barrel.id(), 0, HazardKind::Barrel,
                                   DeathCause::None, barrel.contact(),
                                   static_cast<std::size_t>(drum - course.oilDrums.begin())});
             }

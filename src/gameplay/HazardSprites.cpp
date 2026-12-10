@@ -1,4 +1,5 @@
 #include "gameplay/HazardSprites.hpp"
+#include "gameplay/MotionFrames.hpp"
 #include "gameplay/ConveyorSprites.hpp"
 #include "PixelSprite.hpp"
 
@@ -195,7 +196,7 @@ void drawThrower(const ThrowerPlacement& placement, ThrowerPose pose, BarrelColo
 }
 
 void drawStageKong(const StageKong& kong, std::optional<Point> sequenceFeet, double sequenceTime) {
-    const auto& frame = sequenceFeet ? (static_cast<int>(sequenceTime * 8.0) % 2 ? preparing : idleVariation) : !kong.beating ? idle :
+    const auto& frame = sequenceFeet ? (motion_frames::kongTravel(sequenceTime) % 2 ? preparing : idleVariation) : !kong.beating ? idle :
                         kong.alternateFist ? idleVariation : preparing;
     drawPixels(frame, sequenceFeet.value_or(kong.feet), kong.direction < 0);
 }

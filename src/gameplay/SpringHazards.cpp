@@ -18,7 +18,8 @@ bool onRoute(const LevelGeometry& level, Point takeoff, const SpringPlacement& p
     return onTakeoffRoute(level, takeoff, {x, placement.origin.y}, surface_collision::defaultTolerance);
 }
 
-bool advanceSpring(Spring& spring, const SpringPlacement& placement, double seconds) {
+bool advanceSpring(Spring& spring, const SpringPlacement& placement, double seconds,
+                   std::vector<GameplayEvent>& events) {
     while (spring.state == SpringState::Bouncing && seconds > 0.0) {
         const double timeToBottom = (1.0 - spring.phase) * placement.bouncePeriod;
         const double elapsed = std::min(seconds, timeToBottom);
@@ -31,6 +32,10 @@ bool advanceSpring(Spring& spring, const SpringPlacement& placement, double seco
         }
         spring.phase = 0.0;
         spring.feet.y = placement.origin.y;
+        if (placement.bounceHeight > 0.0) {
+            events.push_back({GameplayEventType::SpringBounced, 0, spring.id, HazardKind::Spring,
+                              DeathCause::None, spring.feet, spring.placement});
+        }
         seconds -= elapsed;
         if (pastExit(spring.feet.x, placement)) {
             spring.state = SpringState::Retiring;
@@ -105,7 +110,7 @@ std::size_t SpringHazards::update(const LevelGeometry& level, const Player& befo
     while (spring != springs_.end()) {
         const auto old = *spring;
         const auto& placement = spawns_[old.placement];
-        const bool active = advanceSpring(*spring, placement, seconds);
+        const bool active = advanceSpring(*spring, placement, seconds, events);
         const auto start = old.hitbox();
         const auto end = spring->hitbox();
         if (sweptOverlap(before.hitbox(), after.hitbox(), start, end)) {

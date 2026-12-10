@@ -1,4 +1,5 @@
 #include "gameplay/PlayerSprite.hpp"
+#include "gameplay/MotionFrames.hpp"
 
 #include "gameplay/Hammer.hpp"
 #include "gameplay/Player.hpp"
@@ -143,7 +144,7 @@ void drawPlayer(const Player& player, bool celebrating, std::optional<Point> pre
     const auto feet = presentationFeet.value_or(player.feet());
     auto facing = player.facing();
     auto pose = MarioArt::Idle;
-    const auto frame = static_cast<std::size_t>(player.animationTime() * 10.0) % 4;
+    const auto frame = motion_frames::walk(player.animationTime()) % 4;
     int turns = 0;
     switch (player.state()) {
     case PlayerState::Walking: {
@@ -155,7 +156,7 @@ void drawPlayer(const Player& player, bool celebrating, std::optional<Point> pre
     case PlayerState::Falling: pose = MarioArt::Fall; break;
     case PlayerState::Climbing:
         pose = MarioArt::Climb;
-        facing = static_cast<int>(player.animationTime() * 7.0) % 2 ? Facing::Left : Facing::Right;
+        facing = motion_frames::climb(player.animationTime()) % 2 ? Facing::Left : Facing::Right;
         break;
     case PlayerState::Idle: break;
     case PlayerState::Dying:

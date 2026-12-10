@@ -14,7 +14,7 @@ Install [MSYS2](https://www.msys2.org/) and open its **UCRT64** terminal, includ
 ```bash
 pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-pkgconf mingw-w64-ucrt-x86_64-allegro
 echo "$MSYSTEM"
-pkg-config --modversion allegro-5 allegro_primitives-5
+pkg-config --modversion allegro-5 allegro_primitives-5 allegro_audio-5 allegro_acodec-5
 cmake -S . -B build -G Ninja
 cmake --build build
 ./build/arcade_foundation.exe
@@ -31,7 +31,7 @@ brew install cmake ninja pkgconf allegro
 sw_vers
 uname -m
 clang++ --version
-pkg-config --modversion allegro-5 allegro_primitives-5 allegro_main-5
+pkg-config --modversion allegro-5 allegro_primitives-5 allegro_main-5 allegro_audio-5 allegro_acodec-5
 cmake -S . -B build -G Ninja
 cmake --build build
 ./build/arcade_foundation
@@ -58,6 +58,8 @@ cmake --build build
 | F7 | Switch between the movement and elevator labs |
 | F8 | Switch between the movement and rivet labs |
 | F9 | Open or close the developer sprite preview |
+| F10 | Toggle master audio mute |
+| F11 / F12 | Decrease or increase master volume |
 | Escape | Exit |
 
 The left ladder connects the starting floor to the middle walkway. Follow that walkway uphill to the second ladder, which connects the two sloped surfaces. Walk to either end of the middle or top walkway to test falling. F3 shows pink platform lines and gold ladder bounds. The hitbox and feet marker are green when grounded and cyan when jumping, falling, or climbing. The title shows the exact state, grounded status, feet position, and velocity.
@@ -68,11 +70,13 @@ The purse, parasol, and hat are lab pickup fixtures. The rescue actor waves on t
 
 ### Tests
 
-Run the deterministic movement, barrel, combat, stage integration, conveyor, elevator, and rivet tests after building:
+Run the deterministic movement, barrel, combat, stage integration, conveyor, elevator, rivet, and audio tests after building:
 
 ```bash
 ctest --test-dir build --output-on-failure
 ```
+
+The audio tests have no playback device requirement. For a separate device and asset check, run `./build/audio_manager_tests.exe --device` on Windows or `./build/audio_manager_tests --device` on macOS. CMake copies the WAVs into `build/assets/audio`. The game resolves that directory from its executable and can launch from another working directory. If audio is unavailable, gameplay continues in silence and the terminal shows the diagnostic. [Audio design and asset inventory](docs/AUDIO.md)
 
 Then launch the game and check the application and artwork:
 
