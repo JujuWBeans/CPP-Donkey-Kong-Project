@@ -346,6 +346,30 @@ void hitsOffTheGirders() {
     }
 }
 
+void destroyedBarrelCannotScoreOnLanding() {
+    const LevelGeometry level{{0, 0, 224, 256}, {80, 120}, {{{8, 120}, {219, 120}}}, {}};
+    PlayerConfig config;
+    config.jumpSpeed = 130;
+    Player player(config);
+    BarrelHazards hazards;
+    std::vector<GameplayEvent> events;
+    player.reset(level);
+    check(hazards.spawnAt(level, {108, 120}, -1, {}, events), "place the barrel on the jump route");
+    step(hazards, player, level, {}, {1, 0, true}, events);
+    for (int i = 0; i < 20; ++i) step(hazards, player, level, {}, {}, events);
+    check(!player.grounded() && player.feet().x > hazards.barrels().front().contact().x,
+          "Mario has crossed above the barrel and is still airborne");
+
+    const Rect impact = hazards.barrels().front().hitbox();
+    HazardInput input;
+    input.hammer = HitboxSweep{impact, impact};
+    hazards.update(level, {}, player, player, tick, events, input);
+    for (int i = 0; i < 40 && !player.grounded(); ++i) step(hazards, player, level, {}, {}, events);
+    check(player.grounded() && count(events, GameplayEventType::HazardDestroyedByHammer) == 1 &&
+          count(events, GameplayEventType::PlayerJumpedOverBarrel) == 0,
+          "destroying a previously cleared barrel cancels its deferred clearance");
+}
+
 void steeringStatistics() {
     constexpr Point entrance{50, 120};
     std::mt19937 random(3150);
@@ -358,6 +382,17 @@ void steeringStatistics() {
           decide({50, 100}, 0, 5, true).reason == LadderReason::PlayerTooHigh &&
           decide({50, 120}, 0, 5, true).reason == LadderReason::PlayerTooHigh && random == saved,
           "geometry, oil, and height precede random steering");
+
+    auto trace = random;
+    for (int i = 0; i < 256; ++i) {
+        const auto byte = trace() & 0xff;
+        const auto result = decide({35, 200}, 0, 5, true);
+        const auto expected = (byte & 3) == 3 ? LadderReason::GateFailed :
+                              (byte & 0x18) == 0 ? LadderReason::Chance : LadderReason::Passed;
+        check(result.randomByte == static_cast<int>(byte) && result.reason == expected,
+              "secondary gate uses bits 3 and 4 of the original draw");
+    }
+    check(trace == random, "steering consumes exactly one random byte after the early gates");
 
     constexpr int trials = 50000;
     for (int difficulty = 1; difficulty <= 5; ++difficulty) {
@@ -485,6 +520,7 @@ int main() {
         spawnAndHit();
         jumpEvents();
         hitsOffTheGirders();
+        destroyedBarrelCannotScoreOnLanding();
         steeringStatistics();
         liveInputAndSpecials();
         structuredReleases();

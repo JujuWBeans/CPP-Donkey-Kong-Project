@@ -44,9 +44,12 @@ struct Ladder {
     bool playerClimbable = true;
     bool complete = true;
     bool barrelPathOnIncomplete = false;
-    std::optional<double> visibleTopY = std::nullopt;  // Dynamic ladder only.
+    std::optional<double> visibleTopY = std::nullopt;  // Live extension or authored lower stub tip.
 
-    double accessibleTopY() const { return visibleTopY.value_or(topY); }
+    bool drawsLowerSection() const { return visibleTopY || (!complete && playerClimbable); }
+    double accessibleTopY() const {
+        return visibleTopY.value_or(!complete && playerClimbable ? (topY + bottomY) / 2.0 : topY);
+    }
     bool connected() const { return complete && accessibleTopY() == topY; }
 };
 

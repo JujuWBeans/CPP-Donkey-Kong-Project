@@ -26,7 +26,7 @@ LadderDecision decideLadder(std::size_t ladderIndex, Point entrance, bool valid,
         return result;
     }
 
-    // Use disjoint pairs of bits from the same byte for the two conditional draws.
+    // The two gates read different bit pairs from the same sampled byte.
     result.randomByte = static_cast<int>(random() & 0xff);
     if ((result.randomByte & 3) >= 1 + result.difficulty / 2) {
         result.reason = LadderReason::GateFailed;
@@ -35,7 +35,7 @@ LadderDecision decideLadder(std::size_t ladderIndex, Point entrance, bool valid,
     } else if (result.playerOffsetX * result.horizontal < 0.0) {
         result.reason = LadderReason::Toward;
     } else {
-        result.reason = ((result.randomByte >> 2) & 3) == 0 ? LadderReason::Chance : LadderReason::Passed;
+        result.reason = (result.randomByte & 0x18) == 0 ? LadderReason::Chance : LadderReason::Passed;
     }
     return result;
 }

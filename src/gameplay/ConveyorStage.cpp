@@ -231,6 +231,7 @@ std::size_t ConveyorStage::updateTubs(const Player& before, const Player& after,
         if (hammer && sweptOverlap(hammer->before, hammer->after, oldBox, box)) {
             events.push_back({GameplayEventType::HazardDestroyedByHammer, 0, tub->id, HazardKind::CementTub,
                               DeathCause::None, tub->feet});
+            cleared_.erase(std::remove(cleared_.begin(), cleared_.end(), tub->id), cleared_.end());
             tub = tubs_.erase(tub);
             continue;
         }
@@ -252,6 +253,7 @@ std::size_t ConveyorStage::updateTubs(const Player& before, const Player& after,
         if (terminal != destinations.end() && terminal->oilDrum) {
             events.push_back({GameplayEventType::CementTubConsumed, 0, tub->id, HazardKind::CementTub,
                               DeathCause::None, tub->feet, terminal->oilDrum});
+            cleared_.erase(std::remove(cleared_.begin(), cleared_.end(), tub->id), cleared_.end());
         }
         if (!onRoute || terminal != destinations.end()) {
             tub = tubs_.erase(tub);

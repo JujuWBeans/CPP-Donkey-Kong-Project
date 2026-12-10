@@ -11,7 +11,7 @@ void drawRetractableLadders(const LevelGeometry& level) {
     const auto rail = al_map_rgb(103, 182, 198);
     const auto tip = al_map_rgb(166, 234, 225);
     for (const auto& ladder : level.ladders) {
-        if (!ladder.visibleTopY) {
+        if (!ladder.drawsLowerSection()) {
             continue;
         }
         const double middle = std::round(ladder.centerX);
