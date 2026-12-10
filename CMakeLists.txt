@@ -34,6 +34,8 @@ pkg_check_modules(ALLEGRO REQUIRED IMPORTED_TARGET allegro-5>=5.2 allegro_primit
 pkg_check_modules(ALLEGRO_AUDIO REQUIRED IMPORTED_TARGET allegro_audio-5 allegro_acodec-5)
 
 add_library(arcade_gameplay STATIC
+    src/levels/GirderStage.cpp
+    src/levels/NewGameLevels.cpp
     src/gameplay/Barrel.cpp
     src/gameplay/BarrelHazards.cpp
     src/gameplay/BarrelSteering.cpp
@@ -102,6 +104,12 @@ add_dependencies(arcade_foundation arcade_audio_assets)
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(new_game_levels_tests tests/NewGameLevelsTests.cpp)
+    target_link_libraries(new_game_levels_tests PRIVATE arcade_gameplay)
+    add_test(NAME new_game_levels COMMAND new_game_levels_tests)
+    add_executable(girder_stage_tests tests/GirderStageTests.cpp)
+    target_link_libraries(girder_stage_tests PRIVATE arcade_gameplay)
+    add_test(NAME girder_stage COMMAND girder_stage_tests)
     add_executable(ui_session_tests tests/UISessionTests.cpp)
     target_link_libraries(ui_session_tests PRIVATE arcade_gameplay)
     add_test(NAME ui_session COMMAND ui_session_tests)

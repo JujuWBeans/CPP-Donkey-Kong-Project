@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gameplay/StageGameplay.hpp"
+#include "levels/NewGameLevels.hpp"
 #include "ui/GameSession.hpp"
 
 #include <allegro5/allegro.h>
@@ -15,27 +16,30 @@ class AudioManager;
 
 class Application {
 public:
-    void run();
+    explicit Application(std::vector<LevelDefinition> levels = newGameLevels());
+    void run(bool selectDemo = false);
 
 private:
-    enum class State { MainMenu, AudioOptions, MovementLab, GameOver, Exiting };
+    enum class State { MainMenu, AudioOptions, Playing, GameOver, StageClear, Exiting };
     enum class Lab { Movement, Conveyor, Elevator, Rivet };
 
     void handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* display,
                      AudioDirector& director, AudioManager& audio);
     void update(double seconds, AudioDirector& audio);
-    void startNewGame(AudioDirector& audio, ALLEGRO_DISPLAY* display);
+    void startGame(AudioDirector& audio, ALLEGRO_DISPLAY* display, bool demo);
     void activateMenu(AudioDirector& audio, ALLEGRO_DISPLAY* display);
     void refreshAudioSettings(const AudioManager& audio);
-    void resetLab(AudioDirector& audio);
+    void resetStage(AudioDirector& audio);
     void render(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* canvas) const;
     void renderWorld() const;
     void refreshDebugTitle(ALLEGRO_DISPLAY* display);
-    const char* labTitle() const;
-    const LevelGeometry& labGeometry() const;
-    const BarrelCourse& labBarrels() const;
-    const CharacterCue& labDeparture() const;
+    const LevelDefinition& currentLevel() const;
+    const char* stageTitle() const;
+    const LevelGeometry& stageGeometry() const;
+    const BarrelCourse& stageBarrels() const;
+    const CharacterCue& stageCompletion() const;
 
+    std::vector<LevelDefinition> levels_;
     State state_ = State::MainMenu;
     ui::GameSession session_;
     int menuSelection_ = 0;
@@ -58,7 +62,7 @@ private:
     bool previewPaused_ = false;
     bool focused_ = true;
     double previewTime_ = 0.0;
-    bool conveyorLabActive_ = false;
+    bool demoMode_ = false;
     Lab lab_ = Lab::Movement;
     std::uint32_t elevatorAttempts_ = 0;
     double nextDebugTitleUpdate_ = 0.0;

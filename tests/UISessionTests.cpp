@@ -69,9 +69,116 @@ void unrelatedEvents() {
     session.consume({GameplayEventType::BarrelSpawned, 1, 0, HazardKind::Barrel});
     session.consume({GameplayEventType::HammerCollected});
     session.consume({GameplayEventType::HazardDestroyedByHammer, 0, 1, HazardKind::CementTub});
-    check(session.score() == 0, "only requested hammer targets award points");
+    check(session.score() == 0, "spawns, hammer pickups and unrelated targets award no points");
     session.consume({GameplayEventType::HazardDestroyedByHammer, 0, 1, HazardKind::Firefox});
     check(session.score() == 800, "rivet-stage fire sprites also award points");
+}
+
+void collectibleEventsReachScore() {
+    const LevelGeometry level{{0, 0, 224, 256}, {50, 180}, {{{10, 180}, {210, 180}}}, {}};
+    const BarrelCourse barrels;
+    CombatCourse combat;
+    combat.hammerCenters = {{50, 170}};
+    StageMarkers markers;
+    markers.collectibles = {
+        {CollectibleKind::Purse, {50, 172}},
+        {CollectibleKind::Parasol, {50, 172}},
+        {CollectibleKind::Hat, {50, 172}}
+    };
+    StageGameplay stage;
+    ui::GameSession session;
+    std::vector<GameplayEvent> events;
+    stage.reset(level, barrels, combat, markers, events);
+    const auto tick = [&] {
+        events.clear();
+        stage.update(level, barrels, {}, {0, 1, false, false}, 1.0 / 60.0, events);
+        for (const auto& event : events) session.consume(event);
+    };
+    tick();
+    check(stage.combat().hammer().active(), "fixture also collects a hammer");
+    check(session.score() == 1500, "purse, parasol and hat award 500 each; hammer pickup awards zero");
+    for (int i = 0; i < 10; ++i) tick();
+    check(session.score() == 1500, "standing on collected items cannot repeat their points");
+
+    events.clear();
+    stage.killPlayer(DeathCause::Other, events);
+    for (const auto& event : events) session.consume(event);
+    GameplayEvent pickup{GameplayEventType::ItemCollected};
+    pickup.collectibleKind = CollectibleKind::Hat;
+    session.consume(pickup);
+    session.consume({GameplayEventType::PlayerJumpedOverBarrel});
+    check(session.score() == 1500, "death preserves points and blocks further pickup or jump awards");
+    stage.reset(level, barrels, combat, markers, events);
+    session.beginLife();
+    tick();
+    check(session.score() == 3000, "respawn preserves score and restored items can be collected again");
+    session.reset();
+    check(session.score() == 0, "new game clears pickup points");
+}
+
+void barrelJumpEventsReachScore() {
+    const LevelGeometry level{{0, 0, 224, 256}, {80, 120},
+                             {{{8, 120}, {219, 120}}, {{8, 146}, {219, 146}}}, {}};
+    const BarrelCourse barrels;
+    PlayerConfig player;
+    player.jumpSpeed = 130.0;
+    StageGameplay stage(player);
+    ui::GameSession session;
+    std::vector<GameplayEvent> events;
+    stage.reset(level, barrels, {}, {}, events);
+    check(stage.barrels().spawnAt(level, {108, 120}, -1, {}, events), "place a barrel on the jump route");
+    check(stage.barrels().spawnAt(level, {108, 120}, -1, {}, events), "place a second distinct barrel");
+    const auto tick = [&](PlayerInput input = {}) {
+        events.clear();
+        stage.update(level, barrels, input, {0, 1, false, false}, 1.0 / 60.0, events);
+        for (const auto& event : events) session.consume(event);
+        if (!stage.player().grounded()) check(session.score() == 0, "jump points wait for a safe landing");
+    };
+    tick({1, 0, true});
+    for (int i = 0; i < 48; ++i) tick();
+    check(session.lives() == 3 && session.score() == 200, "safely clearing two barrels awards 100 each");
+    for (int i = 0; i < 10; ++i) tick();
+    check(session.score() == 200, "later frames do not repeat jump points");
+
+    stage.reset(level, barrels, {}, {}, events);
+    session.reset();
+    check(stage.barrels().spawnAt(level, {108, 146}, -1, {}, events), "place barrel on a different floor");
+    tick({1, 0, true});
+    for (int i = 0; i < 48; ++i) tick();
+    check(session.score() == 0, "jumping above a different floor earns no points");
+}
+
+void oneExtraLifePerRun() {
+    ui::GameSession session;
+    GameplayEvent pickup{GameplayEventType::ItemCollected};
+    pickup.collectibleKind = CollectibleKind::Hat;
+    for (int i = 0; i < 3; ++i) session.consume(pickup);
+    for (int i = 0; i < 4; ++i) session.consume({GameplayEventType::PlayerJumpedOverBarrel});
+    session.consume({GameplayEventType::HammerCollected});
+    check(session.score() == 1900 && session.lives() == 3, "no extra life below 2000");
+    session.consume({GameplayEventType::PlayerJumpedOverBarrel});
+    check(session.score() == 2000 && session.lives() == 4, "reaching 2000 awards exactly one extra life");
+    for (int i = 0; i < 20; ++i) session.consume({GameplayEventType::PlayerJumpedOverBarrel});
+    check(session.score() == 4000 && session.lives() == 4, "later thresholds do not award additional lives");
+    session.consume({GameplayEventType::PlayerDeathStarted});
+    session.beginLife();
+    session.consume(pickup);
+    check(session.lives() == 3, "losing the bonus life and respawning cannot award it again");
+    check(session.advanceLevel(2), "a second level can follow the first");
+    session.beginLife();
+    session.consume(pickup);
+    check(session.lives() == 3 && session.score() == 5000, "level changes also preserve the one-time bonus flag");
+
+    session.reset();
+    for (int i = 0; i < 3; ++i) session.consume(pickup);
+    session.consume({GameplayEventType::HazardDestroyedByHammer, 0, 1, HazardKind::Fireball});
+    check(session.score() == 2300 && session.lives() == 4, "a new run can earn the bonus by passing 2000");
+
+    session.reset();
+    session.consume({GameplayEventType::PlayerDeathStarted});
+    session.beginLife();
+    for (int i = 0; i < 4; ++i) session.consume(pickup);
+    check(session.lives() == 3, "the reward adds one to the remaining lives, rather than refilling lives");
 }
 } // namespace
 
@@ -80,7 +187,10 @@ int main() {
         runLifetime();
         combatEventsReachScore();
         unrelatedEvents();
-        std::cout << "Passed run lifetime, combat scoring, and event filtering.\n";
+        collectibleEventsReachScore();
+        barrelJumpEventsReachScore();
+        oneExtraLifePerRun();
+        std::cout << "Passed run lifetime, combat, collectible and barrel-jump scoring, and event filtering.\n";
         return 0;
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';

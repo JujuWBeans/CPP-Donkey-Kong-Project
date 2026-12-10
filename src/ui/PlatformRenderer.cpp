@@ -15,7 +15,7 @@ void drawPlatforms(const LevelGeometry& level) {
     constexpr double braceWidth = 8.0;
 
     for (const auto& surface : level.platforms) {
-        if (!surface.active) {
+        if (!surface.active || surface.elevator) {
             continue;
         }
         const float body[] = {

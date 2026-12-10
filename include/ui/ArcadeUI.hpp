@@ -6,12 +6,23 @@
 #include <cstdint>
 
 namespace ui {
+inline constexpr int mainMenuItems = 4;
+inline constexpr int mainMenuTop = 118;
+inline constexpr int mainMenuSpacing = 26;
 void drawMainMenu(int selection);
 void drawAudioOptions(int selection, const std::array<float, 3>& volumes,
                       const std::array<bool, 3>& muted);
 void drawHud(std::uint64_t score, int lives);
 void drawPaused();
 void drawGameOver();
-int menuRowAt(Point point);
+void drawStageClear(bool hasNextLevel);
+inline int menuRowAt(Point point) {
+    if (point.x < 26 || point.x >= 198) return -1;
+    for (int row = 0; row < mainMenuItems; ++row) {
+        const int top = mainMenuTop + row * mainMenuSpacing;
+        if (point.y >= top && point.y < top + 21) return row;
+    }
+    return -1;
+}
 int audioRowAt(Point point);
 } // namespace ui

@@ -1,6 +1,6 @@
 # CPP-Donkey-Kong-Project
 
-A two-person CSE 3150 C++ project and an Allegro 5 foundation for an original arcade-style platformer inspired by 1981-era Donkey Kong. The gameplay lab includes configurable hazards, a rescue actor, collectible pickups, and a playable laboratory goal. The production stage and its game-state coordinator are awaiting the level team's integration.
+A two-person CSE 3150 C++ project and an Allegro 5 foundation for an original arcade-style platformer inspired by 1981-era Donkey Kong. New Game plays a six-floor girder stage with connected ladders, collectible pickups, barrel hazards, optional hammers, lives, scoring, and a top-floor rescue goal. Demo preserves the four development layouts and their test controls.
 
 ## Requirements
 
@@ -17,7 +17,7 @@ echo "$MSYSTEM"
 pkg-config --modversion allegro-5 allegro_primitives-5 allegro_audio-5 allegro_acodec-5
 cmake -S . -B build -G Ninja
 cmake --build build
-./build/arcade_foundation.exe --lab
+./build/arcade_foundation.exe
 ```
 
 `MSYSTEM` should print `UCRT64`. Install MSYS2's Git with `pacman -S --needed git` if Git is unavailable inside that terminal.
@@ -34,12 +34,20 @@ clang++ --version
 pkg-config --modversion allegro-5 allegro_primitives-5 allegro_main-5 allegro_audio-5 allegro_acodec-5
 cmake -S . -B build -G Ninja
 cmake --build build
-./build/arcade_foundation --lab
+./build/arcade_foundation
 ```
 
-### Gameplay lab
+### Main menu and New Game
 
-Use `--lab` to enter the developer fixtures and `--help` to see the available startup option. The no-argument launch reports that the production entry is unavailable. The production provider and screen coordinator are tracked in the [integration report](docs/INTEGRATION.md).
+Launch without arguments to open the main menu. Choose **New Game** for the girder stage, **Demo** for the four development layouts, **Audio Options** for volume and mute, or **Quit**. Use Up/Down and Enter, or click a button. `--lab` still works and highlights Demo in the menu; `--help` lists launch options.
+
+In New Game, climb the alternating ladders to rescue Pauline on the top floor. Arrows/WASD move and climb, Space jumps, P pauses, Escape returns to the menu, and R starts a fresh run. Each purse, parasol or hat awards 500 points. A safely landed barrel jump awards 100 per barrel. Collecting a hammer awards no points; smashing barrels or fireballs retains its existing awards. Death spends one life, restores the stage and preserves score. Reaching or passing 2,000 points earns one extra life per run, including a fourth HUD icon when all starting lives remain. The rescue leads to a Level Clear screen; Enter loads the next registered level, or starts a fresh run after the final level. Escape returns to the menu. Demo shortcuts are disabled during New Game.
+
+New Game levels use a shared definition and an ordered list in `src/levels/NewGameLevels.cpp`. See [adding levels and presentation notes](docs/LEVELS_AND_SCORING.md) for the code walkthrough and exact steps.
+
+### Demo controls
+
+Choose Demo to enter the existing movement lab. F6, F7 and F8 switch to the conveyor, elevator and rivet layouts; pressing the same key again returns to the movement lab. Escape returns to the menu. The following developer controls apply in Demo:
 
 | Control | Action |
 | --- | --- |
@@ -62,7 +70,7 @@ Use `--lab` to enter the developer fixtures and `--help` to see the available st
 | F9 | Open or close the developer sprite preview |
 | F10 | Toggle master audio mute |
 | F11 / F12 | Decrease or increase master volume |
-| Escape | Exit |
+| Escape | Return to the menu |
 
 The left ladder connects the starting floor to the middle walkway. Follow that walkway uphill to the second ladder, which connects the two sloped surfaces. Walk to either end of the middle or top walkway to test falling. F3 shows pink platform lines and gold ladder bounds. The hitbox and feet marker are green when grounded and cyan when jumping, falling, or climbing. The title shows the exact state, grounded status, feet position, and velocity.
 
@@ -106,7 +114,7 @@ Then launch the game and check the application and artwork:
 3. Climb the first ladder from the floor. Release the climb key partway up, try Space, then continue to the top and walk away. Descend from the top. Repeat in both directions on the sloped ladder. Check that foot contact follows the seams uphill and downhill, and that walking off an edge drops the player onto a lower surface when one is beneath them.
 4. Toggle F3 and compare the facing directions, walking cycle, tucked jump, braced fall, and rear-facing ladder poses. At the sloped ladder, check that the reach cycle begins after centering and freezes when the climb key is released. Press R during a paused climb and check that the character returns to the spawn in Idle. Walk off the bottom floor and check the automatic lab reset.
 5. Hold a movement key, switch to another window, release the key there, and return. Confirm the player stays still. Check the default 672 × 768 viewport, resize the window, and confirm the canvas stays centered, proportional, and crisp at integer scales.
-6. Test Escape and the window close button on separate launches. Check for status 0 with `echo $?` immediately after each run.
+6. Check that Escape returns to the menu in both New Game and Demo. Use Quit and the window close button on separate launches; check for status 0 with `echo $?` immediately after each exit.
 
 #### Conveyor lab checks
 

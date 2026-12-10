@@ -78,9 +78,10 @@ void drawMainMenu(int selection) {
     centered("KONG", 60, al_map_rgb(152, 45, 63), 3);
     centered("KONG", 57, al_map_rgb(255, 109, 92), 3);
     drawMarioArt(MarioArt::Victory, {112, 111}, Facing::Right);
-    button("NEW GAME", 130, selection == 0);
-    button("AUDIO OPTIONS", 158, selection == 1);
-    button("QUIT", 186, selection == 2);
+    constexpr std::array<const char*, mainMenuItems> labels{{"NEW GAME", "DEMO", "AUDIO OPTIONS", "QUIT"}};
+    for (int row = 0; row < mainMenuItems; ++row) {
+        button(labels[row], mainMenuTop + row * mainMenuSpacing, selection == row);
+    }
     centered("UP/DOWN SELECT", 228, quiet());
     centered("ENTER OR CLICK", 241, white());
 }
@@ -112,8 +113,8 @@ void drawHud(std::uint64_t score, int lives) {
     if (digits.size() < 6) digits.insert(0, 6 - digits.size(), '0');
     text(digits, 8, 19, white());
     text("LIVES", 153, 7, cyan());
-    for (int i = 0; i < std::clamp(lives, 0, 3); ++i) {
-        drawMarioArt(MarioArt::Idle, {158.0 + i * 22, 34}, Facing::Right);
+    for (int i = 0; i < std::clamp(lives, 0, 4); ++i) {
+        drawMarioArt(MarioArt::Idle, {154.0 + i * 18, 34}, Facing::Right);
     }
 }
 
@@ -132,12 +133,11 @@ void drawGameOver() {
     centered("ESC FOR MENU", 155, quiet());
 }
 
-int menuRowAt(Point point) {
-    if (point.x < 26 || point.x >= 198) return -1;
-    for (int row = 0; row < 3; ++row) {
-        if (point.y >= 130 + row * 28 && point.y < 151 + row * 28) return row;
-    }
-    return -1;
+void drawStageClear(bool hasNextLevel) {
+    al_draw_filled_rectangle(0, 87, 224, 180, al_map_rgba(7, 10, 23, 215));
+    centered("LEVEL CLEAR", 99, gold(), 2);
+    centered(hasNextLevel ? "ENTER NEXT LEVEL" : "ENTER PLAY AGAIN", 138, white());
+    centered("ESC FOR MENU", 157, quiet());
 }
 
 int audioRowAt(Point point) {
