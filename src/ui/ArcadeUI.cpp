@@ -1,7 +1,11 @@
 #include "ui/ArcadeUI.hpp"
 
+#include "gameplay/HazardSprites.hpp"
+#include "gameplay/MovementLab.hpp"
+#include "gameplay/ObjectiveSprites.hpp"
 #include "gameplay/Player.hpp"
 #include "gameplay/PlayerSprite.hpp"
+#include "ui/PlatformRenderer.hpp"
 
 #include <allegro5/allegro_primitives.h>
 
@@ -168,6 +172,82 @@ void drawStageClear(bool hasNextLevel) {
     centered("LEVEL CLEAR", 99, gold(), 2);
     centered(hasNextLevel ? "ENTER NEXT LEVEL" : "ENTER PLAY AGAIN", 138, white());
     centered("ESC FOR MENU", 157, quiet());
+}
+
+void drawOpening(const CinematicTimeline& timeline, const LevelGeometry& geometry, bool guides) {
+    al_clear_to_color(al_map_rgb(10, 15, 27));
+    const auto frame = timeline.opening();
+    auto visible = geometry;
+    for (std::size_t i = 0; i < visible.platforms.size(); ++i) {
+        auto& deck = visible.platforms[i];
+        const double stable = timeline.girderSettle(i, visible.platforms.size());
+        const double middle = std::round((deck.left.y + deck.right.y) / 2.0);
+        const double lift = i % 2 == 0 ? -8.0 : 5.0;
+        deck.left.y = std::round(middle + lift + (deck.left.y - middle - lift) * stable);
+        deck.right.y = std::round(middle + lift + (deck.right.y - middle - lift) * stable);
+    }
+    if (frame.phase == OpeningPhase::Reveal) drawMovementLab(visible);
+    else ui::drawPlatforms(visible);
+
+    const auto steel = al_map_rgb(58, 97, 129);
+    const auto brace = al_map_rgb(38, 66, 94);
+    al_draw_filled_rectangle(35, 61, 37, 222, steel);
+    al_draw_filled_rectangle(49, 61, 51, 222, steel);
+    for (int y = 64; y <= 221; y += 7) al_draw_filled_rectangle(36, y, 50, y + 1, brace);
+    al_draw_filled_rectangle(32, 221, 57, 225, steel);
+    al_draw_filled_rectangle(35, 66, 97, 69, steel);
+    al_draw_filled_rectangle(69, 68, 73, 76, brace);
+    al_draw_filled_rectangle(88, 55, 92, 61, frame.phase >= OpeningPhase::Release ? cyan() : gold());
+    centered("NIGHT SHIFT", 19, quiet());
+    if (frame.phase == OpeningPhase::Climb) drawClimbingKong(frame.kong, frame.alternate);
+    else drawStageKong({frame.kong, 1, frame.alternate, frame.alternate});
+    drawPaulineArt(frame.carried ? RescuePose::Carried :
+                   frame.phase == OpeningPhase::Reveal ? RescuePose::Help : RescuePose::Idle,
+                   frame.pauline, true);
+    if (guides) {
+        for (const auto point : {frame.kong, frame.pauline}) {
+            al_draw_line(point.x - 3, point.y, point.x + 4, point.y, cyan(), 1);
+            al_draw_line(point.x, point.y - 3, point.x, point.y + 4, cyan(), 1);
+        }
+    }
+}
+
+void drawHeight(BoardProgress progress, std::string_view boardName) {
+    al_clear_to_color(al_map_rgb(0, 0, 0));
+    centered("ASCENT RECORD", 32, gold(), 2);
+    const auto steel = al_map_rgb(38, 76, 108);
+    const int lit = static_cast<int>(progress.heightIndex());
+    al_draw_filled_rectangle(55, 63, 59, 197, steel);
+    for (int i = 0; i <= static_cast<int>(maxHeightIndex); ++i) {
+        const int y = 190 - i * 24;
+        const auto ink = i == lit ? gold() : i < lit ? cyan() : quiet();
+        al_draw_filled_rectangle(51, y, i == lit ? 80 : 67, y + 2, ink);
+        if (i == lit) {
+            al_draw_filled_rectangle(76, y - 5, 83, y + 7, ink);
+            text(std::to_string(25 * (i + 1)) + " M", 89, y - 6, ink, 2);
+        } else {
+            text(std::to_string(25 * (i + 1)), 76, y - 2, ink);
+        }
+    }
+    auto name = std::string(boardName.substr(boardName.find('|') == std::string_view::npos ?
+                                             0 : boardName.find('|') + 2));
+    for (auto& c : name) if (c >= 'a' && c <= 'z') c = static_cast<char>(c - 'a' + 'A');
+    centered(name.substr(0, 34), 218, white());
+    centered("CYCLE " + std::to_string(progress.cycle), 235, cyan());
+}
+
+void drawCinematicDebug(std::string_view phase, unsigned tick, bool paused,
+                        std::optional<Point> kong, std::optional<Point> player, std::optional<Point> pauline) {
+    al_draw_filled_rectangle(0, 0, 224, 33, al_map_rgb(8, 14, 23));
+    text(phase, 5, 4, cyan());
+    text("T" + std::to_string(tick) + (paused ? " PAUSE" : ""), 147, 4, gold());
+    const auto coordinates = [](std::string name, Point p) {
+        return name + std::to_string(std::lround(p.x)) + "/" + std::to_string(std::lround(p.y));
+    };
+    if (kong) text(coordinates("K", *kong), 5, 15, white());
+    if (player) text(coordinates("M", *player), 77, 15, white());
+    if (pauline) text(coordinates("P", *pauline), 149, 15, white());
+    text("R REPLAY P PAUSE F5 STEP V BACK", 5, 25, quiet());
 }
 
 void drawDeveloperPanel(std::string_view heading, const std::vector<std::string>& rows, int selected,

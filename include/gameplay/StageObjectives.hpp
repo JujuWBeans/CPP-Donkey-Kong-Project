@@ -33,6 +33,8 @@ struct SequenceTravel {
     std::size_t throwerIndex;
     Point destination;
     Point carryOffset{10.0, -10.0};
+    std::optional<Point> pickupFeet = std::nullopt;
+    std::optional<Point> exitVia = std::nullopt;
 };
 
 struct CharacterCue {
@@ -54,10 +56,12 @@ struct KongDefeatCue {
 };
 
 enum class KongDefeatPhase { Hold, Falling, Defeated, Reunion };
+enum class RescueSignal { Joined, Parted };
 
 class CharacterSequence {
 public:
-    bool start(CharacterCue cue, const BarrelCourse& course, const std::vector<RescueActor>& actors);
+    bool start(CharacterCue cue, const BarrelCourse& course, const std::vector<RescueActor>& actors,
+               Point player = {});
     bool startDefeat(KongDefeatCue cue, Point kong, Point player, const std::vector<RescueActor>& actors);
     void advance(double seconds, std::vector<GameplayEvent>& events);
     bool started() const { return cue_.has_value(); }
@@ -70,6 +74,8 @@ public:
     std::optional<Point> reunionPlayerFeet() const;
     std::optional<Point> reunionActorFeet(std::size_t index) const;
     bool reunionHeartVisible() const;
+    std::optional<RescueSignal> rescueSignal() const;
+    Point rescueSignalPosition() const;
 
 private:
     std::optional<CharacterCue> cue_;

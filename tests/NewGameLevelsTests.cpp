@@ -30,7 +30,7 @@ void registeredLevelsAreValid() {
         if (level.defeat) check(gameplay.rivets().kong().has_value(), "a defeat cue needs an authored Kong");
         else check(gameplay.startSequence(level.completion, level.barrels), "the authored completion cue can run");
     }
-    check(registered.count(BoardType::Barrels) && registered.count(BoardType::Elevators) &&
+    check(registered.count(BoardType::Barrels) && registered.count(BoardType::Conveyors) && registered.count(BoardType::Elevators) &&
           registered.count(BoardType::Rivets), "existing production boards remain registered");
 }
 

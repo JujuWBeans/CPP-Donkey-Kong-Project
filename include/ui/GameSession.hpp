@@ -1,11 +1,29 @@
 #pragma once
 
 #include "gameplay/GameplayEvent.hpp"
+#include "levels/LevelDefinition.hpp"
 
+#include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 
 namespace ui {
+inline constexpr unsigned maxHeightIndex = 5;
+
+struct BoardProgress {
+    unsigned cycle = 1;
+    unsigned slot = 0;
+    std::size_t boardsAdvanced = 0;
+    unsigned heightIndex() const {
+        return static_cast<unsigned>(std::min<std::size_t>(boardsAdvanced, maxHeightIndex));
+    }
+};
+
+// A registry slot identifies a provider, while a route slot identifies a visit.
+using BoardProviders = std::array<std::optional<std::size_t>, 4>;
+const std::vector<BoardType>& usBoardOrder(unsigned cycle);
+
 // Run totals survive stage resets and respawns; New Game resets the whole run.
 class GameSession {
 public:
@@ -14,6 +32,7 @@ public:
         lives_ = 3;
         extraLifeAwarded_ = false;
         levelIndex_ = 0;
+        progress_ = {};
         beginLife();
     }
     void beginLife() { lifeLost_ = false; }
@@ -39,10 +58,15 @@ public:
     std::uint64_t score() const { return score_; }
     int lives() const { return lives_; }
     std::size_t levelIndex() const { return levelIndex_; }
+    BoardProgress progress() const { return progress_; }
+    void reset(const BoardProviders& providers);
+    bool advanceLevel(const BoardProviders& providers);
     bool hasNextLevel(std::size_t levelCount) const { return levelIndex_ + 1 < levelCount; }
     bool advanceLevel(std::size_t levelCount) {
         if (!hasNextLevel(levelCount)) return false;
         ++levelIndex_;
+        ++progress_.slot;
+        ++progress_.boardsAdvanced;
         return true;
     }
 
@@ -61,5 +85,6 @@ private:
     bool lifeLost_ = false;
     bool extraLifeAwarded_ = false;
     std::size_t levelIndex_ = 0;
+    BoardProgress progress_;
 };
 } // namespace ui

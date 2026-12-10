@@ -58,17 +58,19 @@ Rect Collectible::hitbox() const {
 }
 
 bool CharacterSequence::start(CharacterCue cue, const BarrelCourse& course,
-                              const std::vector<RescueActor>& actors) {
+                              const std::vector<RescueActor>& actors, Point player) {
     if (started() || cue.kind == CharacterSequenceKind::KongDefeat || !(cue.duration > 0.0) || !std::isfinite(cue.duration) ||
         (cue.rescueActorIndex && *cue.rescueActorIndex >= actors.size()) ||
         (cue.travel && cue.travel->throwerIndex >= course.throwers.size())) {
         return false;
     }
+    playerOrigin_ = player;
+    if (cue.rescueActorIndex) actorOrigin_ = actors[*cue.rescueActorIndex].feet();
     if (cue.travel) {
         origin_ = course.throwers[cue.travel->throwerIndex].feet;
         if (cue.kind == CharacterSequenceKind::KongDeparture && cue.rescueActorIndex) {
-            const auto feet = actors[*cue.rescueActorIndex].feet();
-            pickup_ = Point{feet.x - cue.travel->carryOffset.x, feet.y - cue.travel->carryOffset.y};
+            pickup_ = cue.travel->pickupFeet.value_or(
+                Point{actorOrigin_.x - cue.travel->carryOffset.x, actorOrigin_.y - cue.travel->carryOffset.y});
         }
     }
     cue_ = cue;
@@ -121,12 +123,27 @@ bool CharacterSequence::reunionHeartVisible() const {
     return defeatPhase() == KongDefeatPhase::Reunion && reunionProgress() >= 1.0;
 }
 
+std::optional<RescueSignal> CharacterSequence::rescueSignal() const {
+    if (!cue_ || !cue_->rescueActorIndex || cue_->kind == CharacterSequenceKind::KongDefeat) return std::nullopt;
+    const double progress = elapsed_ / cue_->duration;
+    if (progress < 0.12) return std::nullopt;
+    if (cue_->kind == CharacterSequenceKind::FinalRescue || progress < pickupTime) return RescueSignal::Joined;
+    if (progress < 0.78) return RescueSignal::Parted;
+    return std::nullopt;
+}
+
+Point CharacterSequence::rescueSignalPosition() const {
+    return {(actorOrigin_.x + playerOrigin_.x) * 0.5, std::min(actorOrigin_.y, playerOrigin_.y) - 21};
+}
+
 void CharacterSequence::advance(double seconds, std::vector<GameplayEvent>& events) {
     if (!cue_ || completed_) {
         return;
     }
+    // Clamp the held final pose even if a caller advances by several ticks.
     elapsed_ += seconds;
-    if (elapsed_ >= cue_->duration) {
+    if (elapsed_ + 1e-9 >= cue_->duration) {
+        elapsed_ = cue_->duration;
         completed_ = true;
         GameplayEvent event{GameplayEventType::CharacterSequenceCompleted};
         event.sequenceKind = cue_->kind;
@@ -149,6 +166,11 @@ std::optional<Point> CharacterSequence::throwerFeet(std::size_t index) const {
     }
     const double travelStart = pickup_ ? pickupTime : reactionEnd;
     const double t = std::clamp((progress - travelStart) / (1.0 - travelStart), 0.0, 1.0);
+    if (cue_->travel->exitVia) {
+        const auto via = *cue_->travel->exitVia;
+        if (t < 0.6) return lerp(pickup_.value_or(origin_), via, t / 0.6);
+        return lerp(via, cue_->travel->destination, (t - 0.6) / 0.4);
+    }
     return lerp(pickup_.value_or(origin_), cue_->travel->destination, t);
 }
 
@@ -158,7 +180,14 @@ std::optional<Point> CharacterSequence::carriedFeet(std::size_t index) const {
         return std::nullopt;
     }
     const auto contact = *throwerFeet(cue_->travel->throwerIndex);
-    return Point{contact.x + cue_->travel->carryOffset.x, contact.y + cue_->travel->carryOffset.y};
+    const auto offset = cue_->travel->carryOffset;
+    if (cue_->travel->pickupFeet) {
+        const double t = std::clamp((elapsed_ / cue_->duration - pickupTime) / 0.10, 0.0, 1.0);
+        const Point initial{actorOrigin_.x - pickup_->x, actorOrigin_.y - pickup_->y};
+        const auto adjusted = lerp(initial, offset, t);
+        return Point{contact.x + adjusted.x, contact.y + adjusted.y};
+    }
+    return Point{contact.x + offset.x, contact.y + offset.y};
 }
 
 void StageObjectives::reset(const StageMarkers& markers) {
