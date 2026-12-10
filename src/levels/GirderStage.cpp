@@ -22,6 +22,15 @@ const LevelDefinition& girderStage() {
             level.ladders.push_back({x, 10, level.platforms[lower + 1].heightAt(x),
                                     level.platforms[lower].heightAt(x)});
         }
+        // Keep the original five-ladder route, with alternate climbs and barrel-only stubs.
+        for (std::size_t lower = 0; lower < 5; ++lower) {
+            const double fullX = lower % 2 == 0 ? 76.0 : 148.0;
+            const double brokenX = lower % 2 == 0 ? 128.0 : 96.0;
+            level.ladders.push_back({fullX, 10, level.platforms[lower + 1].heightAt(fullX),
+                                    level.platforms[lower].heightAt(fullX)});
+            level.ladders.push_back({brokenX, 10, level.platforms[lower + 1].heightAt(brokenX),
+                                    level.platforms[lower].heightAt(brokenX), false, false, true});
+        }
         result.barrels.throwers = {
             {{28, level.platforms[5].heightAt(28)}, {52, level.platforms[5].heightAt(52)}, 1, 0}
         };

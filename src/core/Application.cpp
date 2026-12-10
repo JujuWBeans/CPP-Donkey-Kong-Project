@@ -410,6 +410,7 @@ void Application::update(double seconds, AudioDirector& audio) {
         if (demoSteps_ == 0) return;
         --demoSteps_;
     }
+    scorePopups_.update(seconds);
     if (labRespawnDelay_ > 0.0) {
         labRespawnDelay_ -= seconds;
         if (labRespawnDelay_ <= 0.0) {
@@ -432,7 +433,8 @@ void Application::update(double seconds, AudioDirector& audio) {
         return;
     }
     for (const auto& event : events_) {
-        if (!demoMode_) session_.consume(event);
+        const auto awarded = session_.consume(event);
+        scorePopups_.add(awarded, event.type, gameplay_.player().feet());
         if (event.type != GameplayEventType::SpringBounced &&
             (event.type != GameplayEventType::BarrelSpawned ||
             !lastEvent_ || lastEvent_->type == GameplayEventType::PlayerReset ||
@@ -489,10 +491,20 @@ void Application::startGame(AudioDirector& audio, ALLEGRO_DISPLAY* display, bool
 }
 
 void Application::resetStage(AudioDirector& audio) {
-    if (demoMode_ && !demoLevel_ && lab_ == Lab::Elevator) {
-        auto definition = laboratory();
-        definition.elevators.seed += elevatorAttempts_++;
-        definition.load(gameplay_, events_, hazardInput_.automaticStageSpawns);
+    scorePopups_.clear();
+    if (!demoMode_) {
+        currentLevel().load(gameplay_, events_);
+    } else if (lab_ == Lab::Rivet) {
+        const auto& lab = rivetLab();
+        gameplay_.reset(lab.geometry, lab.barrels, lab.combat, lab.markers, events_, {}, {}, lab.course);
+    } else if (lab_ == Lab::Elevator) {
+        const auto& lab = elevatorLab();
+        auto course = lab.elevators;
+        course.seed += elevatorAttempts_++;
+        gameplay_.reset(lab.geometry, lab.barrels, lab.combat, lab.markers, events_, {}, course);
+    } else if (lab_ == Lab::Conveyor) {
+        const auto& lab = conveyorLab();
+        gameplay_.reset(lab.geometry, lab.barrels, lab.combat, lab.markers, events_, lab.conveyors);
     } else {
         currentLevel().load(gameplay_, events_, hazardInput_.automaticStageSpawns);
     }
@@ -697,8 +709,8 @@ void Application::render(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* canvas) const
     else if (spritePreview_) drawSpritePreview(previewTime_, showCollision_, previewLeft_);
     else {
         renderWorld();
-        if (demoMode_) drawDemo();
-        else ui::drawHud(session_.score(), session_.lives());
+        ui::drawScorePopups(scorePopups_);
+        ui::drawHud(session_.score(), session_.lives());
         if (state_ == State::GameOver) ui::drawGameOver();
         else if (state_ == State::StageClear) ui::drawStageClear(session_.hasNextLevel(levels_.size()));
         else if (labPaused_ && demoPanel_ == DemoPanel::None) ui::drawPaused();
