@@ -1,0 +1,26 @@
+  feature/arcade-accuracy[m
+  feature/arcade-audio[m
+  feature/arcade-visual-polish[m
+  feature/conveyor-mechanics[m
+  feature/elevator-mechanics[m
+  feature/fireballs-hammer[m
+  feature/kong-barrels[m
+  feature/player-movement[m
+  feature/project-setup[m
+  feature/rivet-mechanics[m
+  feature/stage-integration[m
+* [32mmain[m
+  [31mremotes/origin/HEAD[m -> origin/main
+  [31mremotes/origin/feature/arcade-accuracy[m
+  [31mremotes/origin/feature/arcade-audio[m
+  [31mremotes/origin/feature/arcade-visual-polish[m
+  [31mremotes/origin/feature/conveyor-mechanics[m
+  [31mremotes/origin/feature/elevator-mechanics[m
+  [31mremotes/origin/feature/fireballs-hammer[m
+  [31mremotes/origin/feature/kong-barrels[m
+  [31mremotes/origin/feature/mac-compatibility[m
+  [31mremotes/origin/feature/player-movement[m
+  [31mremotes/origin/feature/project-setup[m
+  [31mremotes/origin/feature/rivet-mechanics[m
+  [31mremotes/origin/feature/stage-integration[m
+  [31mremotes/origin/main[m

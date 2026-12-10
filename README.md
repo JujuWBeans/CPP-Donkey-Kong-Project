@@ -17,7 +17,7 @@ echo "$MSYSTEM"
 pkg-config --modversion allegro-5 allegro_primitives-5 allegro_audio-5 allegro_acodec-5
 cmake -S . -B build -G Ninja
 cmake --build build
-./build/arcade_foundation.exe
+./build/arcade_foundation.exe --lab
 ```
 
 `MSYSTEM` should print `UCRT64`. Install MSYS2's Git with `pacman -S --needed git` if Git is unavailable inside that terminal.
@@ -34,10 +34,12 @@ clang++ --version
 pkg-config --modversion allegro-5 allegro_primitives-5 allegro_main-5 allegro_audio-5 allegro_acodec-5
 cmake -S . -B build -G Ninja
 cmake --build build
-./build/arcade_foundation
+./build/arcade_foundation --lab
 ```
 
 ### Gameplay lab
+
+Use `--lab` to enter the developer fixtures and `--help` to see the available startup option. The no-argument launch reports that the production entry is unavailable. The production provider and screen coordinator are tracked in the [integration report](docs/INTEGRATION.md).
 
 | Control | Action |
 | --- | --- |
@@ -45,7 +47,7 @@ cmake --build build
 | Up / W, Down / S | Enter or move along a ladder when aligned |
 | Space | Jump once per press from the ground |
 | B | Switch between combat and movement-only testing. Clears active hazards. |
-| R | Reset the current lab and its attempt-local gameplay |
+| R | Reset the current lab and clear held gameplay input |
 | 1–5 | Set internal barrel and fireball difficulty |
 | T | Pause or resume automatic throws |
 | O | Toggle the lab oil state |
@@ -70,7 +72,7 @@ The purse, parasol, and hat are lab pickup fixtures. The rescue actor waves on t
 
 ### Tests
 
-Run the deterministic movement, barrel, combat, stage integration, conveyor, elevator, rivet, and audio tests after building:
+Run the deterministic gameplay, configuration, repeated lifecycle, startup and audio tests after building:
 
 ```bash
 ctest --test-dir build --output-on-failure

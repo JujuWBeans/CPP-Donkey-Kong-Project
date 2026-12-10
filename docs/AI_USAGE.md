@@ -107,6 +107,12 @@ The student-provided brief requested a later-US arcade audit, fixed-step measure
 
 Codex wrote the audit, handoff, corrections and regression assertions. The changes address the barrel steering mask, permanent broken ladders, spring impact boundaries, airborne hammer activation and stale clearance credit. Codex measured the executable behavior with fixed-step fixtures. It verified all nine CTest suites on Windows UCRT64, the audio device smoke test, and native scripted play across the labs, including 25m departure, lift riding and death, and the rivet reunion. The native runs used lab geometry. Native macOS and subjective listening remain unverified. [Audit and evidence](ARCADE_ACCURACY.md)
 
+## Phase 7A
+
+The student-provided brief asked for production integration where teammate code was available, explicit lab access, configuration checks, repeatable lifecycle validation, and a shared issue register. Codex compared the checkout with GitHub main, the published branch inventory and open pull requests, identified the production dependencies, and ran the nine baseline suites. Codex consulted the [arcade board progression](https://www.computerarcheology.com/Arcade/DonkeyKong/Code.html#advanceToNextBoard) and [bonus expiry sequence](https://www.computerarcheology.com/Arcade/DonkeyKong/Code.html#dispatchBonusExpiredStep) while documenting coordinator expectations.
+
+Codex wrote the launch and input-reset changes, configuration preflight, repeated lifecycle and elevator-route assertions, and the integration documents. The Windows UCRT64 build passed all eleven suites. Native scripted play completed the 25m, 50m and 100m lab sequences and verified 75m riding, death and reset. A separate deterministic test completed the 75m lab with live hazards. The audio device and copied-asset checks passed. No production play or native macOS run was possible in this checkout. [Integration report](INTEGRATION.md)
+
 ## Student contribution log
 
 Each student can record dated entries describing their own design decisions, code or documentation contributions, review findings, and tests they actually ran. Include files or commit IDs when available.
