@@ -471,6 +471,7 @@ void Application::update(double seconds, AudioDirector& audio) {
     if (labPaused_) {
         return;
     }
+    scorePopups_.update(seconds);
     if (labRespawnDelay_ > 0.0) {
         labRespawnDelay_ -= seconds;
         if (labRespawnDelay_ <= 0.0) {
@@ -498,7 +499,8 @@ void Application::update(double seconds, AudioDirector& audio) {
     const auto release = std::exchange(manualRelease_, std::nullopt);
     const bool spawnFireball = std::exchange(fireballPending_, false);
     for (const auto& event : events_) {
-        session_.consume(event);
+        const auto awarded = session_.consume(event);
+        scorePopups_.add(awarded, event.type, gameplay_.player().feet());
         if (event.type != GameplayEventType::SpringBounced &&
             (event.type != GameplayEventType::BarrelSpawned ||
             !lastEvent_ || lastEvent_->type == GameplayEventType::PlayerReset ||
@@ -562,6 +564,7 @@ void Application::startGame(AudioDirector& audio, ALLEGRO_DISPLAY* display, bool
 }
 
 void Application::resetStage(AudioDirector& audio) {
+    scorePopups_.clear();
     if (!demoMode_) {
         currentLevel().load(gameplay_, events_);
     } else if (lab_ == Lab::Rivet) {
@@ -788,6 +791,7 @@ void Application::render(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* canvas) const
     else if (spritePreview_) drawSpritePreview(previewTime_, showCollision_);
     else {
         renderWorld();
+        ui::drawScorePopups(scorePopups_);
         ui::drawHud(session_.score(), session_.lives());
         if (state_ == State::GameOver) ui::drawGameOver();
         else if (state_ == State::StageClear) ui::drawStageClear(session_.hasNextLevel(levels_.size()));

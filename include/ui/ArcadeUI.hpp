@@ -1,6 +1,7 @@
 #pragma once
 
 #include "levels/LevelGeometry.hpp"
+#include "ui/ScorePopups.hpp"
 
 #include <array>
 #include <cstdint>
@@ -13,6 +14,7 @@ void drawMainMenu(int selection);
 void drawAudioOptions(int selection, const std::array<float, 3>& volumes,
                       const std::array<bool, 3>& muted);
 void drawHud(std::uint64_t score, int lives);
+void drawScorePopups(const ScorePopups& popups);
 void drawPaused();
 void drawGameOver();
 void drawStageClear(bool hasNextLevel);

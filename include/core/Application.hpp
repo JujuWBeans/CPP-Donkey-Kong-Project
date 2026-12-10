@@ -3,6 +3,7 @@
 #include "gameplay/StageGameplay.hpp"
 #include "levels/NewGameLevels.hpp"
 #include "ui/GameSession.hpp"
+#include "ui/ScorePopups.hpp"
 
 #include <allegro5/allegro.h>
 
@@ -42,6 +43,7 @@ private:
     std::vector<LevelDefinition> levels_;
     State state_ = State::MainMenu;
     ui::GameSession session_;
+    ui::ScorePopups scorePopups_;
     int menuSelection_ = 0;
     int audioSelection_ = 0;
     std::array<float, 3> audioVolumes_{};

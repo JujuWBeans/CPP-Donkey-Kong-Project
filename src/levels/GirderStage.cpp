@@ -22,11 +22,23 @@ const LevelDefinition& girderStage() {
             level.ladders.push_back({x, 10, level.platforms[lower + 1].heightAt(x),
                                     level.platforms[lower].heightAt(x)});
         }
+        // Keep the original five-ladder route, with alternate climbs and barrel-only stubs.
+        for (std::size_t lower = 0; lower < 5; ++lower) {
+            const double fullX = lower % 2 == 0 ? 76.0 : 148.0;
+            const double brokenX = lower % 2 == 0 ? 128.0 : 96.0;
+            level.ladders.push_back({fullX, 10, level.platforms[lower + 1].heightAt(fullX),
+                                    level.platforms[lower].heightAt(fullX)});
+            level.ladders.push_back({brokenX, 10, level.platforms[lower + 1].heightAt(brokenX),
+                                    level.platforms[lower].heightAt(brokenX), false, false, true});
+        }
         result.barrels.throwers = {
             {{28, level.platforms[5].heightAt(28)}, {52, level.platforms[5].heightAt(52)}, 1, 0}
         };
-        result.barrels.routing = {{0, 1, 2, 3, 4}, {-1, 1, -1, 1, -1, 1}};
+        result.barrels.routing.landingDirections = {-1, 1, -1, 1, -1, 1};
+        for (std::size_t i = 0; i < level.ladders.size(); ++i) result.barrels.routing.eligibleLadders.push_back(i);
         result.barrels.oilDrums = {{9, level.platforms[0].heightAt(15) - 16, 12, 16}};
+        // Unlit oil bypasses the existing random gates. Start lit to use chance from tick one.
+        result.combat.oilRules = {{true}};
         // Hammers sit beyond the main ladder route, so picking one up is optional.
         result.combat.hammerCenters = {
             {192, level.platforms[1].heightAt(192) - 9},

@@ -55,11 +55,11 @@ void combatEventsReachScore() {
     for (int i = 0; i < 3; ++i) tick();
     check(stage.combat().spawnFireball(level, events), "spawn fireball into the swing");
     for (int i = 0; i < 4; ++i) tick();
-    check(session.score() == 1300, "a real fireball destruction adds 800 and stage reset preserves score");
+    check(session.score() == 1000, "a real fireball destruction adds 500 and stage reset preserves score");
     events.clear();
     stage.killPlayer(DeathCause::Other, events);
     for (const auto& event : events) session.consume(event);
-    check(session.lives() == 2 && session.score() == 1300, "death loses one life and preserves earned points");
+    check(session.lives() == 2 && session.score() == 1000, "death loses one life and preserves earned points");
     session.reset();
     check(session.lives() == 3 && session.score() == 0, "new game clears a previous run");
 }
@@ -68,10 +68,10 @@ void unrelatedEvents() {
     ui::GameSession session;
     session.consume({GameplayEventType::BarrelSpawned, 1, 0, HazardKind::Barrel});
     session.consume({GameplayEventType::HammerCollected});
-    session.consume({GameplayEventType::HazardDestroyedByHammer, 0, 1, HazardKind::CementTub});
+    session.consume({GameplayEventType::HazardDestroyedByHammer, 0, 1, HazardKind::OilFlame});
     check(session.score() == 0, "spawns, hammer pickups and unrelated targets award no points");
     session.consume({GameplayEventType::HazardDestroyedByHammer, 0, 1, HazardKind::Firefox});
-    check(session.score() == 800, "rivet-stage fire sprites also award points");
+    check(session.score() == 500, "rivet-stage fire sprites also award 500 points");
 }
 
 void collectibleEventsReachScore() {
@@ -122,6 +122,7 @@ void barrelJumpEventsReachScore() {
     const BarrelCourse barrels;
     PlayerConfig player;
     player.jumpSpeed = 130.0;
+    player.gravity = 480.0; // Fixed ballistic timing for this collision fixture.
     StageGameplay stage(player);
     ui::GameSession session;
     std::vector<GameplayEvent> events;
@@ -171,8 +172,9 @@ void oneExtraLifePerRun() {
 
     session.reset();
     for (int i = 0; i < 3; ++i) session.consume(pickup);
+    session.consume({GameplayEventType::PlayerJumpedOverBarrel});
     session.consume({GameplayEventType::HazardDestroyedByHammer, 0, 1, HazardKind::Fireball});
-    check(session.score() == 2300 && session.lives() == 4, "a new run can earn the bonus by passing 2000");
+    check(session.score() == 2100 && session.lives() == 4, "a new run can earn the bonus by passing 2000");
 
     session.reset();
     session.consume({GameplayEventType::PlayerDeathStarted});

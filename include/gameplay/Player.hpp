@@ -13,9 +13,9 @@ struct PlayerInput {
 };
 
 struct PlayerConfig {
-    double walkSpeed = 56.0;       // logical pixels/second
+    double walkSpeed = 48.0;       // logical pixels/second
     double jumpSpeed = 116.0;      // initial upward speed
-    double gravity = 480.0;        // logical pixels/second squared
+    double gravity = 400.0;        // logical pixels/second squared
     double maxFallSpeed = 160.0;
     double climbSpeed = 42.0;
     double ladderAlignSpeed = 48.0;
