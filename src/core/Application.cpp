@@ -13,6 +13,7 @@
 #include "gameplay/RivetLab.hpp"
 #include "gameplay/SpritePreview.hpp"
 #include "gameplay/SurfaceCollision.hpp"
+#include "ui/ArcadeUI.hpp"
 
 #include <allegro5/allegro_primitives.h>
 
@@ -178,6 +179,8 @@ void Application::run() {
         throw std::runtime_error("Could not initialize Allegro primitives.");
     }
 
+    const bool mouseInstalled = al_install_mouse();
+
     al_set_new_display_flags(ALLEGRO_WINDOWED | ALLEGRO_RESIZABLE);
     const std::unique_ptr<ALLEGRO_DISPLAY, decltype(&al_destroy_display)> display(
         al_create_display(logicalWidth * windowScale, logicalHeight * windowScale),
@@ -207,11 +210,13 @@ void Application::run() {
     }
     al_register_event_source(queue.get(), al_get_display_event_source(display.get()));
     al_register_event_source(queue.get(), al_get_keyboard_event_source());
+    if (mouseInstalled) al_register_event_source(queue.get(), al_get_mouse_event_source());
     al_register_event_source(queue.get(), al_get_timer_event_source(timer.get()));
 
     AudioManager audio;
     AudioDirector director(audio);
     resetLab(director);
+    refreshAudioSettings(audio);
     render(display.get(), canvas.get());
     al_start_timer(timer.get());
 
@@ -220,9 +225,13 @@ void Application::run() {
         ALLEGRO_EVENT event{};
         al_wait_for_event(queue.get(), &event);
         handleEvent(event, display.get(), director, audio);
-        director.setPaused(labPaused_ || !focused_ || spritePreview_);
+        refreshAudioSettings(audio);
+        director.setPaused(state_ != State::MovementLab || labPaused_ || !focused_ || spritePreview_);
 
         if (event.type == ALLEGRO_EVENT_TIMER) {
+            update(secondsPerTick, director);
+            director.setPaused(state_ != State::MovementLab || labPaused_ || !focused_ || spritePreview_);
+            redraw = true;
             // An OS stall can queue old ticks. Keep recent fixed steps and process input in order.
             if (event.timer.count > al_get_timer_count(timer.get()) - maxQueuedTicks) {
                 update(secondsPerTick, director);
@@ -237,7 +246,7 @@ void Application::run() {
         // Process pending updates before presenting another frame.
         if (state_ != State::Exiting && redraw && al_is_event_queue_empty(queue.get())) {
             render(display.get(), canvas.get());
-            if (showCollision_ && !spritePreview_) {
+            if (state_ == State::MovementLab && showCollision_ && !spritePreview_) {
                 refreshDebugTitle(display.get());
             }
             redraw = false;
@@ -266,6 +275,38 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
     case ALLEGRO_EVENT_DISPLAY_SWITCH_IN:
         focused_ = true;
         break;
+    case ALLEGRO_EVENT_MOUSE_BUTTON_DOWN: {
+        if (event.mouse.button != 1 || !focused_) break;
+        const float width = al_get_bitmap_width(al_get_backbuffer(display));
+        const float height = al_get_bitmap_height(al_get_backbuffer(display));
+        const float fit = std::min(width / logicalWidth, height / logicalHeight);
+        const float scale = fit >= 1.0f ? std::floor(fit) : fit;
+        if (scale <= 0) break;
+        const Point point{(event.mouse.x - std::floor((width - logicalWidth * scale) / 2)) / scale,
+                          (event.mouse.y - std::floor((height - logicalHeight * scale) / 2)) / scale};
+        if (state_ == State::MainMenu) {
+            const int row = ui::menuRowAt(point);
+            if (row >= 0) {
+                menuSelection_ = row;
+                activateMenu(director, display);
+            }
+        } else if (state_ == State::AudioOptions) {
+            const int row = ui::audioRowAt(point);
+            if (row == 3) state_ = State::MainMenu;
+            else if (row >= 0) {
+                audioSelection_ = row;
+                const auto bus = static_cast<VolumeBus>(row);
+                if (point.x >= 82 && point.x < 172) {
+                    const float volume = std::clamp(float(point.x - 82) / 88.0f, 0.0f, 1.0f);
+                    audio.setVolume(bus, std::round(volume * 10) / 10);
+                    audio.setMuted(bus, false);
+                } else if (point.x >= 180) {
+                    audio.setMuted(bus, !audio.muted(bus));
+                }
+            }
+        }
+        break;
+    }
     case ALLEGRO_EVENT_KEY_DOWN: {
         const int key = event.keyboard.keycode;
         if (key <= 0 || key >= ALLEGRO_KEY_MAX) break;
@@ -279,6 +320,37 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
         if (key == ALLEGRO_KEY_F11 || key == ALLEGRO_KEY_F12) {
             const float change = key == ALLEGRO_KEY_F11 ? -0.1f : 0.1f;
             audio.setVolume(VolumeBus::Master, audio.volume(VolumeBus::Master) + change);
+            break;
+        }
+        if (state_ == State::MainMenu) {
+            if (key == ALLEGRO_KEY_UP || key == ALLEGRO_KEY_W) menuSelection_ = (menuSelection_ + 2) % 3;
+            else if (key == ALLEGRO_KEY_DOWN || key == ALLEGRO_KEY_S) menuSelection_ = (menuSelection_ + 1) % 3;
+            else if (key == ALLEGRO_KEY_ENTER || key == ALLEGRO_KEY_SPACE) activateMenu(director, display);
+            else if (key == ALLEGRO_KEY_ESCAPE) state_ = State::Exiting;
+            break;
+        }
+        if (state_ == State::AudioOptions) {
+            if (key == ALLEGRO_KEY_ESCAPE) state_ = State::MainMenu;
+            else if (key == ALLEGRO_KEY_UP || key == ALLEGRO_KEY_W) audioSelection_ = (audioSelection_ + 3) % 4;
+            else if (key == ALLEGRO_KEY_DOWN || key == ALLEGRO_KEY_S) audioSelection_ = (audioSelection_ + 1) % 4;
+            else if (audioSelection_ == 3) {
+                if (key == ALLEGRO_KEY_ENTER || key == ALLEGRO_KEY_SPACE) state_ = State::MainMenu;
+            } else {
+                const auto bus = static_cast<VolumeBus>(audioSelection_);
+                if (key == ALLEGRO_KEY_LEFT || key == ALLEGRO_KEY_RIGHT ||
+                    key == ALLEGRO_KEY_A || key == ALLEGRO_KEY_D) {
+                    const float change = key == ALLEGRO_KEY_LEFT || key == ALLEGRO_KEY_A ? -0.1f : 0.1f;
+                    audio.setVolume(bus, audio.volume(bus) + change);
+                    audio.setMuted(bus, false);
+                } else if (key == ALLEGRO_KEY_ENTER || key == ALLEGRO_KEY_M) {
+                    audio.setMuted(bus, !audio.muted(bus));
+                }
+            }
+            break;
+        }
+        if (state_ == State::GameOver) {
+            if (key == ALLEGRO_KEY_ENTER) startNewGame(director, display);
+            else if (key == ALLEGRO_KEY_ESCAPE) state_ = State::MainMenu;
             break;
         }
         if (key == ALLEGRO_KEY_F9) {
@@ -306,7 +378,11 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
             break;
         }
         if (key == ALLEGRO_KEY_ESCAPE) {
-            state_ = State::Exiting;
+            state_ = State::MainMenu;
+            menuSelection_ = 0;
+            spritePreview_ = false;
+            keys_.fill(false);
+            jumpPending_ = false;
         } else if (key == ALLEGRO_KEY_SPACE) {
             jumpPending_ = true;
         } else if (key == ALLEGRO_KEY_R) {
@@ -369,7 +445,7 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
 }
 
 void Application::update(double seconds, AudioDirector& audio) {
-    if (!focused_) return;
+    if (!focused_ || state_ != State::MovementLab) return;
     if (spritePreview_) {
         if (!previewPaused_) previewTime_ += seconds;
         return;
@@ -385,7 +461,8 @@ void Application::update(double seconds, AudioDirector& audio) {
     if (labRespawnDelay_ > 0.0) {
         labRespawnDelay_ -= seconds;
         if (labRespawnDelay_ <= 0.0) {
-            resetLab(audio);
+            if (session_.lives() == 0) state_ = State::GameOver;
+            else resetLab(audio);
         }
         return;
     }
@@ -408,6 +485,7 @@ void Application::update(double seconds, AudioDirector& audio) {
     const auto release = std::exchange(manualRelease_, std::nullopt);
     const bool spawnFireball = std::exchange(fireballPending_, false);
     for (const auto& event : events_) {
+        session_.consume(event);
         if (event.type != GameplayEventType::SpringBounced &&
             (event.type != GameplayEventType::BarrelSpawned ||
             !lastEvent_ || lastEvent_->type == GameplayEventType::PlayerReset ||
@@ -435,6 +513,36 @@ void Application::update(double seconds, AudioDirector& audio) {
     audio.consume(++audioTick_, seconds, AudioFrame::observe(gameplay_), events_);
 }
 
+void Application::refreshAudioSettings(const AudioManager& audio) {
+    for (int i = 0; i < 3; ++i) {
+        const auto bus = static_cast<VolumeBus>(i);
+        audioVolumes_[i] = audio.volume(bus);
+        audioMuted_[i] = audio.muted(bus);
+    }
+}
+
+void Application::activateMenu(AudioDirector& audio, ALLEGRO_DISPLAY* display) {
+    if (menuSelection_ == 0) startNewGame(audio, display);
+    else if (menuSelection_ == 1) {
+        audioSelection_ = 0;
+        state_ = State::AudioOptions;
+    } else state_ = State::Exiting;
+}
+
+void Application::startNewGame(AudioDirector& audio, ALLEGRO_DISPLAY* display) {
+    session_.reset();
+    state_ = State::MovementLab;
+    lab_ = Lab::Movement;
+    hazardInput_ = {};
+    keys_.fill(false);
+    resetPending_ = false;
+    spritePreview_ = false;
+    showCollision_ = false;
+    gameplay_.barrels().setEnabled(true);
+    resetLab(audio);
+    al_set_window_title(display, labTitle());
+}
+
 void Application::resetLab(AudioDirector& audio) {
     if (lab_ == Lab::Rivet) {
         const auto& lab = rivetLab();
@@ -451,6 +559,7 @@ void Application::resetLab(AudioDirector& audio) {
         gameplay_.reset(movementLab(), movementLabBarrelCourse(), movementLabCombatCourse(),
                         movementLabMarkers(), events_);
     }
+    session_.beginLife();
     labRespawnDelay_ = 0.0;
     labPaused_ = false;
     keys_.fill(false);
@@ -464,7 +573,7 @@ void Application::resetLab(AudioDirector& audio) {
                        lab_ == Lab::Elevator ? Music::Elevator : Music::Girders;
     const auto audioFrame = AudioFrame::observe(gameplay_);
     audio.beginStage(music, audioFrame);
-    audio.setPaused(!focused_ || spritePreview_);
+    audio.setPaused(state_ != State::MovementLab || !focused_ || spritePreview_);
     audio.consume(++audioTick_, 0.0, audioFrame, events_);
 }
 
@@ -645,8 +754,15 @@ void Application::refreshDebugTitle(ALLEGRO_DISPLAY* display) {
 void Application::render(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* canvas) const {
     al_set_target_bitmap(canvas);
     al_clear_to_color(al_map_rgb(11, 12, 24));
-    if (spritePreview_) drawSpritePreview(previewTime_, showCollision_);
-    else renderWorld();
+    if (state_ == State::MainMenu) ui::drawMainMenu(menuSelection_);
+    else if (state_ == State::AudioOptions) ui::drawAudioOptions(audioSelection_, audioVolumes_, audioMuted_);
+    else if (spritePreview_) drawSpritePreview(previewTime_, showCollision_);
+    else {
+        renderWorld();
+        ui::drawHud(session_.score(), session_.lives());
+        if (state_ == State::GameOver) ui::drawGameOver();
+        else if (labPaused_) ui::drawPaused();
+    }
 
     al_set_target_backbuffer(display);
     al_clear_to_color(al_map_rgb(0, 0, 0));

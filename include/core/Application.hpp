@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gameplay/StageGameplay.hpp"
+#include "ui/GameSession.hpp"
 
 #include <allegro5/allegro.h>
 
@@ -17,12 +18,15 @@ public:
     void run();
 
 private:
-    enum class State { MovementLab, Exiting };
+    enum class State { MainMenu, AudioOptions, MovementLab, GameOver, Exiting };
     enum class Lab { Movement, Conveyor, Elevator, Rivet };
 
     void handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* display,
                      AudioDirector& director, AudioManager& audio);
     void update(double seconds, AudioDirector& audio);
+    void startNewGame(AudioDirector& audio, ALLEGRO_DISPLAY* display);
+    void activateMenu(AudioDirector& audio, ALLEGRO_DISPLAY* display);
+    void refreshAudioSettings(const AudioManager& audio);
     void resetLab(AudioDirector& audio);
     void render(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* canvas) const;
     void renderWorld() const;
@@ -32,7 +36,12 @@ private:
     const BarrelCourse& labBarrels() const;
     const CharacterCue& labDeparture() const;
 
-    State state_ = State::MovementLab;
+    State state_ = State::MainMenu;
+    ui::GameSession session_;
+    int menuSelection_ = 0;
+    int audioSelection_ = 0;
+    std::array<float, 3> audioVolumes_{};
+    std::array<bool, 3> audioMuted_{};
     std::array<bool, ALLEGRO_KEY_MAX> keys_{};
     StageGameplay gameplay_;
     std::vector<GameplayEvent> events_;
