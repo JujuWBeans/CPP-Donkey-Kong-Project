@@ -2,6 +2,7 @@
 
 #include <allegro5/allegro_primitives.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <string_view>
@@ -39,6 +40,54 @@ void drawSpring(const Spring& spring, bool debug) {
     }
 }
 }  // namespace
+
+void drawHoistYard(const LevelGeometry& level, const ElevatorCourse& course) {
+    const auto track = al_map_rgb(46, 60, 71);
+    const auto frame = al_map_rgb(108, 55, 25);
+    const auto rail = al_map_rgb(250, 175, 66);
+    const auto bolts = al_map_rgb(255, 224, 151);
+    const auto rung = al_map_rgb(114, 209, 184);
+    const auto pitMarker = al_map_rgb(106, 51, 33);
+    for (const auto& pit : course.lethalRegions) {
+        for (double x = pit.x + 5; x + 4 <= pit.x + pit.width; x += 12) {
+            fill(x, pit.y + pit.height - 3, x + 4, pit.y + pit.height - 1, pitMarker);
+        }
+    }
+    for (const auto& shaft : course.shafts) {
+        const double right = shaft.leftX + shaft.width;
+        fill(shaft.leftX - 1, shaft.topY, shaft.leftX, shaft.bottomY, track);
+        fill(right, shaft.topY, right + 1, shaft.bottomY, track);
+        for (double y = shaft.topY + 8; y < shaft.bottomY; y += 16) {
+            fill(shaft.leftX - 2, y, shaft.leftX, y + 2, rail);
+            fill(right, y, right + 2, y + 2, rail);
+        }
+        fill(shaft.leftX - 2, shaft.bottomY, right + 2, shaft.bottomY + 2, frame);
+    }
+    for (const auto& ladder : level.ladders) {
+        const double left = ladder.centerX - ladder.width / 2;
+        const double right = ladder.centerX + ladder.width / 2;
+        fill(left, ladder.topY, left + 1, ladder.bottomY, rung);
+        fill(right - 1, ladder.topY, right, ladder.bottomY, rung);
+        for (double y = ladder.topY + 4; y < ladder.bottomY; y += 5) {
+            fill(left, y, right, y + 1, rung);
+        }
+    }
+    for (const auto& surface : level.platforms) {
+        if (!surface.active || surface.elevator) continue;
+        const double left = surface.left.x;
+        const double right = surface.right.x;
+        const double y = surface.left.y;
+        fill(left, y, right, y + 7, frame);
+        fill(left, y, right, y + 2, rail);
+        fill(left, y + 6, right, y + 7, rail);
+        for (double x = left + 2; x + 3 < right; x += 7) {
+            fill(x, y + 1, x + 1, y + 2, bolts);
+            fill(x + 1, y + 2, x + 3, y + 5, rail);
+        }
+        fill(left, y + 7, std::min(left + 3, right), y + 10, frame);
+        fill(std::max(left, right - 3), y + 7, right, y + 10, frame);
+    }
+}
 
 void drawElevatorStage(const LevelGeometry& level, const ElevatorStage& stage, bool debug) {
     const auto rail = al_map_rgb(67, 78, 155);

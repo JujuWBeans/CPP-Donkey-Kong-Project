@@ -107,7 +107,9 @@ const auto& liveLevel = game.conveyors().geometry(level);
 
 ## Elevator configuration
 
-Define stationary ledges and ladder endpoints in `LevelGeometry` and pass `ElevatorCourse` as the final optional `StageGameplay::reset` argument. The course appends moving platforms to the live geometry while keeping authored platform indices stable. This example shows a single shaft and a left-to-right spring path. The stage author supplies the level, markers, and any remaining placements.
+For New Game, return an immutable `LevelDefinition` with `geometry`, `elevators`, `combat`, `markers`, `music`, and `completion`, then register it in `src/levels/NewGameLevels.cpp`. `LevelDefinition::load` forwards the data to `StageGameplay::reset`. Its optional `environment` defaults to the girder artwork. Hoist Yard selects its own backdrop and construction art using `StageEnvironment::HoistYard`. [Working production provider](../src/levels/ElevatorBoard.cpp)
+
+Define stationary ledges and ladder endpoints in `LevelGeometry`. The elevator course appends moving platforms to the live geometry while keeping authored platform indices stable. This example shows a single shaft and a left-to-right spring path for callers that directly load a stage.
 
 ```cpp
 ElevatorCourse liftCourse;

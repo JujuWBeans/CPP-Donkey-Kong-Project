@@ -119,6 +119,12 @@ The student-provided brief requested a feature-freeze reliability review, clean 
 
 Codex added geometry and timing guards, bounded the blue-barrel deduplication history, tightened partial audio cleanup, added opt-in build diagnostics and wrote focused tests. Codex compared Windows build modes, tested GCC's trap-only undefined-behavior instrumentation after the full runtime link failed, exercised Windows window and lifecycle paths, and recorded limitations and production dependencies. Codex used Allegro's [timer API reference](https://liballeg.org/a5docs/trunk/timer.html) and [Windows activation handling](https://raw.githubusercontent.com/liballeg/allegro5/5.2.11.0/src/win/wwindow.c) to check the event behavior. [Reliability report](RELIABILITY.md)
 
+## Phase 7D-A
+
+The student briefs requested a playable production elevator board, research on later-US arcade behavior and timing, a scoped production handoff, and quantitative validation. Codex inspected the updated New Game provider and coordinator, compared the board roles and measured rates against the [annotated arcade listing](https://www.computerarcheology.com/Arcade/DonkeyKong/Code.html#service75mBoard), [RAM notes](https://www.computerarcheology.com/Arcade/DonkeyKong/RAMUse.html), and [arcade elevator guide](https://www.mariowiki.com/75m).
+
+Codex authored the original Hoist Yard geometry and code-drawn scenery, registered it through the existing board provider, and wrote the production route and timing tests. The baseline passed 14 Windows UCRT64 CTest suites and the updated build passed 15. Native Windows scenarios used the regular executable for Girder Climb and temporary launchers with the same application and production Hoist Yard provider for a pit retry and a fixed-tick input replay to Level Clear. The graphical replay led to widening the center ladder and changing the departure path to clear the HUD. [Board design and validation](ELEVATOR_BOARD.md)
+
 ## Student contribution log
 
 Each student can record dated entries describing their own design decisions, code or documentation contributions, review findings, and tests they actually ran. Include files or commit IDs when available.

@@ -1,6 +1,6 @@
 # CPP-Donkey-Kong-Project
 
-A two-person CSE 3150 C++ project and an Allegro 5 foundation for an original arcade-style platformer inspired by 1981-era Donkey Kong. New Game plays a six-floor girder stage with connected ladders, collectible pickups, barrel hazards, optional hammers, lives, scoring, and a top-floor rescue goal. Demo preserves the four development layouts and their test controls.
+A two-person CSE 3150 C++ project and an Allegro 5 foundation for an original arcade-style platformer inspired by 1981-era Donkey Kong. New Game plays Girder Climb and then Hoist Yard, an elevator board with opposing lifts, springs, a fireball and an upper rescue. Demo preserves the four development layouts and their test controls.
 
 ## Requirements
 
@@ -43,7 +43,7 @@ Launch without arguments to open the main menu. Choose **New Game** for the gird
 
 In New Game, climb the alternating ladders to rescue Pauline on the top floor. Arrows/WASD move and climb, Space jumps, P pauses, Escape returns to the menu, and R starts a fresh run. Each purse, parasol or hat awards 500 points. A safely landed barrel jump awards 100 per barrel. Collecting a hammer awards no points; smashing barrels or fireballs retains its existing awards. Death spends one life, restores the stage and preserves score. Reaching or passing 2,000 points earns one extra life per run, including a fourth HUD icon when all starting lives remain. The rescue leads to a Level Clear screen; Enter loads the next registered level, or starts a fresh run after the final level. Escape returns to the menu. Demo shortcuts are disabled during New Game.
 
-New Game levels use a shared definition and an ordered list in `src/levels/NewGameLevels.cpp`.
+Press Enter after clearing Girder Climb to continue to Hoist Yard. Use the two lift shafts, climb the lower east ladder, then wait for an opening in the springs before ascending to the rescue platform. New Game uses `LevelDefinition` and the ordered list in `src/levels/NewGameLevels.cpp`. [Hoist Yard route and test guide](docs/ELEVATOR_BOARD.md)
 
 ### Demo controls
 

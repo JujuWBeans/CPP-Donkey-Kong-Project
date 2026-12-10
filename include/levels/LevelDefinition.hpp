@@ -5,6 +5,8 @@
 
 #include <string>
 
+enum class StageEnvironment { Girders, HoistYard };
+
 // Authored data for one New Game level. The existing runtime supplies the behavior.
 struct LevelDefinition {
     std::string name = "Untitled Level";
@@ -18,6 +20,7 @@ struct LevelDefinition {
     Music music = Music::Girders;
     CharacterCue completion{CharacterSequenceKind::FinalRescue, 1.5};
     std::optional<KongDefeatCue> defeat;
+    StageEnvironment environment = StageEnvironment::Girders;
 
     void load(StageGameplay& gameplay, std::vector<GameplayEvent>& events) const {
         gameplay.reset(geometry, barrels, combat, markers, events, conveyors, elevators, rivets);

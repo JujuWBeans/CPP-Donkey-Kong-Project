@@ -1,5 +1,11 @@
 # Phase 7A production integration
 
+## Phase 7D-A update
+
+New Game currently loads Girder Climb, then Hoist Yard after the clear screen. `NewGameLevels.cpp` registers the two independent `LevelDefinition` providers. The application loads each through the same reset, event, rendering and audio paths. Demo remains the entry to the four development fixtures. The baseline, scenarios and measurements below record their original phase.
+
+`GameSession` advances a linear index, awards existing pickup points, and tracks lives across retries. The US board-order acceptance table below remains the coordinator's target. A future coordinator can select the same elevator provider at any board ordinal. It needs separate fields for difficulty level, ordinal, board type, shown height and hazard difficulty, plus rules for same-board retry and the transition into the next board. Bonus countdown, opening, height introduction and the remaining two production boards are pending. [Hoist Yard configuration and validation](ELEVATOR_BOARD.md)
+
 ## Baseline
 
 `feature/final-integration` starts at `d53cfbf`, the Phase 6C merge. Local `main` and GitHub `main` match. The accessible GitHub branch inventory includes `feature/ui-red-platforms` and `feature/mac-compatibility`; both are behind `main` with zero unique commits, and no open pull request was found. The checkout contains Julian Welch's shared platform renderer and the gameplay, character art, and audio delivered through Phase 6C. It has no production stage provider, production coordinator, menus, HUD, score, lives, bonus, or high-score implementation. Any teammate work outside the inspected repository is unverified.

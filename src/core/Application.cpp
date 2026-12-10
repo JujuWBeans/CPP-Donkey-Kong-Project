@@ -782,7 +782,9 @@ void Application::refreshDebugTitle(ALLEGRO_DISPLAY* display) {
 
 void Application::render(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* canvas) const {
     al_set_target_bitmap(canvas);
-    al_clear_to_color(al_map_rgb(11, 12, 24));
+    const bool hoistYard = !demoMode_ && currentLevel().environment == StageEnvironment::HoistYard &&
+                          (state_ == State::Playing || state_ == State::StageClear || state_ == State::GameOver);
+    al_clear_to_color(hoistYard ? al_map_rgb(0, 0, 0) : al_map_rgb(11, 12, 24));
     if (state_ == State::MainMenu) ui::drawMainMenu(menuSelection_);
     else if (state_ == State::AudioOptions) ui::drawAudioOptions(audioSelection_, audioVolumes_, audioMuted_);
     else if (spritePreview_) drawSpritePreview(previewTime_, showCollision_);
@@ -814,7 +816,11 @@ void Application::renderWorld() const {
     const auto& level = gameplay_.geometry(authored);
     const auto& sequence = gameplay_.objectives().sequence();
     const bool showGuides = showCollision_ && !sequence.started();
-    drawMovementLab(level);
+    if (!demoMode_ && currentLevel().environment == StageEnvironment::HoistYard) {
+        drawHoistYard(level, gameplay_.elevators().course());
+    } else {
+        drawMovementLab(level);
+    }
     // Each renderer reads its own course; empty courses draw nothing.
     drawConveyors(level, gameplay_.conveyors(), showGuides);
     drawElevatorStage(level, gameplay_.elevators(), showGuides);
