@@ -6,9 +6,9 @@ PR #20 combined production Boltworks and expanded Demo with the teammate's alter
 
 ## Phase 7D-B update
 
-The linear New Game order is Girder Climb, Hoist Yard, and Boltworks. The provider's `BoardType` lets a future coordinator select or repeat those boards by identity. The production conveyor board, campaign order, height introduction, and bonus countdown remain open. Demo's selector uses those same providers independently of the New Game index.
+The production registry supplies Girder Climb, Mixing Yard, Hoist Yard and Boltworks. `GameSession` selects by `BoardType` and retains independent cycle, slot and height progress. `Application` loads the selected provider after the height card. Mixing Yard enters the route in cycle 3, and Demo selects the same provider directly. [Cinematics and progression](CINEMATICS.md) · [Conveyor board](CONVEYOR_BOARD.md)
 
-Pass the authoritative score-independent bonus fraction into `HazardInput::remainingBonusFraction` when the countdown is ready, and keep the cycle difficulty distinct from its internal hazard band. The current release model approximates the documented early and late pacing. It runs with a neutral bonus when the coordinator omits the input. `RequiredRivetsCleared` starts `KongDefeatCue`, and the current clear screen waits for the sequence to complete. Future scoring can consume separate rivet, Firefox-clearance and Kong-proximity facts. [Production board handoff](RIVET_BOARD.md)
+Production passes the current bonus fraction and internal hazard band through `HazardInput` before each active update. `RequiredRivetsCleared` awards the remaining bonus and starts `KongDefeatCue`; `CharacterSequenceCompleted` advances the campaign. Safe clearances, destruction, collectibles, rivets and Kong proximity are consumed once per scoring batch by `GameSession`. [Run integration](RUN_SCORING.md)
 
 ## Phase 7D-A update
 

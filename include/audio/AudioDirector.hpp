@@ -48,6 +48,7 @@ struct AudioFrame {
     std::optional<CharacterSequenceKind> sequence;
     std::optional<KongDefeatPhase> defeatPhase;
     std::optional<int> departurePose;
+    std::optional<RescueSignal> rescueSignal;
 
     static AudioFrame observe(const StageGameplay& stage);
 };
@@ -58,6 +59,7 @@ public:
 
     void beginStage(Music stageMusic, AudioFrame initial);
     void showScreen(AudioScreen screen);
+    void playOpeningEffect(SoundEffect effect);
     void setBonusWarning(bool active);
     void setPaused(bool paused);
     void consume(std::uint64_t tick, double seconds, AudioFrame frame,

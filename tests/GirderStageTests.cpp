@@ -70,14 +70,14 @@ void completeClimb() {
         check(stage.player().grounded() && std::abs(stage.player().feet().y - ladder.topY) < 0.00001,
               "each complete ladder dismounts onto the next floor");
     }
-    check(session.score() == 1500 && !stage.combat().hammer().active(),
+    check(session.score() == 900 && !stage.combat().hammer().active(),
           "the main route collects all three items without forcing a hammer pickup");
     walkTo(184);
     check(goals == 1, "the top-floor rescue goal is reachable");
-    for (int i = 0; i < 120; ++i) step();
+    for (int i = 0; i < authored.completion.duration * 60 + 30; ++i) step();
     check(completions == 1 && stage.objectives().sequence().completed(),
-          "the rescue finishes once and can drive the level-clear screen");
-    check(session.lives() == 3 && session.score() == 1500, "completion preserves the run totals");
+          "the rescue finishes once and can advance the campaign");
+    check(session.lives() == 3 && session.score() == 900, "completion preserves the run totals");
 
     stage.reset(level, authored.barrels, authored.combat, authored.markers, events);
     session.beginLife();

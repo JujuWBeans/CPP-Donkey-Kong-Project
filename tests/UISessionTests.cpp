@@ -46,20 +46,22 @@ void combatEventsReachScore() {
     for (int i = 0; i < 5; ++i) tick();
     check(stage.barrels().spawn(level, barrels, {}, events), "spawn a barrel into the hammer swing");
     for (int i = 0; i < 3; ++i) tick();
-    check(session.score() == 500, "a real barrel destruction awards 500 once");
+    check(session.score() == 300, "a real wood barrel destruction awards 300 once");
     for (int i = 0; i < 30; ++i) tick();
-    check(session.score() == 500, "later frames do not repeat the barrel award");
+    check(session.score() == 300, "later frames do not repeat the barrel award");
 
     stage.reset(level, barrels, combat, {}, events);
     session.beginLife();
     for (int i = 0; i < 3; ++i) tick();
     check(stage.combat().spawnFireball(level, events), "spawn fireball into the swing");
     for (int i = 0; i < 4; ++i) tick();
-    check(session.score() == 1000, "a real fireball destruction adds 500 and stage reset preserves score");
+    const auto earned = session.score();
+    check(earned == 600 || earned == 800 || earned == 1100,
+          "a real fireball destruction adds one special tier and stage reset preserves score");
     events.clear();
     stage.killPlayer(DeathCause::Other, events);
     for (const auto& event : events) session.consume(event);
-    check(session.lives() == 2 && session.score() == 1000, "death loses one life and preserves earned points");
+    check(session.lives() == 2 && session.score() == earned, "death loses one life and preserves earned points");
     session.reset();
     check(session.lives() == 3 && session.score() == 0, "new game clears a previous run");
 }
@@ -71,7 +73,8 @@ void unrelatedEvents() {
     session.consume({GameplayEventType::HazardDestroyedByHammer, 0, 1, HazardKind::OilFlame});
     check(session.score() == 0, "spawns, hammer pickups and unrelated targets award no points");
     session.consume({GameplayEventType::HazardDestroyedByHammer, 0, 1, HazardKind::Firefox});
-    check(session.score() == 500, "rivet-stage fire sprites also award 500 points");
+    check(session.score() == 300 || session.score() == 500 || session.score() == 800,
+          "rivet-stage fire sprites use the special hammer tiers");
 }
 
 void collectibleEventsReachScore() {
@@ -96,9 +99,9 @@ void collectibleEventsReachScore() {
     };
     tick();
     check(stage.combat().hammer().active(), "fixture also collects a hammer");
-    check(session.score() == 1500, "purse, parasol and hat award 500 each; hammer pickup awards zero");
+    check(session.score() == 900, "L=01 purse, parasol and hat award 300 each");
     for (int i = 0; i < 10; ++i) tick();
-    check(session.score() == 1500, "standing on collected items cannot repeat their points");
+    check(session.score() == 900, "standing on collected items cannot repeat their points");
 
     events.clear();
     stage.killPlayer(DeathCause::Other, events);
@@ -107,11 +110,11 @@ void collectibleEventsReachScore() {
     pickup.collectibleKind = CollectibleKind::Hat;
     session.consume(pickup);
     session.consume({GameplayEventType::PlayerJumpedOverBarrel});
-    check(session.score() == 1500, "death preserves points and blocks further pickup or jump awards");
+    check(session.score() == 900, "death preserves points and blocks further pickup or jump awards");
     stage.reset(level, barrels, combat, markers, events);
     session.beginLife();
     tick();
-    check(session.score() == 3000, "respawn preserves score and restored items can be collected again");
+    check(session.score() == 1800, "respawn preserves score and restored items can be collected again");
     session.reset();
     check(session.score() == 0, "new game clears pickup points");
 }
@@ -123,6 +126,7 @@ void barrelJumpEventsReachScore() {
     PlayerConfig player;
     player.jumpSpeed = 130.0;
     player.gravity = 480.0; // Fixed ballistic timing for this collision fixture.
+    player.jumpHeightScale = 1.0;
     StageGameplay stage(player);
     ui::GameSession session;
     std::vector<GameplayEvent> events;
@@ -132,14 +136,14 @@ void barrelJumpEventsReachScore() {
     const auto tick = [&](PlayerInput input = {}) {
         events.clear();
         stage.update(level, barrels, input, {0, 1, false, false}, 1.0 / 60.0, events);
-        for (const auto& event : events) session.consume(event);
+        session.consumeTick(events);
         if (!stage.player().grounded()) check(session.score() == 0, "jump points wait for a safe landing");
     };
     tick({1, 0, true});
     for (int i = 0; i < 48; ++i) tick();
-    check(session.lives() == 3 && session.score() == 200, "safely clearing two barrels awards 100 each");
+    check(session.lives() == 3 && session.score() == 300, "safely clearing two barrels awards the 300-point tier");
     for (int i = 0; i < 10; ++i) tick();
-    check(session.score() == 200, "later frames do not repeat jump points");
+    check(session.score() == 300, "later frames do not repeat jump points");
 
     stage.reset(level, barrels, {}, {}, events);
     session.reset();
@@ -153,14 +157,13 @@ void oneExtraLifePerRun() {
     ui::GameSession session;
     GameplayEvent pickup{GameplayEventType::ItemCollected};
     pickup.collectibleKind = CollectibleKind::Hat;
-    for (int i = 0; i < 3; ++i) session.consume(pickup);
-    for (int i = 0; i < 4; ++i) session.consume({GameplayEventType::PlayerJumpedOverBarrel});
+    for (int i = 0; i < 69; ++i) session.consume({GameplayEventType::PlayerJumpedOverBarrel});
     session.consume({GameplayEventType::HammerCollected});
-    check(session.score() == 1900 && session.lives() == 3, "no extra life below 2000");
+    check(session.score() == 6900 && session.lives() == 3, "no extra life below 7000");
     session.consume({GameplayEventType::PlayerJumpedOverBarrel});
-    check(session.score() == 2000 && session.lives() == 4, "reaching 2000 awards exactly one extra life");
-    for (int i = 0; i < 20; ++i) session.consume({GameplayEventType::PlayerJumpedOverBarrel});
-    check(session.score() == 4000 && session.lives() == 4, "later thresholds do not award additional lives");
+    check(session.score() == 7000 && session.lives() == 4, "reaching 7000 awards exactly one extra life");
+    for (int i = 0; i < 70; ++i) session.consume({GameplayEventType::PlayerJumpedOverBarrel});
+    check(session.score() == 14000 && session.lives() == 4, "later thresholds do not award additional lives");
     session.consume({GameplayEventType::PlayerDeathStarted});
     session.beginLife();
     session.consume(pickup);
@@ -168,18 +171,17 @@ void oneExtraLifePerRun() {
     check(session.advanceLevel(2), "a second level can follow the first");
     session.beginLife();
     session.consume(pickup);
-    check(session.lives() == 3 && session.score() == 5000, "level changes also preserve the one-time bonus flag");
+    check(session.lives() == 3 && session.score() == 14600, "level changes also preserve the one-time bonus flag");
 
     session.reset();
-    for (int i = 0; i < 3; ++i) session.consume(pickup);
-    session.consume({GameplayEventType::PlayerJumpedOverBarrel});
-    session.consume({GameplayEventType::HazardDestroyedByHammer, 0, 1, HazardKind::Fireball});
-    check(session.score() == 2100 && session.lives() == 4, "a new run can earn the bonus by passing 2000");
+    for (int i = 0; i < 69; ++i) session.consume({GameplayEventType::PlayerJumpedOverBarrel});
+    session.consume({GameplayEventType::HazardDestroyedByHammer, 1, 0, HazardKind::Barrel});
+    check(session.score() == 7200 && session.lives() == 4, "a new run can earn the bonus by passing 7000");
 
     session.reset();
     session.consume({GameplayEventType::PlayerDeathStarted});
     session.beginLife();
-    for (int i = 0; i < 4; ++i) session.consume(pickup);
+    for (int i = 0; i < 70; ++i) session.consume({GameplayEventType::PlayerJumpedOverBarrel});
     check(session.lives() == 3, "the reward adds one to the remaining lives, rather than refilling lives");
 }
 } // namespace

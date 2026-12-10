@@ -29,3 +29,8 @@ build.ninja
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Local personal best and atomic save files
+high-score.txt
+high-score.txt.lock
+high-score.txt.tmp

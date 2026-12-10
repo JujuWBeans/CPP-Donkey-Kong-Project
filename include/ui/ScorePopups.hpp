@@ -8,7 +8,7 @@
 #include <vector>
 
 namespace ui {
-enum class ScorePopupKind { Smash, Jump, Collectible };
+enum class ScorePopupKind { Smash, Jump, Collectible, Rivet };
 
 struct ScorePopup {
     std::uint64_t points;
@@ -37,8 +37,12 @@ public:
         case GameplayEventType::HazardDestroyedByHammer: kind = ScorePopupKind::Smash; break;
         case GameplayEventType::PlayerJumpedOverBarrel:
         case GameplayEventType::PlayerJumpedOverFireball:
-        case GameplayEventType::PlayerJumpedOverFirefox: kind = ScorePopupKind::Jump; break;
+        case GameplayEventType::PlayerJumpedOverFirefox:
+        case GameplayEventType::PlayerJumpedOverCementTub:
+        case GameplayEventType::PlayerJumpedOverSpring:
+        case GameplayEventType::PlayerJumpedNearKong: kind = ScorePopupKind::Jump; break;
         case GameplayEventType::ItemCollected: kind = ScorePopupKind::Collectible; break;
+        case GameplayEventType::RivetRemoved: kind = ScorePopupKind::Rivet; break;
         default: return;
         }
         const Point origin{playerFeet.x + (playerFeet.x > 170 ? -14 : 14), playerFeet.y - 18};

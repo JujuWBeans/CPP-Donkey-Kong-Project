@@ -137,6 +137,18 @@ The student brief requested a Git and regression audit after parallel developmen
 
 Codex ran fresh Windows Debug and Release builds, the 18-suite CTest regression in each configuration, the audio-device smoke test, and a hash comparison of the 28 staged WAVs. Native checks exercised the regular executable for startup, score display, Demo switching and isolation, death, Game Over and restart. Temporary tick-driven native replays completed the production elevator and rivet boards.
 
+## Phase 7D-C
+
+The student brief specified fixed-step presentations, New Game and retry integration, board-specific completion, US-order compatibility and Demo testing. Codex inspected the merged baseline, researched the arcade routing and height data, authored the project's Night Shift and Ascent Record, wired progression through the existing coordinator, and added shared cinematic previews and focused regression tests. The baseline passed 18 Windows UCRT64 suites. The updated build passed all 19. Codex checked the Windows opening, height screen, retries, all nine Demo previews, manual spawning and sprite preview. Codex checked the final climbing pose with the offscreen game renderer. [Implementation and references](CINEMATICS.md)
+
+## Phase 7D-C.1
+
+The student brief requested an audit of the teammate branches, a production conveyor only if needed, and complete production, Demo and cinematic integration. Codex fetched the accessible refs, found the reusable lab and no production provider, checked the arcade reference, authored Mixing Yard, and registered it through the existing board identity. Codex wrote the original stage art and added deterministic route, event and campaign checks. All 19 baseline suites and all 20 updated suites passed on Windows UCRT64. Codex also exercised the Windows Demo board and its preview, manual spawns, movement-only belt carry, the real goal via a developer positioning fixture, a switch to Hoist Yard and New Game startup. [Board handoff and validation](CONVEYOR_BOARD.md)
+
+## Phase 7D-C.2
+
+The student brief authorized the jump change and coordinated refinement of the teammate-owned run systems. Codex audited the fetched branch, restored matching cinematic declarations, measured both trajectories, checked the arcade scoring, timer and progression references, and implemented bonus handling, award tiers, persistent personal best and Demo scoring isolation within the existing application. Codex wrote and ran deterministic tests and used an isolated Windows profile for graphical checks of bonus payout, the extra life, Game Over, a reload and Demo score isolation. [Measurements and validation](RUN_SCORING.md)
+
 ## Student contribution log
 
 Each student can record dated entries describing their own design decisions, code or documentation contributions, review findings, and tests they actually ran. Include files or commit IDs when available.

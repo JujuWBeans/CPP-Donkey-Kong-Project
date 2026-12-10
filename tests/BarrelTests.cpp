@@ -1,5 +1,6 @@
 #include "gameplay/BarrelHazards.hpp"
 #include "gameplay/Player.hpp"
+#include "gameplay/StageGameplay.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -307,6 +308,7 @@ void jumpEvents() {
     BarrelCourse course{{{{145, 120}, {108, 120}, -1}}, {}};
     PlayerConfig playerConfig;
     playerConfig.jumpSpeed = 130.0;
+    playerConfig.jumpHeightScale = 1.0;
     Player player(playerConfig);
     player.reset(level);
     BarrelHazards hazards(quickHazards(2));
@@ -378,10 +380,56 @@ void hitsOffTheGirders() {
     }
 }
 
+void defaultJumpClearance() {
+    struct Result { int clears; bool hit; };
+    const auto attempt = [](double scale, double slope, int direction, BarrelColor color,
+                            double distance, bool stationary = false) {
+        const PlatformSurface deck{{8, 172}, {216, 172 + slope}};
+        const LevelGeometry level{{0, 0, 224, 256}, {112, deck.heightAt(112)}, {deck}, {}};
+        PlayerConfig player;
+        player.jumpHeightScale = scale;
+        if (stationary) player.jumpHorizontalSpeed = 76;
+        HazardConfig hazards;
+        if (stationary) hazards.barrel.rollingSpeed = hazards.barrel.minRollingSpeed = hazards.barrel.maxRollingSpeed = 0;
+        StageGameplay game(player, hazards);
+        std::vector<GameplayEvent> events;
+        game.reset(level, {}, {}, {}, events);
+        const auto x = level.playerSpawn.x + direction * distance;
+        check(game.barrels().spawnAt(level, {x, deck.heightAt(x)}, -direction, {color}, events),
+              "the fixture uses the real barrel contact surface");
+        for (int i = 0; i < 50; ++i) {
+            game.update(level, {}, {direction, 0, i == 0}, {0, 1, false, false}, tick, events);
+            if (!game.player().grounded() && game.player().deathCause() == DeathCause::None) {
+                check(count(events, GameplayEventType::PlayerJumpedOverBarrel) == 0, "clearance waits for a safe landing");
+            }
+        }
+        return Result{count(events, GameplayEventType::PlayerJumpedOverBarrel),
+                      game.player().deathCause() == DeathCause::Barrel};
+    };
+    for (const int direction : {-1, 1}) {
+        for (const auto color : {BarrelColor::Wood, BarrelColor::Blue}) {
+            for (const double slope : {0.0, 8.0}) {
+                int before = 0;
+                int after = 0;
+                for (int distance = 12; distance <= 42; ++distance) {
+                    before += attempt(1.0, slope, direction, color, distance).clears;
+                    after += attempt(PlayerConfig{}.jumpHeightScale, slope, direction, color, distance).clears;
+                }
+                check(after > before && after < 31, "the raised jump helps on flat and sloped girders in both directions");
+            }
+        }
+        const auto unsafe = attempt(PlayerConfig{}.jumpHeightScale, 0.0, direction, BarrelColor::Wood, 12);
+        check(unsafe.hit && unsafe.clears == 0, "a close collision stays lethal and pays nothing");
+    }
+    check(attempt(PlayerConfig{}.jumpHeightScale, 0.0, 1, BarrelColor::Wood, 17, true).clears == 1,
+          "the same landing detector recognizes a safe stationary clearance with enough horizontal travel");
+}
+
 void destroyedBarrelCannotScoreOnLanding() {
     const LevelGeometry level{{0, 0, 224, 256}, {80, 120}, {{{8, 120}, {219, 120}}}, {}};
     PlayerConfig config;
     config.jumpSpeed = 130;
+    config.jumpHeightScale = 1.0;
     Player player(config);
     BarrelHazards hazards;
     std::vector<GameplayEvent> events;
@@ -552,6 +600,7 @@ int main() {
         spawnAndHit();
         arcadeSpeedAndReservation();
         jumpEvents();
+        defaultJumpClearance();
         hitsOffTheGirders();
         destroyedBarrelCannotScoreOnLanding();
         steeringStatistics();

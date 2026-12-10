@@ -23,6 +23,7 @@ void StageGameplay::reset(const LevelGeometry& level, const BarrelCourse& barrel
     objectives_.reset(markers);
     authoredPlatformCount_ = level.platforms.size();
     authoredLadderCount_ = level.ladders.size();
+    nextJumpAwardId_ = 1;
     events.clear();
     events.push_back({GameplayEventType::PlayerReset});
     if (primeEnemies) combat_.primeFirefoxes(geometry(level), player_, events);
@@ -50,6 +51,7 @@ void StageGameplay::update(const LevelGeometry& level, const BarrelCourse& cours
     if (rivets_.completed()) {
         return;
     }
+    const auto firstEvent = events.size();
     hazards.horizontal = input.horizontal;
     const Player previous = player_;
     if (previous.deathCause() == DeathCause::None) {
@@ -69,6 +71,15 @@ void StageGameplay::update(const LevelGeometry& level, const BarrelCourse& cours
             rivets_.update(previous, player_, seconds, events);
         }
     }
+    bool hasClearance = false;
+    for (std::size_t i = firstEvent; i < events.size(); ++i) {
+        auto& event = events[i];
+        if (isHazardClearance(event.type) || event.type == GameplayEventType::PlayerJumpedNearKong) {
+            event.jumpAwardId = nextJumpAwardId_;
+            hasClearance = true;
+        }
+    }
+    if (hasClearance) ++nextJumpAwardId_;
 }
 
 bool StageGameplay::startSequence(CharacterCue cue, const BarrelCourse& course) {
@@ -79,9 +90,9 @@ bool StageGameplay::startSequence(CharacterCue cue, const BarrelCourse& course) 
     if (kong && cue.travel) {
         // Stage-specific Kong occupies character slot zero in the existing sequence API.
         const BarrelCourse actor{{{kong->feet, kong->feet, kong->direction}}};
-        return objectives_.sequence().start(cue, actor, objectives_.actors());
+        return objectives_.sequence().start(cue, actor, objectives_.actors(), player_.feet());
     }
-    return objectives_.sequence().start(cue, course, objectives_.actors());
+    return objectives_.sequence().start(cue, course, objectives_.actors(), player_.feet());
 }
 
 bool StageGameplay::startRivetDefeat(KongDefeatCue cue, bool preview) {
@@ -114,7 +125,7 @@ bool StageGameplay::placeTestObject(const LevelGeometry& level, const BarrelCour
     if (player_.deathCause() != DeathCause::None || objectives_.sequence().started() || rivets_.completed()) return false;
     const auto& live = geometry(level);
     if (kind == TestObject::Firefox) return combat_.spawnFirefox(live, player_, events);
-    if (kind == TestObject::Tub) return conveyors_.spawnTubNow(player_, events);
+    if (kind == TestObject::Tub) return conveyors_.spawnTubNow(player_, events, difficulty);
     if (kind == TestObject::Spring) return elevators_.springs().spawnNow(live, player_, difficulty, events);
     const auto usable = [&](Point point) {
         return surface_collision::supportAt(live, point) &&

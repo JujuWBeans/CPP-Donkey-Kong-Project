@@ -45,6 +45,7 @@ AudioFrame AudioFrame::observe(const StageGameplay& stage) {
     if (const auto& cue = sequence.cue()) {
         frame.sequence = cue->kind;
         frame.defeatPhase = sequence.defeatPhase();
+        frame.rescueSignal = sequence.rescueSignal();
         if (cue->travel && !sequence.completed()) {
             frame.departurePose = motion_frames::kongTravel(sequence.elapsed());
         }
@@ -90,6 +91,10 @@ void AudioDirector::showScreen(AudioScreen screen) {
                        screen == AudioScreen::Introduction ? Music::Introduction : Music::Silent;
     clear();
     setMusic(music);
+}
+
+void AudioDirector::playOpeningEffect(SoundEffect effect) {
+    if (!paused_ && music_ == Music::Opening) output_.play(effect);
 }
 
 void AudioDirector::setBonusWarning(bool active) {
@@ -146,6 +151,9 @@ void AudioDirector::consume(std::uint64_t tick, double seconds, AudioFrame frame
         if (frame.departurePose && frame.departurePose != previous_.departurePose &&
             *frame.departurePose % 2 == 1) {
             play(SoundEffect::KongThud);
+        }
+        if (frame.rescueSignal && frame.rescueSignal != previous_.rescueSignal) {
+            play(*frame.rescueSignal == RescueSignal::Joined ? SoundEffect::Clearance : SoundEffect::KongThud);
         }
     } else {
         setMusic(frame.hammer ? Music::Hammer : bonusWarning_ ? Music::Bonus : stageMusic_);

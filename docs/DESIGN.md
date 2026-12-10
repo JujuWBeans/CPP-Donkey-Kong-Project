@@ -191,6 +191,10 @@ The arcade restart path rebuilds the board and may skip the opening intro on a r
 
 ## Conveyor stage gameplay
 
+Production Mixing Yard loads its geometry, belt routes, moving ladders, mixer and rescue cue from `src/levels/ConveyorBoard.cpp`. The lab keeps its own definition. Both use `ConveyorStage`. The production renderer adds a drum mount and end caps from the shared geometry and reads the same belt offsets as the lab. [Mixing Yard configuration](CONVEYOR_BOARD.md)
+
+The run's phase-local hazard band adjusts the interval between successful production tub spawns. The timers still apply the authored route, direction and population gates, and use the same belt velocity in every band. [Run timing](RUN_SCORING.md)
+
 `StageGameplay` owns an attempt's `ConveyorStage`. On reset it copies the authored geometry if apparatus is present and preserves the index order. Each active tick advances the apparatus before the existing combat and objective updates consume the live geometry. Presentation, pause, and death hold the apparatus. Reset restores the original phase, clears active tubs and credit, and loads fresh stage settings. A renderer holds the same fixed-step logical positions at any display refresh rate.
 
 `Player::walk` computes requested walking speed and adds the signed speed of the supporting surface. At a connected seam it spends the rest of the tick at the new speed. Opposing belts can hold a neutral player at the join. Stepping over an unsupported edge triggers the existing fall path, including the case where belt carry alone supplied the last ground motion. Airborne horizontal speed comes from directional takeoff or an edge step, and a ladder uses its own centering and climbing speeds. A neutral rider keeps the standing pose while the ground moves.
@@ -203,7 +207,7 @@ The optional upper-belt character rides within authored center bounds, faces bel
 
 ### Reference behavior and project tuning
 
-- The annotated arcade update shows row-specific drift, signed one-pixel steps every other frame on the examined paths, and distinct reversal drivers with timers and gates. That step pattern gives a nominal 30 pixels per second at 60 Hz while the path is eligible. The lab uses 15–18 logical pixels per second, independent fixed or periodic patterns, and shared phase offsets. The angled-jump or fall carry policy, lab periods, and exact published movement position during flight are project choices. [Arcade 50m object update](https://computerarcheology.com/Arcade/DonkeyKong/Code.html#update50mConveyorObjects) · [Arcade row carry](https://computerarcheology.com/Arcade/DonkeyKong/Code.html#carryMarioOnConveyorRow)
+- The annotated arcade update shows row-specific drift, signed one-pixel steps every other frame and distinct reversal drivers with timers and gates. Mixing Yard uses the nominal 30 pixels per second at 60 Hz, as does the current lab preset. The authored intervals and carry policy are project choices. [Arcade 50m object update](https://computerarcheology.com/Arcade/DonkeyKong/Code.html#update50mConveyorObjects) · [Arcade row carry](https://computerarcheology.com/Arcade/DonkeyKong/Code.html#carryMarioOnConveyorRow)
 - The references describe belt-driven lethal tubs, hammer destruction, trays sent toward the flaming drum, periodically reconnecting upper ladders, and hanging when rungs retract. They also describe Kong riding and beating his chest, harmless contact with him on this board, and reaching his platform to complete it. Authored spawn cadence, jump-clearance windows, and the exact ladder lengths, motion, and synchronization are project choices. [50m reference](https://www.mariowiki.com/50m) · [Cement tub reference](https://www.mariowiki.com/Cement_tub) · [NinDB arcade guide](https://nindb.net/guides/old/donkey-kong/index.html) · [Arcade-History guide](https://www.arcade-history.com/game/666)
 - The references describe fireballs from the flaming drum. Exact conveyor-stage fireball timing, traction, difficulty thresholds, and whether an individual tub arrival triggers a spawn remain unverified. The lab starts its oil lit, uses a separate capacity-limited timer, and keeps the seeded pursuit and ladder decisions from the existing fireball controller. Its flame hitbox, spawn delay, and belt traction are explicit design choices. The StrategyWiki walkthrough could not be opened in this pass. [50m reference](https://www.mariowiki.com/50m) · [Arcade-History guide](https://www.arcade-history.com/game/666)
 
@@ -232,6 +236,8 @@ For the course presentation, trace `firstPlayerLanding` with two line segments f
 ## Rivet stage gameplay
 
 Production `RivetBoard.cpp` authors eight discrete platform segments, five blue decks, a lookout and a central collapse structure. Its shared loader is used by New Game and the developer selector. `BoardType` identifies the board independently of the linear registry index. [Boltworks configuration](RIVET_BOARD.md) · [Developer Demo](DEVELOPER_DEMO.md)
+
+The production coordinator advances the route after its presentation emits `CharacterSequenceCompleted`. `GameSession` selects stable board identities, while opening and height presentation use a fixed-tick timeline. Demo runs those timelines and stage cues against a saved-and-restored developer attempt. [Presentation design](CINEMATICS.md)
 
 `RivetStage` tracks each placement by index and owns a live geometry copy when a stage has removable segments. A bridge stays present while Mario is standing over it. Same-route departure clears its `PlatformSurface::active` flag, leaves the vector slot intact, and posts `RivetRemoved`. An ordinary jump can finish an armed encounter or cross an intact bridge and remove it after landing on the same connected route. A vertical jump back onto the bridge keeps it armed. The latch accepts at most one removal per tick. It remains available while holding a hammer, subject to the existing prohibition on jumping and climbing with the hammer. Mario uses the same movement, sweep, and fall rules on the resulting opening. Platform rendering and support checks both read the active flag.
 
@@ -283,7 +289,7 @@ For the course demonstration, trace `RivetStage::update` through a stand-and-lea
 | `PlayerRemovedRivet` | The level updates its rivet objective after the qualifying interaction. The coordinator can pass the event to scoring. |
 | `LevelCompleted` | The level emits once when conditions are satisfied. The coordinator advances the stage and tells scoring to settle any bonus. |
 
-`Player` owns motion, collision response, and player state. `BarrelThrower` owns the original gorilla's behavior and pose timing, and `Barrel` owns rolling, falling, and ladder descents against level-provided surfaces. `Level` owns world geometry, spawns, goals, and stage-specific progress. `ScoreManager` owns score policy, totals, and high scores. `UI` reads a view of score, lives, bonus, and current screen state, then returns actions such as start or pause to the coordinator. Gameplay publishes facts without writing HUD elements or decrementing the total lives.
+`Player` owns motion, including the configurable jump arc. `BarrelThrower` owns throw timing, and `Barrel` owns motion against the level's geometry. `GameSession` consumes gameplay event batches and owns score, lives, board bonus and campaign state. `HighScore` loads and saves the personal best on request from `Application`. The HUD displays those values, and Demo uses an independent temporary run. [Scoring and lifecycle](RUN_SCORING.md)
 
 ## Stage and asset plan
 

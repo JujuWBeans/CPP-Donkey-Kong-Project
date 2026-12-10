@@ -1,4 +1,5 @@
 #include "gameplay/ConveyorSprites.hpp"
+#include "ui/PlatformRenderer.hpp"
 
 #include <allegro5/allegro_primitives.h>
 
@@ -6,6 +7,20 @@
 #include <array>
 #include <cmath>
 #include <string_view>
+
+void drawFixedLadders(const LevelGeometry& level, ALLEGRO_COLOR rail) {
+    for (const auto& ladder : level.ladders) {
+        if (ladder.drawsLowerSection()) continue;
+        const double left = ladder.centerX - 3.0;
+        const double right = ladder.centerX + 3.0;
+        const double bottom = ladder.complete ? ladder.bottomY : (ladder.topY + ladder.bottomY) / 2.0;
+        al_draw_filled_rectangle(left, ladder.topY, left + 1, bottom, rail);
+        al_draw_filled_rectangle(right - 1, ladder.topY, right, bottom, rail);
+        for (double y = ladder.topY + 4; y < bottom; y += 5) {
+            al_draw_filled_rectangle(left, y, right, y + 1, rail);
+        }
+    }
+}
 
 void drawRetractableLadders(const LevelGeometry& level) {
     const auto rail = al_map_rgb(103, 182, 198);
@@ -30,10 +45,28 @@ void drawRetractableLadders(const LevelGeometry& level) {
     }
 }
 
-void drawConveyors(const LevelGeometry& level, const ConveyorStage& conveyors, bool debug) {
-    const auto rail = al_map_rgb(117, 57, 52);
-    const auto tread = al_map_rgb(221, 144, 93);
-    const auto edge = al_map_rgb(255, 189, 116);
+void drawMixingYard(const LevelGeometry& level, const std::vector<Rect>& oilDrums) {
+    const auto mount = al_map_rgb(37, 57, 80);
+    const auto pin = al_map_rgb(80, 119, 146);
+    for (const auto& drum : oilDrums) {
+        const double left = std::round(drum.x) - 3;
+        const double right = std::round(drum.x + drum.width) + 3;
+        const double deck = std::round(drum.y + drum.height);
+        al_draw_filled_rectangle(left, deck + 4, left + 2, deck + 19, mount);
+        al_draw_filled_rectangle(right - 2, deck + 4, right, deck + 19, mount);
+        al_draw_line(left + 1, deck + 6, right - 1, deck + 18, mount, 1);
+        al_draw_line(right - 1, deck + 6, left + 1, deck + 18, mount, 1);
+        al_draw_filled_rectangle(left, deck + 18, right, deck + 20, pin);
+    }
+    drawFixedLadders(level, al_map_rgb(79, 214, 232));
+    drawRetractableLadders(level);
+    ui::drawPlatforms(level);
+}
+
+void drawConveyors(const LevelGeometry& level, const ConveyorStage& conveyors, bool debug, bool mixingYard) {
+    const auto rail = mixingYard ? al_map_rgb(100, 39, 59) : al_map_rgb(117, 57, 52);
+    const auto tread = mixingYard ? al_map_rgb(241, 146, 76) : al_map_rgb(221, 144, 93);
+    const auto edge = mixingYard ? al_map_rgb(255, 207, 108) : al_map_rgb(255, 189, 116);
     const auto guide = al_map_rgb(113, 242, 206);
     for (std::size_t i = 0; i < conveyors.course().belts.size(); ++i) {
         const auto& belt = conveyors.course().belts[i];
@@ -54,6 +87,11 @@ void drawConveyors(const LevelGeometry& level, const ConveyorStage& conveyors, b
             if (x + 4 > left) {
                 al_draw_filled_rectangle(std::max(x, left), y + 2, std::min(x + 4, right), y + 4, tread);
             }
+        }
+        if (mixingYard) {
+            const auto ends = al_map_rgb(79, 154, 174);
+            al_draw_filled_rectangle(left, y + 4, left + 2, y + 7, ends);
+            al_draw_filled_rectangle(right - 2, y + 4, right, y + 7, ends);
         }
         if (debug && surface.surfaceVelocity != 0.0) {
             const double middle = (left + right) * 0.5;

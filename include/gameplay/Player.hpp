@@ -21,6 +21,7 @@ struct PlayerConfig {
     double ladderAlignSpeed = 48.0;
     double jumpHorizontalSpeed = 56.0;
     double deathDuration = 1.15;
+    double jumpHeightScale = 1.10; // Scales the arc above the launch surface at the same duration.
 };
 
 enum class PlayerState { Idle, Walking, Jumping, Falling, Climbing, Dying, Dead };
@@ -72,5 +73,6 @@ private:
     int walkPhase_ = 0;
     double fallOriginY_ = 0.0;
     double fallDistance_ = 0.0;
+    bool jumpArc_ = false;
     DeathCause deathCause_ = DeathCause::None;
 };

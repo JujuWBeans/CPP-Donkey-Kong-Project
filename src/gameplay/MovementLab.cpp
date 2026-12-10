@@ -8,19 +8,7 @@
 
 void drawMovementLab(const LevelGeometry& level, bool blue) {
     const auto rail = blue ? al_map_rgb(240, 181, 105) : al_map_rgb(107, 137, 173);
-    for (const auto& ladder : level.ladders) {
-        if (ladder.drawsLowerSection()) {
-            continue;
-        }
-        const double left = ladder.centerX - 3.0;
-        const double right = ladder.centerX + 3.0;
-        const double drawnBottom = ladder.complete ? ladder.bottomY : (ladder.topY + ladder.bottomY) / 2.0;
-        al_draw_filled_rectangle(left, ladder.topY, left + 1, drawnBottom, rail);
-        al_draw_filled_rectangle(right - 1, ladder.topY, right, drawnBottom, rail);
-        for (double y = ladder.topY + 4; y < drawnBottom; y += 5) {
-            al_draw_filled_rectangle(left, y, right, y + 1, rail);
-        }
-    }
+    drawFixedLadders(level, rail);
     drawRetractableLadders(level);
     ui::drawPlatforms(level, blue);
 }

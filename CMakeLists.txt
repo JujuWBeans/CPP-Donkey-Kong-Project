@@ -34,6 +34,7 @@ pkg_check_modules(ALLEGRO REQUIRED IMPORTED_TARGET allegro-5>=5.2 allegro_primit
 pkg_check_modules(ALLEGRO_AUDIO REQUIRED IMPORTED_TARGET allegro_audio-5 allegro_acodec-5)
 
 add_library(arcade_gameplay STATIC
+    src/levels/ConveyorBoard.cpp
     src/levels/ElevatorBoard.cpp
     src/levels/RivetBoard.cpp
     src/levels/GirderStage.cpp
@@ -60,6 +61,9 @@ add_library(arcade_gameplay STATIC
     src/gameplay/StageGameplay.cpp
     src/gameplay/StageObjectives.cpp
     src/gameplay/StageValidation.cpp
+    src/ui/CinematicTimeline.cpp
+    src/ui/GameSession.cpp
+    src/ui/HighScore.cpp
 )
 target_include_directories(arcade_gameplay PUBLIC include)
 
@@ -72,6 +76,7 @@ target_link_libraries(arcade_audio PUBLIC arcade_audio_cues PRIVATE PkgConfig::A
 add_executable(arcade_foundation
     src/main.cpp
     src/core/Application.cpp
+    src/core/CinematicPreviews.cpp
     src/core/DeveloperDemo.cpp
     src/gameplay/CombatSprites.cpp
     src/gameplay/ConveyorSprites.cpp
@@ -119,6 +124,12 @@ if(BUILD_TESTING)
     add_executable(ui_session_tests tests/UISessionTests.cpp)
     target_link_libraries(ui_session_tests PRIVATE arcade_gameplay)
     add_test(NAME ui_session COMMAND ui_session_tests)
+    add_executable(run_scoring_tests tests/RunScoringTests.cpp)
+    target_link_libraries(run_scoring_tests PRIVATE arcade_gameplay)
+    add_test(NAME run_scoring COMMAND run_scoring_tests)
+    add_executable(high_score_tests tests/HighScoreTests.cpp)
+    target_link_libraries(high_score_tests PRIVATE arcade_gameplay)
+    add_test(NAME high_score COMMAND high_score_tests)
     add_test(NAME lab_help COMMAND arcade_foundation --help)
     set_tests_properties(lab_help PROPERTIES PASS_REGULAR_EXPRESSION "developer gameplay fixtures")
     add_executable(player_tests tests/PlayerTests.cpp)
@@ -136,9 +147,15 @@ if(BUILD_TESTING)
     add_executable(stage_lifecycle_tests tests/StageLifecycleTests.cpp)
     target_link_libraries(stage_lifecycle_tests PRIVATE arcade_audio_cues)
     add_test(NAME stage_lifecycle COMMAND stage_lifecycle_tests)
+    add_executable(cinematic_tests tests/CinematicTests.cpp)
+    target_link_libraries(cinematic_tests PRIVATE arcade_audio_cues)
+    add_test(NAME cinematics COMMAND cinematic_tests)
     add_executable(conveyor_tests tests/ConveyorTests.cpp)
     target_link_libraries(conveyor_tests PRIVATE arcade_gameplay)
     add_test(NAME conveyor_stage COMMAND conveyor_tests)
+    add_executable(conveyor_board_tests tests/ConveyorBoardTests.cpp)
+    target_link_libraries(conveyor_board_tests PRIVATE arcade_gameplay)
+    add_test(NAME conveyor_board COMMAND conveyor_board_tests)
     add_executable(elevator_tests tests/ElevatorTests.cpp)
     target_link_libraries(elevator_tests PRIVATE arcade_gameplay)
     add_test(NAME elevator_stage COMMAND elevator_tests)

@@ -1,6 +1,6 @@
 # CPP-Donkey-Kong-Project
 
-A two-person CSE 3150 C++ project and an Allegro 5 foundation for an original arcade-style platformer inspired by 1981-era Donkey Kong. New Game plays Girder Climb, Hoist Yard, and Boltworks. Demo offers all three production boards, the four development layouts, and tools for testing gameplay and animation.
+A two-person CSE 3150 C++ project and an Allegro 5 foundation for an original arcade-style platformer inspired by 1981-era Donkey Kong. New Game plays Girder Climb, Mixing Yard, Hoist Yard and Boltworks. Demo offers all four production boards, four development layouts and gameplay and animation tools.
 
 ## Requirements
 
@@ -41,13 +41,13 @@ cmake --build build
 
 Launch without arguments to open the main menu. Choose **New Game** for the production run, **Demo** for the board selector and testing tools, **Audio Options** for volume and mute, or **Quit**. Use Up/Down and Enter, or click a button. `--lab` highlights Demo in the menu. Run `--help` for launch options.
 
-In New Game, climb the alternating ladders to rescue Pauline on the top floor. Arrows/WASD move and climb, Space jumps, P pauses, Escape returns to the menu, and R starts a fresh run. Each purse, parasol or hat awards 500 points. A safely landed barrel jump awards 100 per barrel. Collecting a hammer awards no points; smashing barrels or fireballs retains its existing awards. Death spends one life, restores the stage and preserves score. Reaching or passing 2,000 points earns one extra life per run, including a fourth HUD icon when all starting lives remain. The rescue leads to a Level Clear screen; Enter loads the next registered level, or starts a fresh run after the final level. Escape returns to the menu. Demo shortcuts are disabled during New Game.
+New Game opens with Night Shift and an Ascent Record. Arrows/WASD move and climb, Space jumps, P pauses gameplay, Escape returns to the menu and R starts a fresh run during active play. Safe jumps earn 100, 300 or 500 for clearing one, two, or three or more hazards. Collectibles earn 300, 500 or 800 according to the current cycle. Board clears award the remaining bonus and advance automatically. Death spends one life and retries the board at the same height with the run score. Reaching 7,000 awards one extra life per run. The HUD keeps the run score and the locally saved personal best separate. [Jump, scoring and save location](docs/RUN_SCORING.md)
 
-Press Enter after clearing Girder Climb to continue to Hoist Yard, then again after clearing Hoist Yard to enter Boltworks. Use the lift shafts and time the east ladder past the springs in Hoist Yard. Remove all eight fasteners in Boltworks. New Game uses the current ordered list in `src/levels/NewGameLevels.cpp`. [Hoist Yard route](docs/ELEVATOR_BOARD.md) · [Boltworks and Girder Climb](docs/RIVET_BOARD.md)
+The first cycle runs Girder Climb → Boltworks. Hoist Yard joins in cycle 2 and Mixing Yard joins in cycle 3. In Mixing Yard, climb the west sorting ladders and jump the transfer gap, or use the east catwalk. In Hoist Yard, time your climb past the springs. In Boltworks, remove all eight fasteners. [Cinematics and progression](docs/CINEMATICS.md) · [Mixing Yard route](docs/CONVEYOR_BOARD.md) · [Hoist Yard route](docs/ELEVATOR_BOARD.md) · [Boltworks and Girder Climb](docs/RIVET_BOARD.md)
 
 ### Demo controls
 
-Choose Demo, then select a production board or one of the four laboratories. The production conveyor remains unavailable. The controls below apply in Demo. [Complete Demo guide](docs/DEVELOPER_DEMO.md)
+Choose Demo, then select a production board or one of the four laboratories. F6 loads Mixing Yard, and the Conveyor Lab has its own row. The controls below apply in Demo. [Complete Demo guide](docs/DEVELOPER_DEMO.md)
 
 | Control | Action |
 | --- | --- |

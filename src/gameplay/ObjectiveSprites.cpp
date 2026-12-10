@@ -125,6 +125,18 @@ void drawStageObjectives(const StageObjectives& objectives, bool showCollision) 
             sprite::draw(heart, {(mario.x + feet.x) * 0.5, std::min(mario.y, feet.y) - 18}, ink);
         }
     }
+    if (const auto signal = sequence.rescueSignal()) {
+        const auto feet = sequence.rescueSignalPosition();
+        // The rescue signal splits into two short flashes when the pair is separated.
+        if (*signal == RescueSignal::Joined) {
+            sprite::draw(heart, feet, ink);
+        } else {
+            const float x = std::round(feet.x);
+            const float y = std::round(feet.y) - 5;
+            al_draw_filled_rectangle(x - 7, y, x - 4, y + 2, ink('P'));
+            al_draw_filled_rectangle(x + 3, y - 2, x + 6, y, ink('P'));
+        }
+    }
     if (showCollision) {
         for (const auto& goal : objectives.goals()) {
             const auto box = goal.region;

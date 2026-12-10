@@ -4,7 +4,6 @@ const LevelDefinition& girderStage() {
     static const LevelDefinition stage = [] {
         LevelDefinition result;
         result.name = "C++ Kong | Girder Climb";
-        result.completion.rescueActorIndex = 0;
         auto& level = result.geometry;
         level.playfield = {0, 0, 224, 256};
         // Alternating overhangs catch barrels falling from the floor above.
@@ -64,6 +63,12 @@ const LevelDefinition& girderStage() {
         };
         result.markers.playerStarts = {level.playerSpawn};
         result.markers.paulineAnchors = {{192, level.platforms[5].heightAt(192)}};
+        // Character-only movement uses the authored top deck and maintenance ladder.
+        const auto& upperDeck = level.platforms[5];
+        const Point returnToLadder{114, upperDeck.heightAt(114)};
+        result.completion = {CharacterSequenceKind::KongDeparture, 3.2, 0,
+            SequenceTravel{0, {returnToLadder.x, 42}, {8, -12},
+                           Point{183, upperDeck.heightAt(183)}, returnToLadder}};
         result.markers.collectibles = {
             {CollectibleKind::Purse, {108, level.platforms[0].heightAt(108) - 8}},
             {CollectibleKind::Parasol, {112, level.platforms[2].heightAt(112) - 8}},

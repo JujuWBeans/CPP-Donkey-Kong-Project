@@ -5,7 +5,7 @@
 
 #include <string>
 
-enum class StageEnvironment { Girders, HoistYard, Boltworks };
+enum class StageEnvironment { Girders, HoistYard, Boltworks, MixingYard };
 enum class BoardType { Barrels, Conveyors, Elevators, Rivets };
 
 // Authored data for one New Game level. The existing runtime supplies the behavior.

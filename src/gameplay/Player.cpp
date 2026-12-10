@@ -27,7 +27,11 @@ std::optional<std::size_t> elevatorId(const PlatformSurface& surface) {
 }
 }  // namespace
 
-Player::Player(PlayerConfig config) : config_(config) {}
+Player::Player(PlayerConfig config) : config_(config) {
+    if (!std::isfinite(config_.jumpHeightScale) || config_.jumpHeightScale <= 0.0) {
+        config_.jumpHeightScale = 1.0;
+    }
+}
 
 void Player::reset(const LevelGeometry& level) {
     feet_ = level.playerSpawn;
@@ -48,6 +52,7 @@ void Player::reset(const LevelGeometry& level) {
     walkPhase_ = 0;
     fallOriginY_ = feet_.y;
     fallDistance_ = 0.0;
+    jumpArc_ = false;
     deathCause_ = DeathCause::None;
 }
 
@@ -146,7 +151,8 @@ void Player::move(const PlayerInput& input, const LevelGeometry& level, double s
         facing_ = input.horizontal < 0 ? Facing::Left : Facing::Right;
     }
     if (input.jumpPressed) {
-        velocity_ = {input.horizontal * config_.jumpHorizontalSpeed, -config_.jumpSpeed};
+        jumpArc_ = true;
+        velocity_ = {input.horizontal * config_.jumpHorizontalSpeed, -config_.jumpSpeed * config_.jumpHeightScale};
         state_ = PlayerState::Jumping;
         const auto* departed = elevatorSupport_ ? elevatorById(level, *elevatorSupport_) : nullptr;
         elevatorSupport_.reset();
@@ -204,13 +210,15 @@ void Player::walk(int direction, const LevelGeometry& level, double seconds) {
 
 void Player::moveInAir(const LevelGeometry& level, double seconds, const PlatformSurface* departed,
                        double elapsedFraction) {
-    velocity_.y = std::min(velocity_.y + config_.gravity * seconds, config_.maxFallSpeed);
+    const double scale = jumpArc_ ? config_.jumpHeightScale : 1.0;
+    velocity_.y = std::min(velocity_.y + config_.gravity * scale * seconds, config_.maxFallSpeed);
     const double intendedX = feet_.x + velocity_.x * seconds;
     Point next{clampX(level, intendedX), feet_.y + velocity_.y * seconds};
     const double ceiling = level.playfield.y + hitboxHeight;
     if (next.y < ceiling) {
         next.y = ceiling;
         velocity_.y = 0.0;
+        jumpArc_ = false;
     }
 
     if (const auto landing = firstPlayerLanding(level, feet_, next, departed, elapsedFraction)) {
@@ -219,12 +227,14 @@ void Player::moveInAir(const LevelGeometry& level, double seconds, const Platfor
         fallDistance_ = std::max(0.0, landing->impactY - fallOriginY_);
         velocity_ = {};
         state_ = PlayerState::Idle;
+        jumpArc_ = false;
         return;
     }
     if (next.x != intendedX) {
         velocity_.x = 0.0;
     }
     feet_ = next;
+    if (feet_.y > fallOriginY_) jumpArc_ = false;
     state_ = velocity_.y < 0.0 ? PlayerState::Jumping : PlayerState::Falling;
 }
 

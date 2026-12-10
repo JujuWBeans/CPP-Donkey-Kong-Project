@@ -133,7 +133,7 @@ void completeRoute(int initialIdleFrames) {
           attempt.count(Event::FireballSpawned) == 1 && attempt.fireballClimbed &&
           attempt.count(Event::PlayerDeathStarted) == 0 && attempt.count(Event::BarrelSpawned) == 0,
           "live springs retire and the fireball can use its ladder without blocking the route");
-    check(attempt.count(Event::ItemCollected) == 2 && attempt.session.score() == 1000 && attempt.session.lives() == 3,
+    check(attempt.count(Event::ItemCollected) == 2 && attempt.session.score() == 600 && attempt.session.lives() == 3,
           "both pickups reach the existing scoring consumer");
 
     const double liftPhase = attempt.gameplay.elevators().platforms().front().phaseDistance;
