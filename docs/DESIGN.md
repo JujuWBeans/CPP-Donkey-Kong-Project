@@ -131,7 +131,7 @@ For the demo, trace `Barrel::roll`, `BarrelHazards::update`, and the two-barrel 
 
 ### Oil and enemy population
 
-The barrel system already consumes a barrel at the drum. For blue arrivals it emits `BlueBarrelReachedOil` once with the barrel ID. The oil system deduplicates that ID, ignites on the first arrival, and reserves a spawn slot when capacity permits. The default barrel stage uses five total live or pending fireballs. At capacity, the scheduler substitutes wood for automatic blue releases. Blue barrels already in flight can still reach the drum, and their requests are discarded if capacity is full. When oil is lit, later accepted arrivals use the shorter spawn delay. Manual fireball spawning shares the same capacity budget.
+The barrel system consumes a barrel at the drum and emits `BlueBarrelReachedOil` once for a blue arrival. The oil system deduplicates IDs within the current fixed-step batch, ignites on the first arrival, and reserves a spawn slot when capacity permits. The default barrel stage uses five total live or pending fireballs. At capacity, the scheduler substitutes wood for automatic blue releases. Blue barrels already in flight can still reach the drum, and their requests are discarded if capacity is full. When oil is lit, later accepted arrivals use the shorter spawn delay. Manual fireball spawning shares the same capacity budget.
 
 ### Fireball decisions
 
@@ -292,3 +292,5 @@ Place standalone character art under `assets/sprites/characters/`, environment a
 The application coordinator supplies confirmed tick events and the final presentation state to `AudioDirector`. It maps an accepted jump, walk and climb frames, character poses, and sequence changes to cues. `AudioManager` owns Allegro's mixer and resources. The gameplay library remains usable without Allegro audio or WAV files, and screen transitions remain coordinator decisions. [Audio architecture and routing](AUDIO.md)
 
 Phase 7A adds a development preflight over the existing stage contracts. Run it outside the fixed-step loop before handing new authored data to `StageGameplay::reset`. The lab is launched explicitly with `--lab` while the production entry remains unavailable. [Startup, event ordering and readiness](INTEGRATION.md)
+
+Phase 7B validates the fixed platform count before copying live lift and rivet geometry. Switch providers with `StageGameplay::reset` before ticking the new geometry. The app processes input events in queue order and drops timer events older than the most recent eight ticks after a stall. Each accepted update still uses 1/60 second. [Reliability audit](RELIABILITY.md)

@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <stdexcept>
 
 namespace {
 double height(const ElevatorShaft& shaft, double distance) {
@@ -61,6 +62,9 @@ void ElevatorStage::reset(const LevelGeometry& level, const ElevatorCourse& cour
 
 void ElevatorStage::advance(const LevelGeometry& fixed, double seconds) {
     if (live_) {
+        if (fixed.platforms.size() != fixedCount_) {
+            throw std::invalid_argument("Elevator platform count changed without a stage reset");
+        }
         // Preserve the appended elevator slots while updating independently animated fixed geometry.
         std::copy_n(fixed.platforms.begin(), fixedCount_, live_->platforms.begin());
         live_->ladders = fixed.ladders;

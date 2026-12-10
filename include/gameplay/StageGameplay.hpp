@@ -40,4 +40,6 @@ private:
     ConveyorStage conveyors_;
     ElevatorStage elevators_;
     RivetStage rivets_;
+    std::size_t authoredPlatformCount_ = 0;
+    std::size_t authoredLadderCount_ = 0;
 };

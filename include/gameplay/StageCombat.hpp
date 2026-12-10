@@ -36,8 +36,8 @@ struct CombatCourse {
     std::vector<Point> hammerCenters;
     std::vector<std::optional<std::size_t>> oilFireballSpawns; // Drum index -> spawn index.
     bool steerUsingOilState = true;
-    std::vector<OilDrumRules> oilRules;
-    std::vector<TimedFireballSpawn> timedFireballs;
+    std::vector<OilDrumRules> oilRules{};
+    std::vector<TimedFireballSpawn> timedFireballs{};
 };
 
 struct CombatConfig {

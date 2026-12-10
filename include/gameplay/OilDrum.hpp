@@ -2,7 +2,6 @@
 
 #include "gameplay/GameplayEvent.hpp"
 
-#include <unordered_set>
 #include <vector>
 
 enum class OilState { Unlit, Igniting, Burning };
@@ -35,5 +34,5 @@ private:
     double age_ = 0.0;
     double consumptionFlash_ = 0.0;
     std::vector<double> pending_;
-    std::unordered_set<std::size_t> consumed_;
+    std::vector<std::size_t> consumedThisTick_;
 };

@@ -1,5 +1,8 @@
 #include "gameplay/StageGameplay.hpp"
 
+#include <cmath>
+#include <stdexcept>
+
 StageGameplay::StageGameplay(PlayerConfig player, HazardConfig barrels, CombatConfig combat)
     : player_(player), barrels_(barrels), combat_(combat) {}
 
@@ -16,6 +19,8 @@ void StageGameplay::reset(const LevelGeometry& level, const BarrelCourse& barrel
                            !rivets.kong && rivets.rivets.empty() && rivets.firefoxes.spawns.empty());
     combat_.reset(combat, barrels, rivets.firefoxes);
     objectives_.reset(markers);
+    authoredPlatformCount_ = level.platforms.size();
+    authoredLadderCount_ = level.ladders.size();
     events.clear();
     events.push_back({GameplayEventType::PlayerReset});
     combat_.primeFirefoxes(geometry(level), player_, events);
@@ -24,8 +29,11 @@ void StageGameplay::reset(const LevelGeometry& level, const BarrelCourse& barrel
 void StageGameplay::update(const LevelGeometry& level, const BarrelCourse& course,
                            const PlayerInput& input, HazardInput hazards, double seconds,
                            std::vector<GameplayEvent>& events, StageTickMode mode, bool combatEnabled) {
-    if (mode == StageTickMode::Paused) {
+    if (mode == StageTickMode::Paused || !std::isfinite(seconds) || seconds <= 0.0) {
         return;
+    }
+    if (level.platforms.size() != authoredPlatformCount_ || level.ladders.size() != authoredLadderCount_) {
+        throw std::invalid_argument("Stage platforms or ladders changed without a stage reset");
     }
     auto& sequence = objectives_.sequence();
     if (mode == StageTickMode::Presentation || sequence.started()) {

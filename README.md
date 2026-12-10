@@ -82,6 +82,16 @@ The audio tests have no playback device requirement. For a separate device and a
 
 The Phase 6C audit records later-US arcade reference behavior, project measurements, validation, and production integration questions. [Arcade accuracy audit](docs/ARCADE_ACCURACY.md) · [Teammate handoff](docs/ARCADE_ACCURACY_HANDOFF.md)
 
+For clean diagnostics, select a fresh Ninja build directory per configuration. Change `Debug` and `build-debug` to `Release` and `build-release` for the second run.
+
+```bash
+cmake -S . -B build-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug -DARCADE_WARNINGS=ON
+cmake --build build-debug
+ctest --test-dir build-debug --output-on-failure
+```
+
+Supported GCC or Clang toolchains can opt into `-DARCADE_SANITIZERS=address,undefined` in a separate build. Configuration probes the requested toolchain and reports missing runtimes. The normal build uses neither option by default. For the deterministic soak, run `./build-debug/stage_lifecycle_tests --soak` (append `.exe` on Windows). [Reliability results](docs/RELIABILITY.md)
+
 Then launch the game and check the application and artwork:
 
 1. Press **F3**, then **R** with automatic throws enabled. Watch the blue barrel land, the oil ignite, and the first fireball emerge after its delay. Press **T** to pause automatic throws and **C** to feed another blue barrel to the drum. Compare with **Z**, which releases a regular barrel.

@@ -110,3 +110,5 @@ Review `StageGameplay::reset` and `update` for constructor-owned models, stage r
 ## Readiness
 
 Production readiness is blocked by the provider and coordinator. The [issue register](KNOWN_ISSUES.md) lists specific reproduction steps and owners. First obtain those contributions and run the production scenarios on Windows and macOS. Once they pass, Phase 7B can focus on a fresh Windows checkout, cross-platform reliability, resource checks, and a repeatable production smoke run.
+
+Phase 7B exercised the current lab entry and hardened runtime ownership and timing. Production availability remains as described above. [Reliability report](RELIABILITY.md)
