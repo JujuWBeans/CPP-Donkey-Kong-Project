@@ -53,6 +53,7 @@ add_executable(arcade_foundation
     src/gameplay/RivetSprites.cpp
     src/gameplay/SpritePreview.cpp
     src/ui/PlatformRenderer.cpp
+    src/ui/ArcadeUI.cpp
 )
 
 # On macOS Allegro's main addon starts the platform event loop before calling our main.
@@ -76,6 +77,9 @@ add_dependencies(arcade_foundation arcade_audio_assets)
 
 include(CTest)
 if(BUILD_TESTING)
+    add_executable(ui_session_tests tests/UISessionTests.cpp)
+    target_link_libraries(ui_session_tests PRIVATE arcade_gameplay)
+    add_test(NAME ui_session COMMAND ui_session_tests)
     add_executable(player_tests tests/PlayerTests.cpp)
     target_link_libraries(player_tests PRIVATE arcade_gameplay)
     add_test(NAME player_movement COMMAND player_tests)
