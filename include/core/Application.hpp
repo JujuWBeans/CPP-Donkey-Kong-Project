@@ -9,6 +9,9 @@
 #include <optional>
 #include <vector>
 
+class AudioDirector;
+class AudioManager;
+
 class Application {
 public:
     void run();
@@ -17,9 +20,10 @@ private:
     enum class State { MovementLab, Exiting };
     enum class Lab { Movement, Conveyor, Elevator, Rivet };
 
-    void handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* display);
-    void update(double seconds);
-    void resetLab();
+    void handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* display,
+                     AudioDirector& director, AudioManager& audio);
+    void update(double seconds, AudioDirector& audio);
+    void resetLab(AudioDirector& audio);
     void render(ALLEGRO_DISPLAY* display, ALLEGRO_BITMAP* canvas) const;
     void renderWorld() const;
     void refreshDebugTitle(ALLEGRO_DISPLAY* display);
@@ -43,10 +47,12 @@ private:
     bool showCollision_ = false;
     bool spritePreview_ = false;
     bool previewPaused_ = false;
+    bool focused_ = true;
     double previewTime_ = 0.0;
     bool conveyorLabActive_ = false;
     Lab lab_ = Lab::Movement;
     std::uint32_t elevatorAttempts_ = 0;
     double nextDebugTitleUpdate_ = 0.0;
     double labRespawnDelay_ = 0.0;
+    std::uint64_t audioTick_ = 0;
 };

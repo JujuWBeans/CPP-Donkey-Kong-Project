@@ -273,6 +273,7 @@ For the course demonstration, trace `RivetStage::update` through a stand-and-lea
 | `ItemCollected` | One event per collected placement. Carries `collectibleKind` and `placementIndex`. |
 | `StageGoalReached` | A valid authored region was reached. Carries its placement index. The coordinator selects any presentation and progression policy. |
 | `CharacterSequenceCompleted` | A departure or final rescue finished. Carries `sequenceKind`. |
+| `BarrelConsumedByOil` / `SpringBounced` | A wooden barrel reached a drum, or a spring reached the bottom of its route. These facts support audio cues. `BarrelSpawned` also carries `specialRelease` for blue or downward releases. |
 
 | Future event | Reporting and consumption |
 | --- | --- |
@@ -286,4 +287,6 @@ For the course demonstration, trace `RivetStage::update` through a stand-and-lea
 
 Start with an original barrel-and-ladder stage. Later original stages can exercise conveyors, elevators, and removable fasteners. Keep stage layouts and artwork original and reuse the shared geometry and event contracts.
 
-When assets are introduced, place character art under `assets/sprites/characters/`, environment art under `assets/sprites/levels/`, gameplay audio under `assets/sounds/gameplay/`, fonts under `assets/fonts/`, and stage data under `assets/levels/`. Use lowercase, case-matching names and relative paths beneath one asset root. At first use, have CMake stage the required files beside the executable and resolve the root via Allegro's resources path. Record the author, source, and license for each imported asset. The Phase 1 lab and temporary character are drawn in code.
+Place standalone character art under `assets/sprites/characters/`, environment art under `assets/sprites/levels/`, audio under `assets/audio/`, fonts under `assets/fonts/`, and stage data under `assets/levels/`. Use lowercase, case-matching names and relative paths beneath one asset root. CMake stages runtime audio beside the executable and the manager resolves it through Allegro's resources path. Record the author, source, and license for each imported asset.
+
+The application coordinator supplies confirmed tick events and the final presentation state to `AudioDirector`. It maps an accepted jump, walk and climb frames, character poses, and sequence changes to cues. `AudioManager` owns Allegro's mixer and resources. The gameplay library remains usable without Allegro audio or WAV files, and screen transitions remain coordinator decisions. [Audio architecture and routing](AUDIO.md)

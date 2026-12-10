@@ -95,6 +95,12 @@ Codex wrote and revised original text-grid frames, palette choices, effects, the
 
 All seven CTest suites passed on Windows UCRT64 before and after the changes. A temporary Win32 harness captured the before and after movement lab, both hammer phases in telemetry, death completion, the conveyor reversal and ladder retraction, elevator and spring activity, the rivet gap and defeat sequence, and the sprite preview at three window sizes. Codex inspected the captures. The task-owned game processes exited and the temporary harness was removed. Native macOS and production-stage play were outside this verification.
 
+## Phase 6B
+
+The student-provided brief requested original arcade-inspired synthesis, audio for confirmed movement and gameplay events, per-stage and hammer music, a configurable playback and pause layer, a teammate handoff, provenance and regression validation. Codex inspected Phase 6A and the existing Allegro startup, runtime and event contracts, then ran the seven baseline suites. Codex consulted the [annotated arcade listing](https://www.computerarcheology.com/Arcade/DonkeyKong/Code.html), the [arcade recording catalog](https://www.classicgaming.cc/classics/donkey-kong/sounds), [MAME's hardware notes](https://github.com/mamedev/mame/blob/master/src/mame/nintendo/dkong_a.cpp), [Braze hardware notes](https://www.brasington.org/arcade/tech/dkj/) and [Allegro's audio API reference](https://liballeg.org/a5docs/trunk/audio.html).
+
+Codex wrote the C++ mixer, routing, lab controls, two test suites, deterministic synthesis generator and documentation. The generator wrote original short phrases and effects. The licensed WAVs contain only newly synthesized data, and rerunning the generator reproduced all WAV hashes. The Windows UCRT64 build and all nine CTest suites passed. Native Windows checks measured nonzero mixer data and verified pause, gain, priority and one-shot behavior. A live lab run exercised jumping, ignition, hammer pickup, pause and expiry, rescue preview, death and reset, stage and sprite preview transitions, volume and mute keys, and clean exit. A temporary asset copy with a missing effect and track verified continued playback setup. Subjective listening and native macOS remain unverified. [Audio design and provenance](AUDIO.md)
+
 ## Student contribution log
 
 Each student can record dated entries describing their own design decisions, code or documentation contributions, review findings, and tests they actually ran. Include files or commit IDs when available.

@@ -1,5 +1,6 @@
 #include "core/Application.hpp"
 
+#include "audio/AudioManager.hpp"
 #include "gameplay/CombatSprites.hpp"
 #include "gameplay/ConveyorLab.hpp"
 #include "gameplay/ConveyorSprites.hpp"
@@ -81,6 +82,7 @@ const char* eventName(GameplayEventType event) {
     case GameplayEventType::CementTubConsumed: return "Tub fed to oil";
     case GameplayEventType::PlayerJumpedOverCementTub: return "Tub cleared";
     case GameplayEventType::SpringSpawned: return "Spring spawned";
+    case GameplayEventType::SpringBounced: return "Spring bounced";
     case GameplayEventType::SpringRemoved: return "Spring removed";
     case GameplayEventType::PlayerJumpedOverSpring: return "Spring cleared";
     case GameplayEventType::RivetRemoved: return "Rivet removed";
@@ -88,6 +90,7 @@ const char* eventName(GameplayEventType event) {
     case GameplayEventType::FirefoxSpawned: return "Firefox spawned";
     case GameplayEventType::PlayerJumpedOverFirefox: return "Firefox cleared";
     case GameplayEventType::PlayerJumpedNearKong: return "Jumped near Kong";
+    case GameplayEventType::BarrelConsumedByOil: return "Barrel fed to oil";
     }
     return "";
 }
@@ -205,7 +208,9 @@ void Application::run() {
     al_register_event_source(queue.get(), al_get_keyboard_event_source());
     al_register_event_source(queue.get(), al_get_timer_event_source(timer.get()));
 
-    resetLab();
+    AudioManager audio;
+    AudioDirector director(audio);
+    resetLab(director);
     render(display.get(), canvas.get());
     al_start_timer(timer.get());
 
@@ -213,10 +218,12 @@ void Application::run() {
     while (state_ != State::Exiting) {
         ALLEGRO_EVENT event{};
         al_wait_for_event(queue.get(), &event);
-        handleEvent(event, display.get());
+        handleEvent(event, display.get(), director, audio);
+        director.setPaused(labPaused_ || !focused_ || spritePreview_);
 
         if (event.type == ALLEGRO_EVENT_TIMER) {
-            update(secondsPerTick);
+            update(secondsPerTick, director);
+            director.setPaused(labPaused_ || !focused_ || spritePreview_);
             redraw = true;
         } else if (event.type == ALLEGRO_EVENT_DISPLAY_RESIZE ||
                    event.type == ALLEGRO_EVENT_DISPLAY_EXPOSE) {
@@ -235,7 +242,8 @@ void Application::run() {
     al_stop_timer(timer.get());
 }
 
-void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* display) {
+void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* display,
+                              AudioDirector& director, AudioManager& audio) {
     switch (event.type) {
     case ALLEGRO_EVENT_DISPLAY_CLOSE:
         state_ = State::Exiting;
@@ -244,15 +252,28 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
         al_acknowledge_resize(event.display.source);
         break;
     case ALLEGRO_EVENT_DISPLAY_SWITCH_OUT:
+        focused_ = false;
         keys_.fill(false);
         jumpPending_ = false;
         manualRelease_.reset();
         fireballPending_ = false;
         rescuePreviewPending_ = false;
         break;
+    case ALLEGRO_EVENT_DISPLAY_SWITCH_IN:
+        focused_ = true;
+        break;
     case ALLEGRO_EVENT_KEY_DOWN: {
         const int key = event.keyboard.keycode;
         if (std::exchange(keys_[key], true)) {
+            break;
+        }
+        if (key == ALLEGRO_KEY_F10) {
+            audio.setMuted(VolumeBus::Master, !audio.muted(VolumeBus::Master));
+            break;
+        }
+        if (key == ALLEGRO_KEY_F11 || key == ALLEGRO_KEY_F12) {
+            const float change = key == ALLEGRO_KEY_F11 ? -0.1f : 0.1f;
+            audio.setVolume(VolumeBus::Master, audio.volume(VolumeBus::Master) + change);
             break;
         }
         if (key == ALLEGRO_KEY_F9) {
@@ -298,7 +319,7 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
             const auto target = key == ALLEGRO_KEY_F6 ? Lab::Conveyor : key == ALLEGRO_KEY_F7 ? Lab::Elevator : Lab::Rivet;
             lab_ = lab_ == target ? Lab::Movement : target;
             gameplay_.barrels().setEnabled(true);
-            resetLab();
+            resetLab(director);
             nextDebugTitleUpdate_ = 0.0;
             al_set_window_title(display, labTitle());
         } else if (key == ALLEGRO_KEY_B && lab_ == Lab::Movement) {
@@ -340,14 +361,15 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
     }
 }
 
-void Application::update(double seconds) {
+void Application::update(double seconds, AudioDirector& audio) {
+    if (!focused_) return;
     if (spritePreview_) {
         if (!previewPaused_) previewTime_ += seconds;
         return;
     }
     events_.clear();
     if (std::exchange(resetPending_, false)) {
-        resetLab();
+        resetLab(audio);
         return;
     }
     if (labPaused_) {
@@ -356,7 +378,7 @@ void Application::update(double seconds) {
     if (labRespawnDelay_ > 0.0) {
         labRespawnDelay_ -= seconds;
         if (labRespawnDelay_ <= 0.0) {
-            resetLab();
+            resetLab(audio);
         }
         return;
     }
@@ -373,15 +395,16 @@ void Application::update(double seconds) {
     gameplay_.update(level, course, input, hazardInput_, seconds, events_,
                      StageTickMode::Active, gameplay_.barrels().enabled());
     if (!gameplay_.barrels().enabled() && gameplay_.player().hitbox().y >= level.playfield.y + level.playfield.height) {
-        resetLab();
+        resetLab(audio);
         return;
     }
     const auto release = std::exchange(manualRelease_, std::nullopt);
     const bool spawnFireball = std::exchange(fireballPending_, false);
     for (const auto& event : events_) {
-        if (event.type != GameplayEventType::BarrelSpawned ||
+        if (event.type != GameplayEventType::SpringBounced &&
+            (event.type != GameplayEventType::BarrelSpawned ||
             !lastEvent_ || lastEvent_->type == GameplayEventType::PlayerReset ||
-            lastEvent_->type == GameplayEventType::BarrelSpawned) {
+            lastEvent_->type == GameplayEventType::BarrelSpawned)) {
             lastEvent_ = event;
         }
         if (event.type == GameplayEventType::PlayerDeathAnimationCompleted) {
@@ -402,9 +425,10 @@ void Application::update(double seconds) {
             lastEvent_ = events_.back();
         }
     }
+    audio.consume(++audioTick_, seconds, AudioFrame::observe(gameplay_), events_);
 }
 
-void Application::resetLab() {
+void Application::resetLab(AudioDirector& audio) {
     if (lab_ == Lab::Rivet) {
         const auto& lab = rivetLab();
         gameplay_.reset(lab.geometry, lab.barrels, lab.combat, lab.markers, events_, {}, {}, lab.course);
@@ -427,6 +451,12 @@ void Application::resetLab() {
     fireballPending_ = false;
     jumpPending_ = false;
     lastEvent_ = events_.back();
+    const auto music = lab_ == Lab::Rivet ? Music::Rivets : lab_ == Lab::Conveyor ? Music::Conveyor :
+                       lab_ == Lab::Elevator ? Music::Elevator : Music::Girders;
+    const auto audioFrame = AudioFrame::observe(gameplay_);
+    audio.beginStage(music, audioFrame);
+    audio.setPaused(!focused_ || spritePreview_);
+    audio.consume(++audioTick_, 0.0, audioFrame, events_);
 }
 
 const char* Application::labTitle() const {

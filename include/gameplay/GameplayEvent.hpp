@@ -12,7 +12,8 @@ enum class GameplayEventType {
     ItemCollected, StageGoalReached, CharacterSequenceCompleted,
     CementTubSpawned, CementTubConsumed, PlayerJumpedOverCementTub,
     SpringSpawned, SpringRemoved, PlayerJumpedOverSpring,
-    RivetRemoved, RequiredRivetsCleared, FirefoxSpawned, PlayerJumpedOverFirefox, PlayerJumpedNearKong
+    RivetRemoved, RequiredRivetsCleared, FirefoxSpawned, PlayerJumpedOverFirefox, PlayerJumpedNearKong,
+    BarrelConsumedByOil, SpringBounced
 };
 
 enum class HazardKind { None, Barrel, Fireball, CementTub, OilFlame, Spring, LethalRegion, ElevatorBoundary, Firefox, Kong };
@@ -30,4 +31,5 @@ struct GameplayEvent {
     std::optional<std::size_t> placementIndex = std::nullopt;
     std::optional<CollectibleKind> collectibleKind = std::nullopt;
     std::optional<CharacterSequenceKind> sequenceKind = std::nullopt;
+    bool specialRelease = false;  // BarrelSpawned only: blue or downward.
 };

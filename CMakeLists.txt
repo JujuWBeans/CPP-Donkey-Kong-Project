@@ -7,6 +7,7 @@ set(CMAKE_CXX_EXTENSIONS NO)
 
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(ALLEGRO REQUIRED IMPORTED_TARGET allegro-5>=5.2 allegro_primitives-5)
+pkg_check_modules(ALLEGRO_AUDIO REQUIRED IMPORTED_TARGET allegro_audio-5 allegro_acodec-5)
 
 add_library(arcade_gameplay STATIC
     src/gameplay/Barrel.cpp
@@ -33,6 +34,12 @@ add_library(arcade_gameplay STATIC
 )
 target_include_directories(arcade_gameplay PUBLIC include)
 
+add_library(arcade_audio_cues STATIC src/audio/AudioDirector.cpp)
+target_link_libraries(arcade_audio_cues PUBLIC arcade_gameplay)
+
+add_library(arcade_audio STATIC src/audio/AudioManager.cpp)
+target_link_libraries(arcade_audio PUBLIC arcade_audio_cues PRIVATE PkgConfig::ALLEGRO_AUDIO)
+
 add_executable(arcade_foundation
     src/main.cpp
     src/core/Application.cpp
@@ -53,7 +60,19 @@ if(APPLE)
     pkg_check_modules(ALLEGRO_MAIN REQUIRED IMPORTED_TARGET allegro_main-5)
     target_link_libraries(arcade_foundation PRIVATE PkgConfig::ALLEGRO_MAIN)
 endif()
-target_link_libraries(arcade_foundation PRIVATE arcade_gameplay PkgConfig::ALLEGRO)
+target_link_libraries(arcade_foundation PRIVATE arcade_audio PkgConfig::ALLEGRO)
+
+set(ARCADE_RUNTIME_DIR "${CMAKE_CURRENT_BINARY_DIR}")
+if(CMAKE_CONFIGURATION_TYPES)
+    string(APPEND ARCADE_RUNTIME_DIR "/$<CONFIG>")
+endif()
+set_target_properties(arcade_foundation PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${ARCADE_RUNTIME_DIR}")
+add_custom_target(arcade_audio_assets
+    COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/assets/audio"
+            "${ARCADE_RUNTIME_DIR}/assets/audio"
+    VERBATIM
+)
+add_dependencies(arcade_foundation arcade_audio_assets)
 
 include(CTest)
 if(BUILD_TESTING)
@@ -78,4 +97,14 @@ if(BUILD_TESTING)
     add_executable(rivet_tests tests/RivetTests.cpp)
     target_link_libraries(rivet_tests PRIVATE arcade_gameplay)
     add_test(NAME rivet_stage COMMAND rivet_tests)
+    add_executable(audio_cue_tests tests/AudioCueTests.cpp)
+    target_link_libraries(audio_cue_tests PRIVATE arcade_audio_cues)
+    add_test(NAME audio_cues COMMAND audio_cue_tests)
+    add_executable(audio_manager_tests tests/AudioManagerTests.cpp)
+    target_link_libraries(audio_manager_tests PRIVATE arcade_audio PkgConfig::ALLEGRO_AUDIO)
+    if(APPLE)
+        target_link_libraries(audio_manager_tests PRIVATE PkgConfig::ALLEGRO_MAIN)
+    endif()
+    add_dependencies(audio_manager_tests arcade_audio_assets)
+    add_test(NAME audio_manager_silent COMMAND audio_manager_tests)
 endif()
