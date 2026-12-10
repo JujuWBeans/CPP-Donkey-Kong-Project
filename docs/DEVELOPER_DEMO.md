@@ -22,6 +22,6 @@ The spawn panel uses Up/Down to choose an object and Left/Right to choose an act
 
 In the sequence selector use Left/Right to change the height or the conveyor Kong starting position. On the height row, 1–5 chooses a route cycle. During a preview use P to pause, F5 to step while paused, R to replay and F3 for guides and character origins. V returns to the sequence selector and Escape restores the stage attempt. [Cinematic testing](CINEMATICS.md#demo-and-validation)
 
-Both game modes use the same stage loader, fixed-step update and renderer. The TEST score reflects a separate temporary Demo run. Demo placement, hazard spawns, retries, difficulty changes and previews leave the production score and saved personal best intact. [Save and scoring isolation](RUN_SCORING.md)
+Both game modes use the same stage loader, fixed-step update and renderer. Demo attempts can die and retry without spending production lives or scoring into the campaign. Leaving Demo clears its selections.
 
 Use `ctest --test-dir build -R developer_tools --output-on-failure` to verify the shared loader, valid and invalid spawn requests, paused/effective ticks, moving apparatus with auto-spawn disabled, and state cleanup. Use the regular executable for keyboard and mouse checks.

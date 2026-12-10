@@ -26,7 +26,7 @@ The 224 × 256 board has a stationary entrance, linked loading belts, a western 
 
 The measured rates are 30 px/s for belt surface velocity, passive rider carry and unobstructed Kong and tub travel. A one-second lower-belt sample gave 70 px along the belt and 10 px in the opposite direction when walking against it. Mario's walking and jump parameters are shared with the other boards. The retractable ladder test verifies that an attached Mario waits at the available top and dismounts once the ladder connects. Fireballs use the same live connectivity.
 
-Mixing Yard uses independent fireball timers, and tubs delivered to its oil drum trigger a flash. Safe tub clearance emits `PlayerJumpedOverCementTub` at landing and contributes to the run's hazard-clearance tier. Hammer smashes and collectibles use the run award tables. The stage's tub timer can shorten by 0.45 s per internal band while its physical belt speeds stay fixed. [Run scoring and bonus](RUN_SCORING.md)
+The conveyor stage uses no barrel thrower. Oil feeds produce consumption events and a drum flash. Fireball scheduling is independent of tub arrival and the barrel opener. Tub clearance emits `PlayerJumpedOverCementTub` once on a safe landing. The existing scoring policy awards 500 for a hammer smash or collectible and has no tub-clearance point award. Production bonus timing and high scores remain coordinator work.
 
 ## Integration and testing
 

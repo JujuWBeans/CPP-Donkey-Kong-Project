@@ -230,10 +230,7 @@ void pickupsAndHammerEvents() {
     const auto hit = std::find_if(run.history.begin(), run.history.end(), [](const auto& event) {
         return event.type == Event::HazardDestroyedByHammer && event.hazard == HazardKind::CementTub;
     });
-    check(hit != run.history.end() && run.stage.conveyors().tubs().empty(),
-          "the hammer produces a real tub destruction event");
-    const auto smashPoints = session.consume(*hit);
-    check(smashPoints == 300 || smashPoints == 500 || smashPoints == 800,
+    check(hit != run.history.end() && session.consume(*hit) == 500 && run.stage.conveyors().tubs().empty(),
           "one tub smash passes the standard event to the existing scorer");
     const std::array pickupFeet{Point{101, 236}, Point{195, 174}, Point{103, 123}};
     for (const auto feet : pickupFeet) {
@@ -243,7 +240,7 @@ void pickupsAndHammerEvents() {
     for (const auto& event : run.history) {
         if (event.type == Event::ItemCollected) session.consume(event);
     }
-    check(run.count(Event::ItemCollected) == 3 && session.score() == 900 + smashPoints && session.lives() == 3,
+    check(run.count(Event::ItemCollected) == 3 && session.score() == 2000 && session.lives() == 4,
           "all three collectible placements are reachable and scored once by the coordinator");
 }
 
@@ -271,9 +268,8 @@ void tubClearanceAndFireballContact() {
           "fireball contact reports exactly one ordinary death");
 }
 
-void clearRoute(bool automatic, bool east = false, int difficulty = 1) {
+void clearRoute(bool automatic, bool east = false) {
     Attempt run(automatic);
-    run.hazards.difficulty = difficulty;
     if (east) {
         run.climb(1);
         run.climb(4);
@@ -319,7 +315,6 @@ int main() {
         tubClearanceAndFireballContact();
         clearRoute(false);
         clearRoute(true);
-        clearRoute(true, false, 3);
         clearRoute(false, true);
         std::cout << "Mixing Yard production registration, movement, hazards and rescue validated.\n";
         return 0;

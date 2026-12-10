@@ -77,7 +77,7 @@ void completeClimb() {
     for (int i = 0; i < authored.completion.duration * 60 + 30; ++i) step();
     check(completions == 1 && stage.objectives().sequence().completed(),
           "the rescue finishes once and can advance the campaign");
-    check(session.lives() == 3 && session.score() == 900, "completion preserves the run totals");
+    check(session.lives() == 3 && session.score() == 1500, "completion preserves the run totals");
 
     stage.reset(level, authored.barrels, authored.combat, authored.markers, events);
     session.beginLife();

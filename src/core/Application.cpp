@@ -369,7 +369,6 @@ void Application::handleEvent(const ALLEGRO_EVENT& event, ALLEGRO_DISPLAY* displ
         if (demoMode_ && handleDemoKey(key, director, display)) break;
         if (state_ == State::Cinematic) {
             if (key == ALLEGRO_KEY_ESCAPE) {
-                highScore_.save();
                 cinematic_.reset();
                 state_ = State::MainMenu;
                 director.showScreen(AudioScreen::Silent);
@@ -456,14 +455,13 @@ void Application::update(double seconds, AudioDirector& audio) {
         if (demoSteps_ == 0) return;
         --demoSteps_;
     }
-    scorePopups_.update(seconds);
+    if (!demoMode_ && !gameplay_.objectives().sequence().started()) scorePopups_.update(seconds);
     if (labRespawnDelay_ > 0.0) {
         labRespawnDelay_ -= seconds;
         if (labRespawnDelay_ <= 0.0) {
             if (demoMode_) resetStage(audio);
             else if (session_.lives() == 0) {
                 state_ = State::GameOver;
-                highScore_.save();
                 audio.showScreen(AudioScreen::GameOver);
             } else beginScreen(ui::CinematicScreen::Height, audio);
         }
@@ -486,25 +484,6 @@ void Application::update(double seconds, AudioDirector& audio) {
         resetStage(audio);
         return;
     }
-    const bool won = gameplay_.player().deathCause() == DeathCause::None &&
-        std::any_of(events_.begin(), events_.end(), [](const GameplayEvent& event) {
-            return event.type == GameplayEventType::StageGoalReached ||
-                   event.type == GameplayEventType::RequiredRivetsCleared;
-        });
-    if (!demoMode_ && gameplay_.player().deathCause() == DeathCause::None &&
-        session_.advanceBoardClock(events_, gameplay_.player().grounded(), won)) {
-        gameplay_.killPlayer(DeathCause::BonusExpired, events_);
-    }
-    auto& scoring = demoMode_ ? demoSession_ : session_;
-    for (const auto& award : scoring.consumeTick(events_)) {
-        scorePopups_.add(award.points, award.type, gameplay_.player().feet());
-    }
-    if (!demoMode_) {
-        if (won) session_.awardCompletionBonus();
-        if (highScore_.observe(session_.score())) runSetRecord_ = true;
-        if (won) highScore_.save();
-        audio.setBonusWarning(!won && session_.remainingBonus() <= 1000);
-    }
     bool advanceBoard = false;
     for (const auto& event : events_) {
         if (event.type != GameplayEventType::SpringBounced &&
@@ -515,12 +494,12 @@ void Application::update(double seconds, AudioDirector& audio) {
         }
         if (event.type == GameplayEventType::PlayerDeathAnimationCompleted) {
             labRespawnDelay_ = 0.20;
-        } else if (won && event.type == GameplayEventType::StageGoalReached) {
+        } else if (event.type == GameplayEventType::StageGoalReached) {
             if (!gameplay_.startSequence(stageCompletion(), course) &&
                 !gameplay_.objectives().sequence().started()) advanceBoard = true;
         } else if (event.type == GameplayEventType::CharacterSequenceCompleted && !demoMode_) {
             advanceBoard = true;
-        } else if (won && event.type == GameplayEventType::RequiredRivetsCleared) {
+        } else if (event.type == GameplayEventType::RequiredRivetsCleared) {
             if (!currentLevel().defeat || !gameplay_.startRivetDefeat(*currentLevel().defeat)) advanceBoard = true;
         }
     }
@@ -586,8 +565,7 @@ void Application::startGame(AudioDirector& audio, ALLEGRO_DISPLAY* display, bool
     if (!demoMode_) {
         if (campaign_) session_.reset(*campaign_);
         else session_.reset();
-        runSetRecord_ = false;
-    } else demoSession_.reset();
+    }
     state_ = State::DemoSelect;
     lab_ = Lab::Movement;
     hazardInput_ = {};

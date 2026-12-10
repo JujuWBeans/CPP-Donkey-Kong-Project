@@ -4,7 +4,6 @@
 #include "levels/NewGameLevels.hpp"
 #include "ui/GameSession.hpp"
 #include "ui/CinematicTimeline.hpp"
-#include "ui/HighScore.hpp"
 #include "ui/ScorePopups.hpp"
 
 #include <allegro5/allegro.h>
@@ -21,7 +20,7 @@ class Application {
 public:
     Application();
     explicit Application(std::vector<LevelDefinition> levels);
-    void run(bool selectDemo = false, std::optional<std::filesystem::path> scoreFile = std::nullopt);
+    void run(bool selectDemo = false);
 
 private:
     enum class State { MainMenu, AudioOptions, DemoSelect, Cinematic, Playing, GameOver, StageClear, Exiting };

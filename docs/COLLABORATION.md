@@ -33,8 +33,6 @@ For Phase 7D-C, Developer 1 owns sequence art, timing and Demo previews. Review 
 
 Phase 7D-C.1 moves the Mixing Yard production layout and conveyor presentation to Developer 1 for joint review. Developer 2 retains campaign policy, scoring, lives, HUD, high scores and bonus. The fetched teammate branches carried no conveyor layout to recover. The new provider uses the shared course and existing campaign identifiers. [Mixing Yard handoff](CONVEYOR_BOARD.md)
 
-For Phase 7D-C.2, the student brief authorizes coordinated changes to the existing run owner and HUD. Developer 1 owns the jump adjustment. Review the bonus policy, lives and award tables in `GameSession`, checkpoint saves in `Application` and the scoreboard in `ArcadeUI` jointly with Developer 2. Review future cadence changes against the board-bonus inputs before modifying hazard defaults. [Run integration and measurements](RUN_SCORING.md)
-
 The production renderer can call `drawStageCombat` or use its separate object and foreground draws around the player. If a level configures a lethal oil flame, pass its region to `drawOilDrum` so the art follows the same boundary. The developer sprite preview uses F9. [Visual design and origins](VISUAL_DESIGN.md)
 
 For Phase 6B, Developer 2 can connect screen entry, stage selection, the bonus-warning flag, pause, focus and settings controls to the audio manager and director. Use the existing gameplay event batch, with one submission after each simulation update and sequence decision. Review the two new presentation facts and the optional `specialRelease` field if the production coordinator uses exhaustive event switches. Developer 1 owns the cues, mixer, synthesis generator and asset set. [Audio integration example](AUDIO.md#production-handoff)

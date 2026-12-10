@@ -72,11 +72,11 @@ const LevelDefinition& conveyorBoard() {
             {{EastBelt}, {}}
         };
         course.tubSpawns = {
-            {0, LoadingWest, 22, 3.0, 7.4, 1, 0.45},
-            {0, LoadingEast, 205, 5.0, 7.4, -1, 0.45},
-            {1, MixerFeed, 78, 1.8, 6.2, 1, 0.45},
-            {2, EastBelt, 145, 7.0, 8.6, 1, 0.45},
-            {2, EastBelt, 204, 8.7, 8.6, -1, 0.45}
+            {0, LoadingWest, 22, 3.0, 7.4, 1},
+            {0, LoadingEast, 205, 5.0, 7.4, -1},
+            {1, MixerFeed, 78, 1.8, 6.2, 1},
+            {2, EastBelt, 145, 7.0, 8.6, 1},
+            {2, EastBelt, 204, 8.7, 8.6, -1}
         };
         course.maxTubs = 4;
         course.kong = ConveyorKongPlacement{UpperBelt, 182, 116, 183, 3.8, 0.55, 0.1};

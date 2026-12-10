@@ -43,7 +43,7 @@ Night Shift uses the project's original pixel art. Kong carries Pauline up a sid
 
 These are project timings and authored choreography. The annotated US listing documents 32 hardware frames for individual ordinary interlude pose holds, about 0.528 s at 60.606 Hz. It also documents distinct board handlers, a bounded index from 0 through 5, and an opening flag that death clears before another height interlude. The project plays the full opening only for a fresh run. Individual historical opening, fall and interlude durations were not measured against footage. [Opening and retry selection](https://computerarcheology.com/Arcade/DonkeyKong/Code.html#clearScreenAndSelectIntro) · [Board-specific interlude](https://computerarcheology.com/Arcade/DonkeyKong/Code.html#dispatchBoardClearedInterlude) · [Arcade machine timing](https://adb.arcadeitalia.net/dettaglio_mame.php?game_name=dkong)
 
-Completion freezes input, apparatus, hazards, hammer duration and pickups. Ordinary rescue shows a joined heart and then a split signal. Boltworks uses the whole-heart reunion. `AudioDirector` selects existing tracks and one-shot effects tied to visual changes. `GameSession` pays the remaining bonus when the board clear is accepted and suspends the countdown through the cinematic. The next board waits for the existing completion event. [Run rules](RUN_SCORING.md)
+Completion freezes input, apparatus, hazards, hammer duration and pickups. Ordinary rescue shows a joined heart and then a split signal. Boltworks uses the existing whole-heart reunion. `AudioDirector` uses the Opening, Introduction, StageClear, Death and Reunion tracks and one-shot effects tied to visual changes. Entering a screen or sequence clears incompatible effects and gameplay music. Progression is independent of audio availability. The prior coordinator supplies the same scoring policy. Production has no bonus countdown or completion award.
 
 ## Demo and validation
 
@@ -55,7 +55,7 @@ The Windows UCRT64 build passed all 19 suites. The graphical Windows run showed 
 
 For a graphical follow-up, clear Girder Climb and all eight Boltworks fasteners in a live run. Observe the transition into cycle 2, then lose a life and check that the height stays fixed. In Demo, preview each sequence, verify the phase and origin readouts, and open F4 and F9 after closing a preview.
 
-Mixing Yard supplies Kong's travel bounds, Pauline, the goal and its `CharacterCue` through its `BoardType::Conveyors` provider. Production and Conveyor Completion in Demo use this setup. Demo previews bypass the production scorer and personal-best checkpoints. [Conveyor board](CONVEYOR_BOARD.md) · [Collaboration](COLLABORATION.md)
+Mixing Yard supplies Kong's travel bounds, Pauline, the goal and its `CharacterCue` through its `BoardType::Conveyors` provider. Production and Conveyor Completion in Demo use this setup. Coordinate bonus policy, difficulty mapping and high scores in `GameSession` and `Application`. [Conveyor board](CONVEYOR_BOARD.md) · [Collaboration](COLLABORATION.md)
 
 ## File map
 

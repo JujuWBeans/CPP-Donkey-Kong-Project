@@ -193,8 +193,6 @@ The arcade restart path rebuilds the board and may skip the opening intro on a r
 
 Production Mixing Yard loads its geometry, belt routes, moving ladders, mixer and rescue cue from `src/levels/ConveyorBoard.cpp`. The lab keeps its own definition. Both use `ConveyorStage`. The production renderer adds a drum mount and end caps from the shared geometry and reads the same belt offsets as the lab. [Mixing Yard configuration](CONVEYOR_BOARD.md)
 
-The run's phase-local hazard band adjusts the interval between successful production tub spawns. The timers still apply the authored route, direction and population gates, and use the same belt velocity in every band. [Run timing](RUN_SCORING.md)
-
 `StageGameplay` owns an attempt's `ConveyorStage`. On reset it copies the authored geometry if apparatus is present and preserves the index order. Each active tick advances the apparatus before the existing combat and objective updates consume the live geometry. Presentation, pause, and death hold the apparatus. Reset restores the original phase, clears active tubs and credit, and loads fresh stage settings. A renderer holds the same fixed-step logical positions at any display refresh rate.
 
 `Player::walk` computes requested walking speed and adds the signed speed of the supporting surface. At a connected seam it spends the rest of the tick at the new speed. Opposing belts can hold a neutral player at the join. Stepping over an unsupported edge triggers the existing fall path, including the case where belt carry alone supplied the last ground motion. Airborne horizontal speed comes from directional takeoff or an edge step, and a ladder uses its own centering and climbing speeds. A neutral rider keeps the standing pose while the ground moves.
