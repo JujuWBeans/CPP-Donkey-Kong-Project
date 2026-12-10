@@ -122,7 +122,10 @@ void ConveyorStage::advance(double seconds) {
     }
 }
 
-bool ConveyorStage::validRoute(std::size_t index) const {
+bool ConveyorStage::validTubRoute(std::size_t index) const {
+    if (!level_ || index >= course_.tubRoutes.size()) {
+        return false;
+    }
     const auto& route = course_.tubRoutes[index].platforms;
     const PlatformSurface* previous = nullptr;
     for (const auto platform : route) {
@@ -179,7 +182,7 @@ void ConveyorStage::spawnTubs(const Player& before, const Player& after, double 
         remaining -= seconds;
         const auto& spawn = course_.tubSpawns[i];
         if (remaining > 0.0 || spawn.interval <= 0.0 || tubs_.size() >= course_.maxTubs ||
-            spawn.route >= course_.tubRoutes.size() || !validRoute(spawn.route)) {
+            !validTubRoute(spawn.route)) {
             continue;
         }
         const auto& route = course_.tubRoutes[spawn.route].platforms;

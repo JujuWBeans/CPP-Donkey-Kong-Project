@@ -446,6 +446,8 @@ void Application::resetLab(AudioDirector& audio) {
     }
     labRespawnDelay_ = 0.0;
     labPaused_ = false;
+    keys_.fill(false);
+    resetPending_ = false;
     rescuePreviewPending_ = false;
     manualRelease_.reset();
     fireballPending_ = false;

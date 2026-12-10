@@ -31,6 +31,7 @@ add_library(arcade_gameplay STATIC
     src/gameplay/StageCombat.cpp
     src/gameplay/StageGameplay.cpp
     src/gameplay/StageObjectives.cpp
+    src/gameplay/StageValidation.cpp
 )
 target_include_directories(arcade_gameplay PUBLIC include)
 
@@ -76,6 +77,8 @@ add_dependencies(arcade_foundation arcade_audio_assets)
 
 include(CTest)
 if(BUILD_TESTING)
+    add_test(NAME lab_help COMMAND arcade_foundation --help)
+    set_tests_properties(lab_help PROPERTIES PASS_REGULAR_EXPRESSION "developer gameplay fixtures")
     add_executable(player_tests tests/PlayerTests.cpp)
     target_link_libraries(player_tests PRIVATE arcade_gameplay)
     add_test(NAME player_movement COMMAND player_tests)
@@ -88,6 +91,9 @@ if(BUILD_TESTING)
     add_executable(stage_integration_tests tests/StageIntegrationTests.cpp)
     target_link_libraries(stage_integration_tests PRIVATE arcade_gameplay)
     add_test(NAME stage_integration COMMAND stage_integration_tests)
+    add_executable(stage_lifecycle_tests tests/StageLifecycleTests.cpp)
+    target_link_libraries(stage_lifecycle_tests PRIVATE arcade_audio_cues)
+    add_test(NAME stage_lifecycle COMMAND stage_lifecycle_tests)
     add_executable(conveyor_tests tests/ConveyorTests.cpp)
     target_link_libraries(conveyor_tests PRIVATE arcade_gameplay)
     add_test(NAME conveyor_stage COMMAND conveyor_tests)
